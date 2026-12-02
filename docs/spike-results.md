@@ -2,7 +2,7 @@
 
 Verification of the plan against the real workspace. One row per check; evidence is the command or error seen. Workspace: Free Edition, profile `free-edition`. Tooling: Databricks CLI v1.29.0, Agent Bricks CLI 0.11.0 (`databricks-agentbricks`, installed as a uv tool).
 
-## Section A of the build plan: installed tooling vs plan (2 December 2026)
+## Round 1: installed tooling vs plan (2 December 2026)
 
 | # | Claim tested | Result | Evidence |
 | --- | --- | --- | --- |
@@ -33,9 +33,9 @@ Throwaway objects: catalogs `tr_spike_bronze`, `tr_spike_silver`, `tr_spike_gold
 | B8 | From that app, the custom filtered search tool works | **Works.** A local LangChain tool (`agent/tools/search_text.py`, collected automatically by the template) posts to `/api/2.0/vector-search/indexes/<index>/query` with `query_type: HYBRID` and `filters_json`, using the environment's credentials, so it runs as the app's service principal on the `SELECT` grant the bundle declared. "wadium" with `country = PL` ranked the wadium chunk first and left out the German chunk. | `POST /api/invocations` |
 | B9 | A chat UI on the agent app | **Served.** The default template's chat page is part of the same app: `GET /` returns it and `/api/ui/config` lists the pinned model and the caller as actor. **Browser session verified:** the owner signed in through the app's redirect, the page loaded its config and sessions, and one chat message was answered (HTTP 200, a 33.5 s trace in the experiment). | `GET /`, `GET /api/ui/config` |
 | B10 | Traces land in the bundle's experiment | **Partly.** Trace records arrive (status OK, timings), but uploading their span data from the app fails: `Connection refused` to `us-east-2.storage.cloud.databricks.com`. Storing traces in Unity Catalog (`trace_location` on the experiment) is Private Preview. Open. | app logs; `GET /api/2.0/mlflow/traces` |
+| B11 | Start a stopped app from the CLI without redeploying (0.14) | **Works.** `apps stop`, then `apps start`: compute active after 105 s; the app redeployed its last source snapshot by itself and was running about a minute later. | `apps get` |
 | B12 | A Genie space can use the agent's UC table functions, so users can ask tender questions in Genie | **Works for table functions.** With `instructions.sql_functions` listing a UC table function in the `.geniespace.json` (bundle deploy), Genie answered "IT services tenders (CPV 72) in Poland" by running `SELECT * FROM tr_spike_gold.agent.find_notices(country_code => 'PL', cpv_prefix => '72')` on its own. A scalar function (`ping`) attached the same way was ignored. | `genie start-conversation` |
 | B13 | Genie One answers tender questions with no curated space | **Works.** Asked the same question naming the catalog, Genie One answered from `tr_spike_silver.tenders.notices` with both notices and a link to the source table. | `databricks genie ask` |
-| B11 | Start a stopped app from the CLI without redeploying (0.14) | **Works.** `apps stop`, then `apps start`: compute active after 105 s; the app redeployed its last source snapshot by itself and was running about a minute later. | `apps get` |
 
 ## Other facts found on the way
 

@@ -4,6 +4,8 @@ A GenAI assistant over EU public tenders (TED), built end to end on Databricks F
 
 It structures tender documents at ingest, so most questions become SQL. A single Agent Bricks agent retrieves the rest just in time through four tools, and the same questions can be asked of a Genie Agent or Genie One. Metric views are the single source of truth for every number. Four variants are compared with MLflow 3 to answer "classic RAG or just-in-time retrieval?" with evidence.
 
+![Tender Radar reference architecture](docs/reference-architecture.png)
+
 ## Status
 
 Planning done; two rounds of the verification spike ran on 2 December 2026, and the architecture docs were updated to match. Next: the remaining Phase 0 checks (see [docs/build-plan.md](docs/build-plan.md)).

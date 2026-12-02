@@ -1,6 +1,8 @@
 # Reference architecture legend: data flow with key choices
 
-How the numbered parts of the [Tender Radar reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n) work together, and why. Updated on 2 December 2026 after the verification spike; [what the first version got wrong](#what-the-first-version-got-wrong) is listed at the end.
+![Tender Radar reference architecture](reference-architecture.png)
+
+How the numbered parts of the [Tender Radar reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n) work together, and why. The image above is an export of the canvas. Updated on 2 December 2026 after the verification spike; [what the first version got wrong](#what-the-first-version-got-wrong) is listed at the end.
 
 ## 1. Ingest outside the platform
 
@@ -16,7 +18,7 @@ One catalog per medallion layer, filled by one pipeline. Bronze holds raw files 
 
 ## 3. Extract-first document intelligence
 
-A deterministic parser handles eForms XML. On procurement documents, ai_parse_document and ai_extract 2.1 produce typed requirements with citations and confidence; ai_prep_search makes context-enriched chunks. Low-confidence fields go to a review queue. A Lakeflow job scores new notices against the profile with ai_query, incrementally.
+A deterministic parser handles eForms XML. On procurement documents, ai_parse_document and ai_extract 2.1 produce typed requirements with citations and confidence; ai_prep_search makes context-enriched chunks. Low-confidence fields go to a review queue, and a sections table holds notice and document sections for tenders_get. A Lakeflow job scores new notices against the profile with ai_query, incrementally.
 
 **Key choice:** structure at ingest, so most questions become SQL instead of retrieval; batch scoring is a workflow, not an agent.
 
@@ -28,7 +30,7 @@ A hybrid Delta Sync AI Search index over the chunks; Unity Catalog table functio
 
 ## 5. The agent: Agent Bricks, hybrid context
 
-One LangGraph agent on the Agent Bricks template: agent.toml declares its tool bindings, tracing and prompts, and the Agent Bricks CLI scaffolds, runs and inspects it. The bundle deploys it as a Databricks App, because agentbricks deploy cannot create its managed Runtime Store on Free Edition. Sessions and long-term memory are a LangGraph checkpointer and store on Lakebase, as managed memory is not available. Model calls go through Unity AI Gateway to an explicit system.ai model. The profile goes into context up front; tenders are filtered, searched, then read only where needed, and every claim cites a tender and section.
+One LangGraph agent on the Agent Bricks template: agent.toml declares its tool bindings, tracing and prompts, and the Agent Bricks CLI scaffolds, runs and inspects it. The bundle deploys it as a Databricks App, because agentbricks deploy cannot create its managed Runtime Store on Free Edition. Sessions and long-term memory are a LangGraph checkpointer and store on Lakebase, as managed memory is not available. The agent calls an explicit system.ai model through Unity AI Gateway; ai_query calls to system.ai models, such as fit scoring, are routed through it too, with usage tracking only. The profile goes into context up front; tenders are filtered, searched, then read only where needed, and every claim cites a tender and section.
 
 **Key choice:** a single agent with just-in-time retrieval, not a multi-agent system or classic RAG.
 
@@ -40,13 +42,13 @@ Users chat in the Agent Bricks chat UI, served by the same app. The Genie tool r
 
 ## 7. Conversations in Genie, and dashboards
 
-The same questions work without the app. The Genie Agent answers in Databricks from the same UC table functions, metric views and extracted requirement tables; Genie One answers across the workspace from Genie Ontology, and from Claude or ChatGPT through the Genie One MCP server. AI/BI dashboards show spend, pipeline and fit.
+The same questions work without the app. The Genie Agent answers in Databricks from the same UC table functions, metric views and extracted requirement tables; Genie One answers across the workspace from Genie Ontology, and the Genie One MCP server takes the same questions from Claude, ChatGPT or any MCP client, with the user's own grants. AI/BI dashboards show spend, pipeline and fit.
 
 **Key choice:** metric views are the single source of truth for numbers, and every door reads the same governed definitions, so no LLM adds numbers up and the answers agree.
 
 ## 8. Quality and delivery with MLflow 3
 
-A fixed evaluation set compares four variants with mlflow.genai.evaluate and MLflow 3 judges: the Genie Agent (A), a classic RAG chain (B), the agent (C) and Genie One (D). Traces go to an MLflow experiment, prompts to the MLflow Prompt Registry. Each deploy runs a smoke set; the full set runs weekly.
+A fixed evaluation set compares four variants with mlflow.genai.evaluate and MLflow 3 judges: the Genie Agent (A), a classic RAG chain (B), the agent (C) and Genie One (D). Traces go to an MLflow experiment, prompts to the MLflow Prompt Registry, and user feedback is logged with each trace. One bundle deploys everything through GitHub Actions; each deploy runs a smoke set, and the full set runs weekly.
 
 **Key choice:** evaluation decides RAG versus just-in-time, not opinion.
 
@@ -60,7 +62,7 @@ The first canvas and legend (1 December 2026) were drawn from documentation befo
 
 | Part | The first version said | What holds |
 | --- | --- | --- |
-| 5 | Unity AI Gateway serves "models for agent and AI Functions" | AI Functions are not routed through Unity AI Gateway; the gateway carries the agent's model calls |
+| 5 | Unity AI Gateway serves "models for agent and AI Functions" | Too broad. The gateway carries the agent's model calls. `ai_query` calls to `system.ai` model services are routed through it automatically, but only usage tracking applies to them, not rate limits, guardrails, inference tables or fallbacks ([ai_query](https://docs.databricks.com/aws/en/large-language-models/ai-query), [query model services](https://docs.databricks.com/gcp/en/ai-gateway/query-model-services-beta)). Nothing documented says the same for the task functions such as `ai_extract` |
 | 8 | "Bundles deploy only when scores hold" | That clashed with the plan's own quota rule. Each deploy runs a smoke subset; the full evaluation runs weekly |
 | 7 | Certified metric views, a Domain and a Page, shown as done | All three are GA but untested for a Free Edition user; they are still a Phase 0 check |
 | 2, 3 | Bronze notice PDFs feed document parsing | A TED notice PDF repeats the XML, so only procurement documents are parsed |

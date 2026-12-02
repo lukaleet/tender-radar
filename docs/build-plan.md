@@ -6,7 +6,7 @@
 
 - Plan reviewed; the review's findings are resolved in `plan.md` (table below).
 - Verification spike, first round: tooling and agent packaging tested against the workspace. Spike objects deleted.
-- Verification spike, second round (B1 to B11 in `spike-results.md`): catalogs, one pipeline across three catalogs, ECB rates, Genie volumes, and the agent app deployed by the bundle with all three tool kinds and the chat UI. Spike objects deleted.
+- Verification spike, second round (B1 to B13 in `spike-results.md`): catalogs, one pipeline across three catalogs, ECB rates, Genie volumes, and the agent app deployed by the bundle with all three tool kinds and the chat UI. Spike objects deleted.
 - Owner decisions, 2 December 2026: Agent Bricks and MLflow 3 are required; follow current Databricks practice wherever Free Edition allows it; tender conversations should also work in the Genie Agent and Genie One. Spike rows B12 and B13 confirm both Genie doors. `plan.md`, `architecture-legend.md` and the reference canvas are updated.
 - The owner's browser check of the chat UI passed, and all round 2 spike objects are deleted.
 - Next: the remaining Phase 0 checks, then Phase 1.
