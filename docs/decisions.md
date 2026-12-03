@@ -65,7 +65,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** `tender_radar_bronze`, `tender_radar_silver`, `tender_radar_gold`; in bronze one schema per source with a `landing` Volume. In gold, `agent` holds only the two tool functions, `genie` holds `search_documents`, and `ai` holds the Prompt Registry prompts and the model service, because the UC functions MCP server exposes every function in a schema. The company profile is `tender_radar_gold.tenders.company_profile`, loaded from the bronze `profile` landing Volume. The owner runs a one-time SQL bootstrap that creates the catalogs and grants `tender-radar-ci` `USE CATALOG` and `CREATE SCHEMA`; the bundle creates schemas and Volumes.
 - **Why:** The owner's choice of layout. The bundle's `catalogs` resource and the catalogs API fail on Default Storage, while `CREATE CATALOG` in SQL works.
 - **Rejected:** one catalog with a schema per layer (the fallback, not needed).
-- **Evidence:** B1, B2. **Status:** Accepted, 2 December 2026 (decision 2); the gold `ai` schema and the company profile table accepted 3 December 2026.
+- **Evidence:** B1, B2. **Status:** Accepted, 2 December 2026 (decision 2); the gold `ai` schema, the company profile table and all catalog and schema names accepted 3 December 2026.
 
 ### DR-08 One bundle deploys everything, the agent app included
 - **Decision:** The bundle declares schemas, Volumes, pipeline, jobs, AI Search, the Genie Agent, the Lakebase project, the model service and the agent app with its resources, grants, user scopes and environment. Scripts cover what the bundle cannot: catalogs (bootstrap), certification tags, the Domain and the Page (setup), and the prompt grants.

@@ -13,7 +13,8 @@
 - Owner decisions, 3 December 2026: D6 to D9 settled (below). Verification spike, fourth round (0.17c to 0.17g): Genie Agent mode works here, and the Genie Agent can search document text through an MCP connection. Spike objects deleted.
 - Owner decisions, 3 December 2026, later: D10 and D11 accepted (below). Verification spike, fifth round (0.19a to 0.19f): the CI service principal `tender-radar-ci` signs in with OAuth M2M, uploads to a Volume, deploys a bundle and runs a job, but a non-admin principal cannot make a job run as the owner. The owner chose D12 (a) if it works, and it does (0.19g to 0.19j): as a workspace admin, the principal deploys a job that runs as the owner and reaches Genie's MCP tools. Test objects deleted; the principal stays in `admins`, with no secret. 0.6 still waits for billing data.
 - Owner decisions, 3 December 2026, last: the gold `ai` schema (prompts, model service) and `tender_radar_gold.tenders.company_profile` accepted. D13 accepted: every memory write needs the user's approval in the chat (DR-39).
-- Next: re-query 0.6, confirm the remaining catalog names, then Phase 1.
+- Owner decision, 3 December 2026: all catalog and schema names in `plan.md`, Governance, accepted.
+- Next: re-query 0.6, then Phase 1.
 
 ## Decisions made on 2 December 2026
 
@@ -55,9 +56,7 @@
 
 | Item | Proposal | Settled by |
 | --- | --- | --- |
-| Catalog and schema names | As in decision 2 and `plan.md`, Governance. Accepted on 3 December: gold `ai` for the Prompt Registry prompts and the model service, and the company profile at `tender_radar_gold.tenders.company_profile` | Owner, before Phase 1 creates them |
 | Cost per document (0.6) | Billing data for 3 December was not in yet; at about 11:00 UTC the table still ended at 01:00 UTC | Re-query, then set the daily document cap |
-| Source link "What is Agent Bricks?" in `plan.md` points at the design-patterns page | Find the right page in the Databricks docs | Next docs pass |
 
 ## Review findings and where they went
 

@@ -251,7 +251,7 @@ Retrieval narrows in three steps the agent controls: filter on structured fields
 
 One LangGraph agent with five tools (four for retrieval, one for memory), built on the Agent Bricks default template and deployed as a Databricks App by the bundle, keeps sessions and long-term memory on the Free Edition Lakebase project. Code-based agents on Databricks Apps, built with Agent Bricks and measured with MLflow 3, are the path Databricks recommends for new agents ([legacy offerings](https://docs.databricks.com/aws/en/agents/legacy/), [Deploy agents](https://docs.databricks.com/aws/en/agents/deploy/)). Using Agent Bricks and MLflow 3 is a project requirement, and the design follows current Databricks practice wherever Free Edition allows it.
 
-**Pattern: a single agent.** Databricks describes a continuum from deterministic chains through single agents to multi-agent systems and advises adding complexity only when needed ([design patterns](https://docs.databricks.com/aws/en/generative-ai/guide/agent-system-design-patterns)). Tender Radar is one domain with five tools, which is the single-agent case. The analytics work still gets a clean context: the Genie Agent acts as a sub-agent that answers in its own context and returns only a condensed result (P6).
+**Pattern: a single agent.** Databricks advises starting "with the least complex design that works" ([What is Agent Bricks?](https://docs.databricks.com/aws/en/agents/concepts/)), and Anthropic's Building effective agents makes the same case for workflows before agents. Tender Radar is one domain with five tools, which is the single-agent case. The analytics work still gets a clean context: the Genie Agent acts as a sub-agent that answers in its own context and returns only a condensed result (P6).
 
 **Agent Bricks, deployed by the bundle.** The template's `DurableAgentServer` serves `/api/invocations`, the chat UI and request-user auth, and reads its tools, tracing and prompts from `agent.toml`. `agentbricks deploy` cannot ship it here: CLI 0.11.0 always creates a managed Runtime Store, which fails with "Scale-to-zero must be enabled for this workspace tier". Deployed by the bundle instead, with no Runtime Store variables, the same server falls back to an in-process store and runs with its tool bindings, on-behalf-of user auth and chat UI (spike B5 to B9). That store would drop runs on an app restart, so the bundle gives the app the project's Lakebase database as a `postgres` resource and sets the template's two Runtime Store variables; invocations and their events then survive a restart (Phase 0, 0.15). The custom server template, the earlier plan, is dropped: it refuses `agent.toml` bindings and ships no chat UI. If a later CLI release supports Free Edition, `agentbricks deploy` can take over from the bundle without changes to the graph or the tools.
 
@@ -399,7 +399,7 @@ Four variants answer the same fixed question set and are scored with MLflow 3 on
 
 **Variant D: Genie One over the ontology.** If D scores close to A, the ontology work (certified metric views, the Domain and the glossary Page) carries the answers without a curated Genie Agent; if not, the curated Genie Agent earns its place. Either result is worth reporting.
 
-Variant B is a deliberate deterministic chain, the pattern Databricks lists for "static pipelines such as basic RAG". Comparing it with C on the same data is the most useful finding the project can produce.
+Variant B is a deliberate deterministic chain, the classic RAG baseline. Comparing it with C on the same data is the most useful finding the project can produce.
 
 **Evaluation set (about 80 questions, written before building variant C):**
 
@@ -435,7 +435,7 @@ Multi-turn judges (such as `ConversationCompleteness`) score whole sessions once
 
 Every data asset, tool and agent is a Unity Catalog object with least-privilege grants, and the agent acts either as its own service principal or as the requesting user, chosen per tool.
 
-**Catalog layout: one catalog per medallion layer, one bundle target.** Free Edition has one workspace and its user permissions cannot be varied, so there is no dev and prod split. A one-time SQL bootstrap creates the three catalogs, because the bundle's `catalogs` resource fails on Free Edition's Default Storage; the bundle declares the schemas and Volumes. Names are proposals until Phase 1 creates them.
+**Catalog layout: one catalog per medallion layer, one bundle target.** Free Edition has one workspace and its user permissions cannot be varied, so there is no dev and prod split. A one-time SQL bootstrap creates the three catalogs, because the bundle's `catalogs` resource fails on Free Edition's Default Storage; the bundle declares the schemas and Volumes. The owner accepted these names on 3 December 2026.
 
 | Catalog | Schemas | Holds |
 | --- | --- | --- |
@@ -555,7 +555,7 @@ All pages below were opened while writing this plan (1 December 2026).
 
 **Databricks agents**
 
-- [What is Agent Bricks?](https://docs.databricks.com/aws/en/agents/agent-system-design-patterns)
+- [What is Agent Bricks?](https://docs.databricks.com/aws/en/agents/concepts/)
 - [Legacy agent offerings](https://docs.databricks.com/aws/en/agents/legacy/)
 - [Deploy agents on Databricks](https://docs.databricks.com/aws/en/agents/deploy/)
 - [Agent Runtime](https://docs.databricks.com/aws/en/agents/deploy/agent-runtime)
@@ -564,7 +564,6 @@ All pages below were opened while writing this plan (1 December 2026).
 - [Agent memory](https://docs.databricks.com/aws/en/agents/agent-memory/managed-memory)
 - [Databricks managed MCP servers](https://docs.databricks.com/aws/en/agents/mcp/managed-mcp)
 - [Connect agents to unstructured data](https://docs.databricks.com/aws/en/agents/custom-agents/unstructured-retrieval-tools)
-- [Agent system design patterns](https://docs.databricks.com/aws/en/generative-ai/guide/agent-system-design-patterns)
 - [Agent Bricks: Data + AI Summit 2026](https://www.databricks.com/blog/agent-bricks-dais-2026) (Databricks blog)
 
 **Databricks data, search and semantics**
