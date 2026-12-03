@@ -91,18 +91,20 @@ flowchart TD
 
 ## Stage 1: daily ingest
 
-Runs once a day in GitHub Actions, because Free Edition limits outbound internet (DR-09). The fetcher is `python -m ingest` (`ingest/`). The backfill runs the same code on monthly packages, which are tars of the daily ones (`ted-monthly --from/--to`), and checks each month's total against search (DR-44).
+Runs once a day in GitHub Actions, because Free Edition limits outbound internet (DR-09). The fetcher is `python -m ingest` (`ingest/`). Each run covers the seven publication dates before today and skips those whose manifest is already in the Volume, so a missed run heals itself (DR-47). The backfill runs the same code on monthly packages, which are tars of the daily ones (`ted-monthly --from/--to`), and checks each month's total against search (DR-44).
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant GH as GitHub Actions<br/>ingest.yml, daily, as tender-radar-ci
+    participant GH as GitHub Actions<br/>ingest.yml, daily, as tender-radar-ingest
     participant TED as TED search API v3<br/>and XML packages
     participant ECB as ECB Data API
     participant VOL as Bronze landing Volumes
     participant DBX as Databricks job
 
-    GH->>TED: POST /v3/notices/search, Polish buyers, the publication date
+    GH->>VOL: databricks fs cat ted/landing/<date>/manifest.json, the seven dates before today
+    VOL-->>GH: landed dates are skipped, but a failed check or a weekday with no issue is fetched again
+    GH->>TED: POST /v3/notices/search, Polish buyers, each date still to fetch
     Note over GH,TED: about three requests, one a second, back off on 429 (0.12b)
     TED-->>GH: the day's Polish notices and the OJ S issue (ojs-number)
     GH->>TED: GET packages/daily/<year><issue>, one download (15 to 20 MB)
@@ -111,9 +113,9 @@ sequenceDiagram
     GH->>GH: write ted/<date>/notices.jsonl.gz and manifest.json (DR-45)
     GH->>ECB: GET ten currencies against the euro, last 10 days, as CSV (DR-46)
     GH->>VOL: databricks fs mkdir for the date folders (fs cp creates none, 0.19c)
-    GH->>VOL: databricks fs cp to ted/landing/<date> and fx/landing/<date>
+    GH->>VOL: databricks fs cp to ted/landing/<date> and fx/landing/<date>, the manifest last
     GH->>DBX: start the pipeline update and the scoring job
-    Note over GH: a failed check fails the run (exit code 3), after the upload
+    Note over GH: a failed check fails the run (exit code 3) after the upload, and the next run fetches that date again
 ```
 
 ## Stage 2: pipeline, bronze to gold
@@ -373,8 +375,8 @@ sequenceDiagram
 
 | Stage | Started by | Runs as | Writes |
 | --- | --- | --- | --- |
-| 1 Ingest | GitHub Actions schedule | `tender-radar-ci` | Bronze landing Volumes, run manifest |
-| 2 Pipeline | Ingest workflow | `tender-radar-ci`, which deployed the pipeline | Bronze tables, silver tables, gold materialized views |
+| 1 Ingest | GitHub Actions schedule | `tender-radar-ingest`, not an admin (D14) | The `ted` and `fx` landing Volumes: notices, rates, manifests |
+| 2 Pipeline | Ingest workflow, as `tender-radar-ingest` (`CAN_MANAGE_RUN` on the job, from 1.5) | `tender-radar-ci`, which deployed the pipeline | Bronze tables, silver tables, gold materialized views |
 | 3 Documents | Same pipeline | `tender-radar-ci` | Silver AI tables, `review`, gold requirements |
 | 4 Semantics and scoring | Jobs after the pipeline; setup script after deploy | `tender-radar-ci` | Metric views, tags, Domain, Page, index sync, `fit_scores` |
 | 5 Agent | A signed-in user | App service principal for four tools; the user for `tenders_analytics` | Lakebase run state, checkpoints, memories; MLflow trace records |

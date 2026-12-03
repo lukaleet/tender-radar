@@ -11,8 +11,8 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Area | Entries |
 | --- | --- |
 | Product and scope | DR-01 to DR-05 |
-| Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43 |
-| Ingestion | DR-11 to DR-14, DR-44 to DR-46 |
+| Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49 |
+| Ingestion | DR-11 to DR-14, DR-44 to DR-48 |
 | Document intelligence | DR-15 to DR-18, DR-41 |
 | Semantics | DR-19 to DR-20 |
 | Search | DR-21 to DR-22 |
@@ -105,6 +105,12 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Rejected:** `ALL_PRIVILEGES` for the owner (more than any of these uses needs, and the evaluation job gets whatever the owner has); the owner granting themselves by hand as catalog owner (outside the code); the owner owning the schemas (then CI could not manage them).
 - **Evidence:** 1.1d, 1.1e. **Status:** Accepted, 3 December 2026.
 
+### DR-49 The daily upload signs in as its own principal, not an admin
+- **Decision:** `ingest.yml` signs in as a second workspace service principal, `tender-radar-ingest` (D14), with OAuth M2M. Its rights: `USE CATALOG` on bronze (from the bootstrap), and from the bundle `USE_SCHEMA` on the `ted` and `fx` schemas and `READ_VOLUME`, `WRITE_VOLUME` on their two landing Volumes. In 1.5 it also gets `CAN_MANAGE_RUN` on the pipeline job, which runs as `tender-radar-ci`. Its secret lasts 90 days (until 3 March 2027) and lives only in the GitHub environment `ingest`, which only `main` can use; there is no local copy.
+- **Why:** The build plan had the daily upload sign in as `tender-radar-ci`, but that principal is a workspace admin (D12), and D12 keeps its secret to the deploy and evaluation workflows. A job that runs unattended every day and handles downloaded data needs only to write two Volumes. A narrow principal also lets the admin secret stay short-lived (30 days) without daily ingest stopping each time it lapses.
+- **Rejected:** reusing `tender-radar-ci` with its secret in an environment shared by three workflows (it would amend D12 and give the daily job admin power).
+- **Evidence:** 1.3d. **Status:** Accepted, 3 December 2026 (the owner chose the separate uploader).
+
 ## Ingestion
 
 ### DR-11 TED search with back-off; monthly packages for bulk
@@ -146,6 +152,18 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** The ECB fetcher asks for ten currencies against the euro (PLN, USD, GBP, CHF, CZK, HUF, RON, SEK, NOK, DKK), by default for the last 10 days, and keeps the CSV as fetched, with a manifest; a missing currency exits with code 3. The overlap between days lets a missed run heal; silver keeps one rate per currency and day.
 - **Why:** Asking for every currency (`D..EUR.SP00.A`) did not answer within five minutes, while the ten from January 2024 to December 2026 answered in seconds. Polish notices use PLN and EUR, and rarely HUF, USD, RON, GBP and PEN; the ECB publishes no rate for PEN.
 - **Evidence:** 1.2d. **Status:** Accepted, 3 December 2026.
+
+### DR-47 The daily run: the seven publication dates before today, skipping what has landed
+- **Decision:** `ingest.yml` runs at 05:17 UTC every day. It fetches the seven publication dates before today (`ted-daily --recent 7 --skip-landed`) and the ECB's last 10 days, then uploads with `python -m ingest upload`: `fs mkdir` for each folder, then each file with `fs cp --overwrite`, the manifest last. A date counts as landed when its manifest is in the Volume, unless its check failed or it is a weekday that landed without an OJ S issue; those dates are fetched again. A failed check (exit 3) is uploaded, then fails the run. A package not out yet (exit 4) is a warning. A manual run takes `from`, `to` and `refetch`.
+- **Why:** Leaving today out means a run never races TED's publication: a search that has nothing yet for today would write a manifest with no issue and mark the date landed. A week's window heals missed runs and outages, and the Volume itself is the state, so nothing else keeps track. Copying the manifest last means a half-done upload counts as not landed. OJ S appears on weekdays only (January 2024 has 22 daily packages, one for each weekday except New Year's Day, 1.2b, 1.3c), so a weekday without an issue gets checked again, for two search requests. A failed check still uploads: one missing notice should not hold back hundreds. The notices come from the package, so a fetch repeated on the same package writes the same bytes and only the manifest changes.
+- **Rejected:** fetching today (a race with publication); a state file in the repository or a table (the Volume already holds the state); holding back folders whose check failed.
+- **Consequence for 1.5:** Auto Loader reads a file once, and by default (`cloudFiles.allowOverwrites` false) does not read it again when it is overwritten. If TED ever changes a package and a refetch rewrites `notices.jsonl.gz` with other bytes, the pipeline has to notice; the manifests' SHA-256 values show it.
+- **Evidence:** 1.3a to 1.3c. **Status:** Accepted, 3 December 2026.
+
+### DR-48 The workflow names the project in its User-Agent
+- **Decision:** `ingest.yml` sets `INGEST_USER_AGENT` to `tender-radar/0.1 (+<repository URL>)`, built from the workflow's own context. The code's default stays neutral (`python-urllib ingest/0.1`), so local runs send no project name.
+- **Why:** An automated client of a public API should say who it is, so TED or the ECB can see whose traffic it is and find the project if they need to. The repository is public, so this reveals nothing private.
+- **Status:** Accepted, 3 December 2026 (the owner agreed).
 
 ## Document intelligence
 

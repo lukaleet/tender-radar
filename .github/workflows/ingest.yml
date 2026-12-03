@@ -1,0 +1,105 @@
+# Daily ingest (docs/plan.md, Ingestion; build plan 1.3): TED notices of Polish buyers from
+# TED's daily XML packages, checked against TED search, and ECB euro rates, uploaded to the
+# bronze landing Volumes. Free Edition compute cannot reach TED, so this runs here (DR-11,
+# DR-44). The run fetches the seven publication dates before today that have not landed;
+# a date lands when its manifest is in the Volume, and the manifest is copied last.
+#
+# Exit codes of `python -m ingest`: 0 done; 3 written and uploaded, but a check failed
+# (the run fails at the end, and the next run fetches that date again); 4 a package not
+# published yet (a warning; the next run fetches it).
+#
+# Secrets, in the GitHub environment `ingest`: DATABRICKS_HOST, DATABRICKS_CLIENT_ID and
+# DATABRICKS_CLIENT_SECRET of the Databricks service principal that uploads (OAuth M2M).
+
+name: ingest
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # 05:17 UTC daily; the dates fetched end yesterday
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "First publication date, YYYY-MM-DD (empty: the seven days before today)"
+        required: false
+      to:
+        description: "Last publication date, YYYY-MM-DD (empty: the same as from)"
+        required: false
+      refetch:
+        description: "Fetch dates that have landed already"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ingest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+      # TED and the ECB see which project fetches (fair use of a public API).
+      INGEST_USER_AGENT: tender-radar/0.1 (+${{ github.server_url }}/${{ github.repository }})
+      OUT: build/landing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: databricks/setup-cli@fd84cdb63e22900ca8c4d6055792f7ead9d6e5fb # v1.29.0
+        with:
+          version: 1.29.0
+
+      - name: Fetch TED notices
+        id: ted
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          REFETCH: ${{ inputs.refetch }}
+        run: |
+          if [ -n "$FROM" ]; then dates=(--from "$FROM" --to "${TO:-$FROM}"); else dates=(--recent 7); fi
+          skip=(--skip-landed)
+          if [ "$REFETCH" = "true" ]; then skip=(); fi
+          set +e
+          python -m ingest ted-daily "${dates[@]}" "${skip[@]}" --out "$OUT"
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          case "$code" in 0 | 3 | 4) ;; *) exit "$code" ;; esac
+
+      - name: Fetch ECB rates
+        id: ecb
+        run: |
+          set +e
+          python -m ingest ecb --out "$OUT"
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          case "$code" in 0 | 3) ;; *) exit "$code" ;; esac
+
+      - name: Upload to the bronze landing Volumes
+        run: python -m ingest upload --out "$OUT"
+
+      - name: Fail when a check failed
+        env:
+          TED: ${{ steps.ted.outputs.code }}
+          ECB: ${{ steps.ecb.outputs.code }}
+        run: |
+          if [ "$TED" = 4 ]; then
+            echo "::warning::A TED package is not published yet; the next run fetches it."
+          fi
+          if [ "$TED" = 3 ] || [ "$ECB" = 3 ]; then
+            echo "::error::A check failed (TED exit $TED, ECB exit $ECB). See the manifests."
+            exit 1
+          fi

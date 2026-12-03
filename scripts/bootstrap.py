@@ -3,11 +3,12 @@
 
 Usage: python3 scripts/bootstrap.py --profile <profile>
 
-Looks up the application ID of the service principal tender-radar-ci and fills it into
-the SQL, so the ID never lands in the repo. Finds the SQL warehouse by name and runs the
-statements one at a time through the Statement Execution API, stopping at the first
-failure. Prints each statement with the placeholder, not the ID. Only the standard
-library and the Databricks CLI are needed.
+Looks up the application IDs of the service principals tender-radar-ci and
+tender-radar-ingest and fills them into the SQL, so the IDs never land in the repo.
+Finds the SQL warehouse by name and runs the statements one at a time through the
+Statement Execution API, stopping at the first failure. Prints each statement with
+the placeholders, not the IDs. Only the standard library and the Databricks CLI are
+needed.
 """
 
 import argparse
@@ -18,8 +19,8 @@ import sys
 import time
 
 WAREHOUSE_NAME = "Serverless Starter Warehouse"
-CI_PRINCIPAL = "tender-radar-ci"
-PLACEHOLDER = "${ci_principal}"
+# Placeholder in bootstrap.sql -> display name of the service principal it stands for.
+PRINCIPALS = {"${ci_principal}": "tender-radar-ci", "${ingest_principal}": "tender-radar-ingest"}
 SQL_FILE = pathlib.Path(__file__).with_name("bootstrap.sql")
 
 
@@ -38,18 +39,18 @@ def statements(text: str) -> list[str]:
     return [part.strip() for part in "\n".join(lines).split(";") if part.strip()]
 
 
-def ci_application_id(profile: str) -> str:
+def application_id(profile: str, name: str) -> str:
     found = cli(
         profile,
         "service-principals",
         "list",
         "--filter",
-        f'displayName eq "{CI_PRINCIPAL}"',
+        f'displayName eq "{name}"',
         "-o",
         "json",
     )
     if len(found) != 1:
-        sys.exit(f"Expected one service principal named {CI_PRINCIPAL}, found {len(found)}.")
+        sys.exit(f"Expected one service principal named {name}, found {len(found)}.")
     return found[0]["applicationId"]
 
 
@@ -87,14 +88,19 @@ def main() -> None:
     args = parser.parse_args()
 
     text = SQL_FILE.read_text(encoding="utf-8")
-    if PLACEHOLDER not in text:
-        sys.exit(f"{SQL_FILE.name} has no {PLACEHOLDER} placeholder.")
-    app_id = ci_application_id(args.profile)
+    missing = [placeholder for placeholder in PRINCIPALS if placeholder not in text]
+    if missing:
+        sys.exit(f"{SQL_FILE.name} lacks the placeholders {missing}.")
+    ids = {
+        placeholder: application_id(args.profile, name) for placeholder, name in PRINCIPALS.items()
+    }
     warehouse = warehouse_id(args.profile)
 
     for number, statement in enumerate(statements(text), start=1):
         print(f"[{number}] {' '.join(statement.split())}")
-        run(args.profile, warehouse, statement.replace(PLACEHOLDER, app_id))
+        for placeholder, app_id in ids.items():
+            statement = statement.replace(placeholder, app_id)
+        run(args.profile, warehouse, statement)
         print("    done")
 
 

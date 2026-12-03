@@ -28,6 +28,12 @@ variables:
       up by name so the ID stays out of the repo.
     lookup:
       service_principal: tender-radar-ci
+  ingest_principal:
+    description: >-
+      Application ID of tender-radar-ingest, the identity of the daily upload (D14). Not an
+      admin: it may only use the bronze ted and fx schemas and write their landing Volumes.
+    lookup:
+      service_principal: tender-radar-ingest
   warehouse_id:
     description: The workspace's only SQL warehouse, for SQL tasks, metric views and the Genie Agent.
     lookup:

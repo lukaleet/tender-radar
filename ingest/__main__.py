@@ -1,4 +1,4 @@
-"""Command line: `python -m ingest {ted-daily,ted-monthly,ecb} ...`.
+"""Command line: `python -m ingest {ted-daily,ted-monthly,ecb,upload} ...`.
 
 Exit codes: 0 done and checked; 3 written, but a check failed (see the manifests);
 4 a package or date not published yet; 1 any other error; 2 a usage error.
@@ -11,11 +11,12 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
-from ingest import ecb, ted
+from ingest import ecb, ted, volume
 from ingest.http import Http, NotAvailable
 
 EXIT_CHECK_FAILED = 3
 EXIT_NOT_AVAILABLE = 4
+BRONZE_CATALOG = "tender_radar_bronze"
 
 
 def _date(value: str) -> dt.date:
@@ -56,15 +57,27 @@ def _summary(manifest: dict) -> str:
     )
 
 
+def _daily_range(args: argparse.Namespace) -> tuple[dt.date, dt.date]:
+    today = dt.datetime.now(dt.UTC).date()
+    if args.recent:
+        return today - dt.timedelta(days=args.recent), today - dt.timedelta(days=1)
+    first = args.date or args.first or today
+    return first, args.date or args.last or first
+
+
 def run_ted_daily(args: argparse.Namespace) -> int:
-    first = args.date or args.first or dt.datetime.now(dt.UTC).date()
-    last = args.date or args.last or first
+    first, last = _daily_range(args)
     if last < first:
         raise SystemExit("--to is before --from")
     http = Http(min_interval=1.0)
+    cli = volume.Cli(profile=args.profile) if args.skip_landed else None
     status = 0
     with tempfile.TemporaryDirectory(prefix="ted-") as workdir:
         for day in _days(first, last):
+            folder = volume.volume_folder(args.catalog, "ted", day.isoformat())
+            if cli and volume.has_landed(cli, folder, day):
+                _log(f"{day}: landed already, skipped")
+                continue
             try:
                 manifest = ted.fetch_day(http, day, args.out, Path(workdir))
             except NotAvailable as error:
@@ -120,6 +133,12 @@ def run_ecb(args: argparse.Namespace) -> int:
     return 0 if manifest["complete"] else EXIT_CHECK_FAILED
 
 
+def run_upload(args: argparse.Namespace) -> int:
+    uploaded = volume.upload(volume.Cli(profile=args.profile), args.out, args.catalog, _log)
+    _log(f"{uploaded} folders uploaded")
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="python -m ingest", description=__doc__.splitlines()[0])
     commands = root.add_subparsers(dest="command", required=True)
@@ -130,6 +149,14 @@ def parser() -> argparse.ArgumentParser:
     daily.add_argument("--date", type=_date, help="one publication date (default: today, UTC)")
     daily.add_argument("--from", dest="first", type=_date, help="first publication date")
     daily.add_argument("--to", dest="last", type=_date, help="last publication date")
+    daily.add_argument(
+        "--recent", type=int, metavar="N", help="the N dates before today, UTC (the daily run)"
+    )
+    daily.add_argument(
+        "--skip-landed",
+        action="store_true",
+        help="skip dates whose folder has landed in the Volume (needs the Databricks CLI)",
+    )
     daily.set_defaults(run=run_ted_daily)
 
     monthly = commands.add_parser(
@@ -147,9 +174,19 @@ def parser() -> argparse.ArgumentParser:
     rates.add_argument("--to", dest="last", type=_date, help="default: today, UTC")
     rates.set_defaults(run=run_ecb)
 
-    for command in (daily, monthly, rates):
+    upload = commands.add_parser(
+        "upload", help="upload every finished folder under --out to the bronze landing Volumes"
+    )
+    upload.set_defaults(run=run_upload)
+
+    for command in (daily, monthly, rates, upload):
         command.add_argument(
             "--out", type=Path, default=Path("build/landing"), help="default: build/landing"
+        )
+    for command in (daily, upload):
+        command.add_argument("--catalog", default=BRONZE_CATALOG, help=f"default: {BRONZE_CATALOG}")
+        command.add_argument(
+            "--profile", help="Databricks CLI profile (default: the environment's credentials)"
         )
     return root
 
@@ -158,6 +195,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     if getattr(args, "date", None) and (args.first or args.last):
         raise SystemExit("use --date or --from/--to, not both")
+    if getattr(args, "recent", None) is not None:
+        if args.date or args.first or args.last:
+            raise SystemExit("use --recent alone, without --date or --from/--to")
+        if args.recent < 1:
+            raise SystemExit("--recent must be at least 1")
     return args.run(args)
 
 

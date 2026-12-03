@@ -136,7 +136,7 @@ Stage-by-stage sequence diagrams for each use case are in [flows.md](flows.md).
 Data flows down through the layers. Only one door is an agent; all three doors read the same governed context.
 
 ```
-Ingest:    TED XML packages and ECB rates -> GitHub Actions (daily fetch, checked against TED search, as tender-radar-ci) -> landing Volumes in the bronze catalog
+Ingest:    TED XML packages and ECB rates -> GitHub Actions (daily fetch, checked against TED search, as tender-radar-ingest) -> landing Volumes in the bronze catalog
 Pipeline:  Bronze (Auto Loader) -> Silver (eForms and old-schema XML parsers, checks) -> Silver AI (parse, extract, chunk) -> Gold (tables, metric views)
 Context:   AI Search index (hybrid, Delta Sync) | UC table functions over gold | Genie Agent (over the metric views)
            + Daily fit scoring (incremental job with ai_query, no agent)
@@ -451,7 +451,8 @@ Every data asset, tool and agent is a Unity Catalog object with least-privilege 
 | Requesting user (on behalf of) | Genie tool | The user's own grants; also `CAN RUN` on the Genie Agent |
 | Genie Agent and Genie One users | Asking in Genie directly | Their own grants: `CAN RUN` on the Genie Agent, `EXECUTE` on the two functions, `SELECT` on the tables behind them; for Agent mode text search, `EXECUTE` on `system.ai.dbsql` and `search_documents` and `SELECT` on the index |
 | The owner (a person) | Browsing the data, hand uploads (procurement documents, the company profile), the evaluation job (`run_as`, D12), Genie | From the bundle, per schema (DR-43): `USE SCHEMA`, `SELECT`, `EXECUTE` and `READ VOLUME` everywhere; `WRITE VOLUME` on the bronze `docs` and `profile` Volumes; `CREATE TABLE` and `MODIFY` on gold `eval`. Owning the catalogs gives no rights inside schemas that `tender-radar-ci` owns (1.1d) |
-| CI identity: the workspace service principal `tender-radar-ci` (D11) | Landing uploads, bundle and agent deployment, the setup script, from GitHub Actions with OAuth M2M | Default `workspace-access` and `databricks-sql-access`; `USE CATALOG` and `CREATE SCHEMA` on the three catalogs; it owns what the bundle creates, so it can write the landing Volumes. A member of the workspace `admins` group (D12), so the evaluation job can run as the owner; every job sets `run_as` explicitly |
+| CI identity: the workspace service principal `tender-radar-ci` (D11) | Bundle and agent deployment, the setup script, from GitHub Actions with OAuth M2M | Default `workspace-access` and `databricks-sql-access`; `USE CATALOG` and `CREATE SCHEMA` on the three catalogs; it owns what the bundle creates. A member of the workspace `admins` group (D12), so the evaluation job can run as the owner; every job sets `run_as` explicitly |
+| Upload identity: the workspace service principal `tender-radar-ingest` (D14) | The daily upload to the `ted` and `fx` landing Volumes, from GitHub Actions with OAuth M2M; from 1.5, starting the pipeline job | Default `workspace-access` and `databricks-sql-access`; `USE CATALOG` on bronze (bootstrap); `USE SCHEMA` on `ted` and `fx` and `READ VOLUME`, `WRITE VOLUME` on their landing Volumes (bundle). Not an admin, and refused everywhere else (1.3d) |
 
 Two details matter here. The bundle grants the app what its tools need; the tables behind the Genie Agent are reached with each user's own Unity Catalog grants, not the app's. And user-auth tools run as whoever calls the endpoint, so a CI caller would see Genie with its service principal's grants; tests that call the endpoint from CI use app-auth tools only (see Evaluation).
 
@@ -476,7 +477,7 @@ tender-radar/
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
 ├── eval/                       # evaluation set, labels, scorers, run_eval.py
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
-├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, CI grants; the owner runs it once), setup script (tags, Domain, Page, prompt grants), render_architecture.sh (the diagram)
+├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup script (tags, Domain, Page, prompt grants), render_architecture.sh (the diagram)
 └── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```
 
@@ -486,14 +487,14 @@ tender-radar/
 
 | Workflow | Trigger | Steps |
 | --- | --- | --- |
-| `ingest.yml` | Daily schedule | Fetch the day's TED package and the ECB rates (`python -m ingest`), make the date folders and upload to the landing Volumes (`fs cp` creates no folders, 0.19c), trigger the pipeline job; a failed check against search fails the run |
+| `ingest.yml` | Daily schedule, as `tender-radar-ingest` | Fetch the TED packages of the seven publication dates before today that have not landed, and the ECB rates (`python -m ingest`); make the date folders and upload to the landing Volumes, the manifest last (`fs cp` creates no folders, 0.19c); trigger the pipeline job; a failed check against search fails the run after the upload (DR-47) |
 | `ci.yml` | Pull request | `databricks bundle validate`, unit tests (parsers, tool functions) |
 | `deploy.yml` | Merge to main | `databricks bundle deploy`, the setup script, start the agent app if it is stopped, then the smoke evaluation; fail if scores drop below the last release |
 | `eval.yml` | Weekly schedule | Runs the evaluation job (`run_as` the owner, D12): all variants, C scored in process |
 
-Every workflow signs in as `tender-radar-ci`.
+Every workflow signs in as `tender-radar-ci`, except `ingest.yml`, which signs in as `tender-radar-ingest` (D14).
 
-**CI authentication.** Free Edition has no account console or account-level APIs, and GitHub OIDC federation needs a service principal in the account with a federation policy, so secretless CI is not possible here. CI uses a workspace service principal with an OAuth secret instead. Phase 0 round 5 settled it (D11, 0.19): the owner, a workspace admin, created the service principal `tender-radar-ci` with `databricks service-principals create` and an OAuth secret with `service-principal-secrets-proxy create --lifetime`; with OAuth M2M it uploaded to a Volume, deployed a bundle, ran a serverless job and ran SQL. GitHub stores the secret; it is rotated before it expires. A non-admin principal can set a job's `run_as` only to itself, and as itself it gets none of Genie's MCP tools (0.19e, 0.19i). The weekly evaluation needs the owner's identity, so the principal is a workspace admin and the evaluation job runs as the owner; from there it reached Genie's MCP tool and approved it from code (D12, 0.19g, 0.19h). The principal then holds the owner's power, so its secret is short-lived and sits in a GitHub environment only the deploy and evaluation workflows use. Whether the principal also exists at account level cannot be seen without an account console. The write-up can contrast this with the secretless setup a full account allows.
+**CI authentication.** Free Edition has no account console or account-level APIs, and GitHub OIDC federation needs a service principal in the account with a federation policy, so secretless CI is not possible here. CI uses a workspace service principal with an OAuth secret instead. Phase 0 round 5 settled it (D11, 0.19): the owner, a workspace admin, created the service principal `tender-radar-ci` with `databricks service-principals create` and an OAuth secret with `service-principal-secrets-proxy create --lifetime`; with OAuth M2M it uploaded to a Volume, deployed a bundle, ran a serverless job and ran SQL. GitHub stores the secret; it is rotated before it expires. A non-admin principal can set a job's `run_as` only to itself, and as itself it gets none of Genie's MCP tools (0.19e, 0.19i). The weekly evaluation needs the owner's identity, so the principal is a workspace admin and the evaluation job runs as the owner; from there it reached Genie's MCP tool and approved it from code (D12, 0.19g, 0.19h). The principal then holds the owner's power, so its secret is short-lived and sits in a GitHub environment only the deploy and evaluation workflows use. The daily upload needs none of that power, so it signs in as a second workspace service principal, `tender-radar-ingest`, which is not an admin and may only write the `ted` and `fx` landing Volumes. Its 90-day secret lives only in the GitHub environment `ingest`, which only `main` can use (D14, 1.3d). Whether the principal also exists at account level cannot be seen without an account console. The write-up can contrast this with the secretless setup a full account allows.
 
 ## Delivery plan
 
@@ -504,7 +505,7 @@ The evaluation set is written before the agent is built.
 | Phase | Work | Gate |
 | --- | --- | --- |
 | 0. Verification spike | Five rounds on 2 and 3 December 2026 (tooling, packaging, data and documents, semantics, Genie doors, MLflow 3, CI identity); only the cost per document waits for billing data | Every check passes or has a chosen fallback |
-| 1. Data foundation | TED fetcher, Volumes, pipeline from bronze to gold with both XML parsers, bundle and CI as `tender-radar-ci` | A week of green daily runs |
+| 1. Data foundation | TED fetcher, Volumes, pipeline from bronze to gold with both XML parsers, bundle and CI as `tender-radar-ci`, the daily upload as `tender-radar-ingest` | A week of green daily runs |
 | 2. Document intelligence and search | ai_parse_document, ai_extract v2.1, ai_prep_search, AI Search index, metric views, Domain and glossary Page | Per-field extraction accuracy measured on 30 labelled documents |
 | 3. Evaluation set and baselines | About 80 questions as an MLflow evaluation dataset; tune the Genie Agent (A) with the tool functions; build the RAG chain (B); score A, B and Genie One (D) | Evaluation set frozen; A tuned on separate questions; A, B and D scored |
 | 4. Just-in-time agent | Agent Bricks project: three tool bindings and two local tools (search and memory), chat UI, prompt in the Prompt Registry, Lakebase sessions and memory, bundle deploy, variant C scored in process | C compared with the baselines on quality, latency and cost; winner chosen |

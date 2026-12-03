@@ -5,10 +5,13 @@
 -- storage root URL does not exist", B1), so the three catalogs come from here; the bundle
 -- creates everything inside them. The CI identity tender-radar-ci deploys the bundle and
 -- owns what it creates (D11); here it gets only what it needs to create schemas. Workspace
--- admin membership (D12) gives it no data rights.
+-- admin membership (D12) gives it no data rights. The daily upload signs in as
+-- tender-radar-ingest, not an admin (D14); here it gets only USE CATALOG on bronze, and the
+-- bundle grants it the two landing Volumes it writes to.
 --
--- ${ci_principal} is the application ID of tender-radar-ci. The runner looks it up and
--- fills it in, so the ID never lands in this public repo. Every statement is idempotent.
+-- ${ci_principal} and ${ingest_principal} are the application IDs of the two principals.
+-- The runner looks them up and fills them in, so the IDs never land in this public repo.
+-- Every statement is idempotent, so the whole file can run again.
 
 CREATE CATALOG IF NOT EXISTS tender_radar_bronze
   COMMENT 'Tender Radar bronze: raw data as fetched, one schema per source, each with a landing Volume';
@@ -24,3 +27,5 @@ GRANT USE CATALOG, CREATE SCHEMA ON CATALOG tender_radar_bronze TO `${ci_princip
 GRANT USE CATALOG, CREATE SCHEMA ON CATALOG tender_radar_silver TO `${ci_principal}`;
 
 GRANT USE CATALOG, CREATE SCHEMA ON CATALOG tender_radar_gold TO `${ci_principal}`;
+
+GRANT USE CATALOG ON CATALOG tender_radar_bronze TO `${ingest_principal}`;

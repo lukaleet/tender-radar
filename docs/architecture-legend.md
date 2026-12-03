@@ -6,7 +6,7 @@ How the numbered parts of the Tender Radar reference architecture above work tog
 
 ## 1. Ingest outside the platform
 
-GitHub Actions fetches the day's TED XML package, keeps the notices of Polish buyers and checks them against TED search, fetches the ECB's daily euro exchange rates, and uploads them with the Databricks CLI to a `landing` Volume per source in the bronze catalog, signed in as the workspace service principal tender-radar-ci. A hand-picked sample of procurement documents and the company profile are uploaded by hand.
+GitHub Actions fetches the day's TED XML package, keeps the notices of Polish buyers and checks them against TED search, fetches the ECB's daily euro exchange rates, and uploads them with the Databricks CLI to a `landing` Volume per source in the bronze catalog, signed in as the workspace service principal tender-radar-ingest, which may only write those Volumes. A hand-picked sample of procurement documents and the company profile are uploaded by hand.
 
 **Key choice:** Free Edition limits outbound internet, so fetching happens outside Databricks.
 
