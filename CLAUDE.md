@@ -1,6 +1,6 @@
 # Tender Radar: notes for Claude
 
-Read `docs/plan.md` before making design changes. It is the source of truth for decisions; if code and plan disagree, raise it instead of silently picking one. `docs/build-plan.md` holds the ordered work and open items; `docs/spike-results.md` holds the evidence for every verified claim. `docs/decisions.md` records why each design and implementation choice was made (add or update an entry with every new choice); `docs/flows.md` shows what happens at each stage (keep its diagrams in step with the plan); `docs/company-profile.md` is the fictional demo company.
+Read `docs/plan.md` before making design changes. It is the source of truth for decisions; if code and plan disagree, raise it instead of silently picking one. `docs/build-plan.md` holds the ordered work and open items; `docs/spike-results.md` holds the evidence for every verified claim. `docs/decisions.md` records why each design and implementation choice was made (add or update an entry with every new choice); `docs/flows.md` shows what happens at each stage (keep its diagrams in step with the plan); `docs/company-profile.md` is the fictional demo company. The reference architecture's source is `docs/architecture/` (HTML and icons): change the diagram there and run `scripts/render_architecture.sh` to refresh `docs/reference-architecture.png`; the canvas it was drawn on is retired.
 
 ## Environment facts (verified 2 and 3 December 2026)
 

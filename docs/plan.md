@@ -147,11 +147,11 @@ Doors:     Tender Radar agent: Agent Bricks template on Databricks Apps (LangGra
 Quality:   MLflow 3 (traces, mlflow.genai.evaluate with judges, Prompt Registry, feedback) over all doors; one bundle deploys it all
 ```
 
-Diagram source: the architecture widget in the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) and the [reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n); the canvas legend is in [architecture-legend.md](architecture-legend.md). Both were updated after the spike (2 and 3 December 2026; the canvas again after the fifth round), and the legend lists what the first version got wrong.
+Diagram source: the architecture widget in the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky).
 
 The two other agent tools, `tenders_find` and `tenders_get`, are Unity Catalog functions that read the gold tables directly. The daily fit scores land in gold, so `tenders_find` returns them without any agent work at query time.
 
-A presentation version in the style of Databricks' published reference architectures, with official product icons and a numbered data-flow legend, is on the [Tender Radar reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n). It shows the same flow: pipeline into context services, four retrieval tool arrows into the agent, the profile up front, the Genie doors, and the evaluation of variants A, B, C and D.
+A presentation version in the style of Databricks' published reference architectures, with official product icons, is [reference-architecture.png](reference-architecture.png), rendered from its source in [architecture/](architecture/README.md) by `scripts/render_architecture.sh`; its numbered data-flow legend is [architecture-legend.md](architecture-legend.md), which also lists what the first version got wrong. Both were updated after the spike (2 and 3 December 2026). It shows the same flow: pipeline into context services, four retrieval tool arrows into the agent, the profile up front, the Genie doors, and the evaluation of variants A, B, C and D.
 
 ## Ingestion and pipelines
 

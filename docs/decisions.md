@@ -1,6 +1,6 @@
 # Tender Radar: decision record
 
-One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) describes the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D12 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
+One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) describes the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D13 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
 
 Add an entry whenever a choice is made or changed. Change the status of an old entry instead of deleting it.
 
@@ -20,6 +20,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Genie doors | DR-31 to DR-33 |
 | Quality | DR-34 to DR-35 |
 | Paths not taken | DR-36 to DR-37 |
+| Documentation | DR-40 |
 
 ## Product and scope
 
@@ -266,3 +267,11 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** The bundle deploys the Agent Bricks project; `agentbricks deploy` is not used.
 - **Why:** CLI 0.11.0 always creates a managed Runtime Store, which fails with "Scale-to-zero must be enabled for this workspace tier". If a later CLI supports Free Edition, it can take over without changes to the graph or tools.
 - **Evidence:** A7. **Status:** Accepted, 2 December 2026.
+
+## Documentation
+
+### DR-40 The reference architecture lives in the repo as code
+- **Decision:** The diagram's source is `docs/architecture/reference-architecture.html`, with its 27 icons in `docs/architecture/icons/`. `scripts/render_architecture.sh` renders `docs/reference-architecture.png` with headless Chromium at 2560 x 1508. The diagram is changed there; the Claude canvas it was drawn on is retired.
+- **Why:** The README pointed readers of a public repo at a private canvas, and the PNG had fallen behind it (it still showed the text of 2 December). With the source in the repo, a design change and its diagram go into the same commit and review, and anyone can rebuild the image.
+- **Rejected:** keeping the canvas as the source with a hand-exported PNG (the image drifts and the source stays out of reach); redrawing in Mermaid or another tool (loses the layout and icons for no gain).
+- **Evidence:** the 27 icons match the canvas assets byte for byte (sha256), and the rendered image shows the canvas text of 3 December 2026. **Status:** Accepted, 3 December 2026 (the owner's choice).

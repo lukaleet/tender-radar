@@ -14,6 +14,7 @@
 - Owner decisions, 3 December 2026, later: D10 and D11 accepted (below). Verification spike, fifth round (0.19a to 0.19f): the CI service principal `tender-radar-ci` signs in with OAuth M2M, uploads to a Volume, deploys a bundle and runs a job, but a non-admin principal cannot make a job run as the owner. The owner chose D12 (a) if it works, and it does (0.19g to 0.19j): as a workspace admin, the principal deploys a job that runs as the owner and reaches Genie's MCP tools. Test objects deleted; the principal stays in `admins`, with no secret. 0.6 still waits for billing data.
 - Owner decisions, 3 December 2026, last: the gold `ai` schema (prompts, model service) and `tender_radar_gold.tenders.company_profile` accepted. D13 accepted: every memory write needs the user's approval in the chat (DR-39).
 - Owner decision, 3 December 2026: all catalog and schema names in `plan.md`, Governance, accepted.
+- The reference architecture moved into the repo on 3 December 2026: its source is `docs/architecture/`, `scripts/render_architecture.sh` renders `docs/reference-architecture.png`, and the canvas is retired (DR-40).
 - Next: re-query 0.6, then Phase 1.
 
 ## Decisions made on 2 December 2026
@@ -182,7 +183,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | 5.1 | `deploy.yml`: `databricks bundle deploy`, start the app if stopped, smoke subset, fail on a drop against the last release |
 | 5.2 | Weekly full evaluation of all variants: a job with `run_as` the owner (D12), approving Genie's MCP tool per session from code (0.19h) |
 | 5.3 | Monitoring: registered MLflow scorers on sampled traces once spans upload from the app; feedback reviewed weekly; a LoggedModel per deploy |
-| 5.4 | Write-up: RAG vs just-in-time, which door suits which question, the Free Edition constraints; keep the reference canvas and legend in step |
+| 5.4 | Write-up: RAG vs just-in-time, which door suits which question, the Free Edition constraints; keep the reference architecture source (`docs/architecture/`) and legend in step |
 
 ## Next actions
 

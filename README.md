@@ -17,7 +17,7 @@ Planning done, and the verification spike ran in five rounds on 2 and 3 December
 - [docs/flows.md](docs/flows.md): use cases and stage-by-stage sequence diagrams, showing who runs what and where each answer comes from.
 - [docs/build-plan.md](docs/build-plan.md): decisions, open items and the ordered work, phase by phase.
 - [docs/spike-results.md](docs/spike-results.md): what was verified in the workspace, with evidence.
-- [docs/architecture-legend.md](docs/architecture-legend.md): the numbered data flow for the [reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n), and what the first version got wrong.
+- [docs/architecture-legend.md](docs/architecture-legend.md): the reference architecture ([docs/reference-architecture.png](docs/reference-architecture.png)) with its numbered data flow, and what the first version got wrong. The diagram's source is in [docs/architecture/](docs/architecture/README.md); `scripts/render_architecture.sh` renders the image from it.
 - [docs/company-profile.md](docs/company-profile.md): the fictional demo company.
 
 ## Stack at a glance

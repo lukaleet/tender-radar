@@ -2,7 +2,7 @@
 
 ![Tender Radar reference architecture](reference-architecture.png)
 
-How the numbered parts of the [Tender Radar reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n) work together, and why. The image above is an export of the canvas. Updated on 2 and 3 December 2026 after the verification spike; [what the first version got wrong](#what-the-first-version-got-wrong) is listed at the end.
+How the numbered parts of the Tender Radar reference architecture above work together, and why. Updated on 2 and 3 December 2026 after the verification spike; [what the first version got wrong](#what-the-first-version-got-wrong) is listed at the end. The image is rendered from its source in [architecture/](architecture/README.md) by `scripts/render_architecture.sh`.
 
 ## 1. Ingest outside the platform
 
