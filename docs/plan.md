@@ -175,7 +175,7 @@ TED notices arrive daily through GitHub Actions into a Volume, and one Lakeflow 
 | Layer | Object | What happens | Why |
 | --- | --- | --- | --- |
 | Bronze | Streaming table via Auto Loader | One row per notice from the `notices.jsonl.gz` files, with the raw XML as text; raw bytes for documents; file path, ingest time | Incremental: each file is read once |
-| Silver | Streaming tables | Deterministic XML parsing into notices, lots, buyers, CPV codes; expectations drop or quarantine bad rows | No LLM where a parser is exact (P1) |
+| Silver | Streaming tables | Deterministic XML parsing (`src/tender_radar/`, plain Python called from a UDF) into notices, buyers, lots with their criteria, results and winners, CPV codes and text sections; placeholders become null and contact details stay out (DR-50); expectations drop or quarantine bad rows | No LLM where a parser is exact (P1) |
 | Silver (AI) | Streaming tables | `ai_parse_document` on procurement documents, `ai_extract` on notice free text and parsed documents (next section) | Streaming means each document is paid for once; `pipelines.reset.allowed = false` stops a full refresh from paying again (a full refresh is not refused; it leaves these tables as they are) |
 | Gold | Materialized views | Open tenders, requirements, buyer spend, exchange rates | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
 
@@ -469,6 +469,7 @@ tender-radar/
 ├── databricks.yml              # bundle: one target, variables
 ├── resources/                  # schemas, Volumes, pipeline, jobs, AI Search, Genie Agent, Lakebase project, model service, experiments, agent app
 ├── src/
+│   ├── tender_radar/           # notice parsers (eForms, old schema): plain Python the pipeline calls, tested in tests/
 │   ├── pipeline/               # bronze/silver/gold as .py/.sql source files
 │   ├── sql/agent_tools/        # UC table functions: tenders_find, tenders_get
 │   ├── sql/genie/              # search_documents, for the Genie Agent's Agent mode
@@ -477,6 +478,7 @@ tender-radar/
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
 ├── eval/                       # evaluation set, labels, scorers, run_eval.py
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
+├── tests/                      # unit tests for src/ (the parsers), with redacted fixtures
 ├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup script (tags, Domain, Page, prompt grants), render_architecture.sh (the diagram)
 └── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```

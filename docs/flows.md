@@ -133,7 +133,7 @@ flowchart LR
     subgraph S["tender_radar_silver.tenders"]
         P1["eForms parser"]
         P2["TED_EXPORT parser<br/>January and February 2024 (D7)"]
-        SN["notices, lots, buyers,<br/>cpv_codes, criteria_text, sections"]
+        SN["notices, buyers, lots,<br/>criteria, winners, cpv_codes, sections"]
         Q["quarantine<br/>failed expectations"]
     end
     subgraph G["tender_radar_gold.tenders"]

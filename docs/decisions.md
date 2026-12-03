@@ -12,7 +12,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | --- | --- |
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49 |
-| Ingestion | DR-11 to DR-14, DR-44 to DR-48 |
+| Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 |
 | Document intelligence | DR-15 to DR-18, DR-41 |
 | Semantics | DR-19 to DR-20 |
 | Search | DR-21 to DR-22 |
@@ -164,6 +164,25 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** `ingest.yml` sets `INGEST_USER_AGENT` to `tender-radar/0.1 (+<repository URL>)`, built from the workflow's own context. The code's default stays neutral (`python-urllib ingest/0.1`), so local runs send no project name.
 - **Why:** An automated client of a public API should say who it is, so TED or the ECB can see whose traffic it is and find the project if they need to. The repository is public, so this reveals nothing private.
 - **Status:** Accepted, 3 December 2026 (the owner agreed).
+
+### DR-50 The eForms parser: what it reads and how it settles unclear cases
+- **Decision:** `src/tender_radar/eforms.py` turns one notice's XML into plain records, standard library only (ElementTree), so the pipeline can call it from a Python UDF: the notice, its buyers, its lots (each with selection and award criteria, result, bid counts and winners), its CPV codes and its text sections. The parser settles these cases one way:
+  - **Codes** stay as eForms publishes them (notice type and form type, procedure, result, criterion and weight codes); gold maps them to labels.
+  - **Text** comes in the notice's language when an element is repeated in several; amounts are `Decimal` with their currency; deadlines are timezone-aware, built from the date and the time with its offset.
+  - **Placeholders are not values:** an estimate of zero or less and the award date 2000-01-01 become null.
+  - **Winners** of a lot are its own tenders that a signed contract names. With no contract, a lot whose result is `selec-w` falls back to its listed tenders ranked first or unranked.
+  - **Awarded value** is the sum of the winners' tender values, and only when every winning tender states one, in one currency; otherwise null, never a partial sum.
+  - **Change notices** name the changed notice by publication number or by notice UUID with a version suffix; the parser fills `changed_publication_number` or `changed_notice_uuid`, so silver can keep the latest version per procedure.
+  - **Sections** are the text `tenders_get` returns and search indexes, with fixed keys: `notice`, `notice_note`, `procedure`, `exclusion_grounds`, `justification`, `change`, `modification` for the notice, and `lot`, `lot_note`, `selection_criteria`, `award_criteria`, `contract_conditions`, `guarantee`, `options`, `payment_terms` for each lot. A lot's text that repeats the notice's own is not stored again (most single-lot notices); lots that share text each keep a copy.
+  - **Personal data** is left out: contact points are not read; an organisation marked as a natural person keeps only its city, region, country and size; e-mail addresses and phone numbers in free text become `[e-mail]` and `[phone]`. The TED link in every answer leads to the full notice.
+- **Why:** The plan asks for exact, deterministic parsing in silver (P1). Every rule above comes from the 596 notices of 2 December 2026 (1.4a):
+  - **Placeholders:** 121 of 786 lot estimates were 0, and 297 notices carried 2000-01-01, a value eSenders put in a mandatory field. Kept, they would pull averages down and date awards to 2000.
+  - **Winners:** a lot result can also list the tenders ranked after the winner (14 lots that day), and one contract can cover several lots (93), so neither list alone names the winners.
+  - **Awarded value:** a partial sum would understate spend without saying so.
+  - **Change notices:** 116 change notices named the earlier notice by publication number and 9 by UUID.
+  - **Personal data:** the text held 75 e-mail addresses and 17 phone numbers, and 13 of the addresses looked like a person's name. The agent needs neither, and the index and the model's context should not hold them.
+- **Rejected:** mapping codes to labels in the parser (labels belong to gold and the glossary); treating a lot result's listed tenders as the winners; keeping zero estimates as values; keeping contact details in the text.
+- **Evidence:** 1.4a; 36 test cases on eight redacted fixtures (`tests/fixtures/eforms/`). **Status:** Accepted, 3 December 2026.
 
 ## Document intelligence
 

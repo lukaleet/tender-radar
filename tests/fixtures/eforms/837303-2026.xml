@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><ContractAwardNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractAwardNotice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1" xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1" xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+   <ext:UBLExtensions>
+      <ext:UBLExtension>
+         <ext:ExtensionContent>
+            <efext:EformsExtension>
+               <efac:NoticeResult>
+                  <cbc:TotalAmount currencyID="PLN">240000</cbc:TotalAmount>
+                  <efac:LotResult>
+                     <cbc:ID schemeName="result">RES-0001</cbc:ID>
+                     <cbc:TenderResultCode listName="winner-selection-status">selec-w</cbc:TenderResultCode>
+                     <efac:LotTender>
+                        <cbc:ID schemeName="tender">TEN-0001</cbc:ID>
+                     </efac:LotTender>
+                     <efac:ReceivedSubmissionsStatistics>
+                        <efbc:StatisticsCode listName="received-submission-type">tenders</efbc:StatisticsCode>
+                        <efbc:StatisticsNumeric>1</efbc:StatisticsNumeric>
+                     </efac:ReceivedSubmissionsStatistics>
+                     <efac:SettledContract>
+                        <cbc:ID schemeName="contract">CON-0001</cbc:ID>
+                     </efac:SettledContract>
+                     <efac:TenderLot>
+                        <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+                     </efac:TenderLot>
+                  </efac:LotResult>
+                  <efac:LotTender>
+                     <cbc:ID schemeName="tender">TEN-0001</cbc:ID>
+                     <cbc:RankCode>1</cbc:RankCode>
+                     <efbc:TenderRankedIndicator>true</efbc:TenderRankedIndicator>
+                     <efbc:TenderVariantIndicator>false</efbc:TenderVariantIndicator>
+                     <cac:LegalMonetaryTotal>
+                        <cbc:PayableAmount currencyID="PLN">240000</cbc:PayableAmount>
+                     </cac:LegalMonetaryTotal>
+                     <efac:SubcontractingTerm>
+                        <efbc:TermCode listName="applicability">no</efbc:TermCode>
+                     </efac:SubcontractingTerm>
+                     <efac:TenderingParty>
+                        <cbc:ID schemeName="tendering-party">TPA-0001</cbc:ID>
+                     </efac:TenderingParty>
+                     <efac:TenderLot>
+                        <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+                     </efac:TenderLot>
+                     <efac:TenderReference>
+                        <cbc:ID>Oferta została złożona osobiście</cbc:ID>
+                     </efac:TenderReference>
+                  </efac:LotTender>
+                  <efac:SettledContract>
+                     <cbc:ID schemeName="contract">CON-0001</cbc:ID>
+                     <cbc:AwardDate>2026-10-30Z</cbc:AwardDate>
+                     <efac:ContractReference>
+                        <cbc:ID>IR.273.36.2026</cbc:ID>
+                     </efac:ContractReference>
+                     <efac:LotTender>
+                        <cbc:ID schemeName="tender">TEN-0001</cbc:ID>
+                     </efac:LotTender>
+                  </efac:SettledContract>
+                  <efac:TenderingParty>
+                     <cbc:ID schemeName="tendering-party">TPA-0001</cbc:ID>
+                     <efac:Tenderer>
+                        <cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+                     </efac:Tenderer>
+                  </efac:TenderingParty>
+               </efac:NoticeResult>
+               <efac:NoticeSubType>
+                  <cbc:SubTypeCode listName="notice-subtype">29</cbc:SubTypeCode>
+               </efac:NoticeSubType>
+               <efac:Organizations>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cbc:WebsiteURI>www.powiatzambrowski.com</cbc:WebsiteURI>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0001</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">POWIAT ZAMBROWSKI</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>ul. ul. Fabryczna 3</cbc:StreetName>
+                           <cbc:CityName>Zambrów</cbc:CityName>
+                           <cbc:PostalZone>Redacted</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">PL842</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>NIP: 7231628630</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>REGON: 450670255</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efbc:NaturalPersonIndicator>true</efbc:NaturalPersonIndicator>
+                     <efac:Company>
+                        <efbc:CompanySizeCode listName="economic-operator-size">micro</efbc:CompanySizeCode>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Redacted</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>Redacted</cbc:StreetName>
+                           <cbc:CityName>Zambrów</cbc:CityName>
+                           <cbc:PostalZone>Redacted</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">PL842</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>Redacted</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+               </efac:Organizations>
+            <efac:Publication><efbc:NoticePublicationID schemeName="ojs-notice-id">00837303-2026</efbc:NoticePublicationID><efbc:GazetteID schemeName="ojs-id">234/2026</efbc:GazetteID><efbc:PublicationDate>2026-12-02+01:00</efbc:PublicationDate></efac:Publication></efext:EformsExtension>
+         </ext:ExtensionContent>
+      </ext:UBLExtension>
+   </ext:UBLExtensions>
+   <cbc:UBLVersionID>2.3</cbc:UBLVersionID>
+   <cbc:CustomizationID>eforms-sdk-1.13</cbc:CustomizationID>
+   <cbc:ID schemeName="notice-id">c89c9095-fc68-447f-9009-aa6fe42e1be3</cbc:ID>
+   <cbc:ContractFolderID>f07a8b4d-84c2-4ce0-bea2-581255160de8</cbc:ContractFolderID>
+   <cbc:IssueDate>2026-12-01+01:00</cbc:IssueDate>
+   <cbc:IssueTime>09:52:27+01:00</cbc:IssueTime>
+   <cbc:VersionID>02</cbc:VersionID>
+   <cbc:RequestedPublicationDate>2026-12-01+01:00</cbc:RequestedPublicationDate>
+   <cbc:RegulatoryDomain>32014L0024</cbc:RegulatoryDomain>
+   <cbc:NoticeTypeCode listName="result">can-standard</cbc:NoticeTypeCode>
+   <cbc:NoticeLanguageCode>POL</cbc:NoticeLanguageCode>
+   <cac:ContractingParty>
+      <cac:ContractingPartyType>
+         <cbc:PartyTypeCode listName="buyer-legal-type">org-sub-cga</cbc:PartyTypeCode>
+      </cac:ContractingPartyType>
+      <cac:ContractingActivity>
+         <cbc:ActivityTypeCode listName="authority-activity">gen-pub</cbc:ActivityTypeCode>
+      </cac:ContractingActivity>
+      <cac:Party>
+         <cac:PartyIdentification>
+            <cbc:ID schemeName="organization">ORG-0001</cbc:ID>
+         </cac:PartyIdentification>
+         <cac:ServiceProviderParty>
+            <cbc:ServiceTypeCode listName="organisation-role">serv-prov</cbc:ServiceTypeCode>
+            <cac:Party>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:Party>
+         </cac:ServiceProviderParty>
+      </cac:Party>
+   </cac:ContractingParty>
+   <cac:TenderingProcess>
+      <ext:UBLExtensions>
+         <ext:UBLExtension>
+            <ext:ExtensionContent>
+               <efext:EformsExtension>
+                  <efac:FieldsPrivacy>
+                     <efbc:FieldIdentifierCode listName="non-publication-identifier">pro-fea</efbc:FieldIdentifierCode>
+                     <cbc:ReasonCode listName="non-publication-justification">oth-int</cbc:ReasonCode>
+                     <efbc:ReasonDescription languageID="POL">I. Podstawa prawna
+Postępowanie o udzielenie zamówienia publicznego w zakresie Części 3 prowadzone jest w trybie zamówienia z wolnej ręki na podstawie art. 214 ust. 1 pkt 1 w zw. z art. 214 ust 6 ustawy z dnia 11 września 2019 r. – Prawo zamówień publicznych (t.j. Dz. U. z 2026 r. poz. 793), zwanej dalej „ustawą Pzp”.
+Zgodnie z tym przepisem, Zamawiający może udzielić zamówienia z wolnej ręki, jeżeli w postępowaniu prowadzonym uprzednio w trybie przetargu nieograniczonego albo przetargu ograniczonego nie wpłynął żaden wniosek o dopuszczenie do udziału w postępowaniu albo nie zostały złożone żadne oferty, a pierwotne warunki zamówienia nie zostały w istotny sposób zmienione.
+II. Uzasadnienie faktyczne
+1.	Przebieg procedury uprzedniej i zaistniała sytuacja:
+Zamawiający – Powiat Zambrowski – prowadził postępowanie o udzielenie zamówienia publicznego w trybie przetargu nieograniczonego o wartości powyżej progów unijnych na usługę pn. „Zimowe utrzymanie dróg powiatowych na terenie powiatu zambrowskiego wraz ze zwalczaniem śliskości w sezonach zimowych 2026/2027, 2027/2028 i 2028/2029” (numer sprawy: IR.272.11.2026). Zamówienie zostało podzielone na trzy części.
+W wyznaczonym terminie składania ofert, tj. do dnia 05.10.2026 r. do godziny 10:00, na Część 1 oraz Część 2 zamówienia wpłynęły oferty wykonawców, które podlegają procedurze badania i oceny. Natomiast w odniesieniu do Części 3 – odśnieżanie dróg powiatowych, w systemie teleinformatycznym nie złożono żadnej oferty. W konsekwencji Zamawiający, na podstawie art. 255 pkt 1 ustawy Pzp, był zmuszony unieważnić postępowanie wyłącznie w zakresie rzeczonej Części 3.
+2.	Niezmienność warunków zamówienia:
+Wszczynając procedurę z wolnej ręki dla Części 3, Zamawiający zaprasza wybranego wykonawcę do negocjacji na warunkach tożsamych z pierwotnymi. Opis przedmiotu zamówienia (OPZ) dla Części 3, wymagany potencjał techniczny (nośniki samochodowe o dmc 16-18 t, ciągniki rolnicze ciężkie, równiarka) oraz projektowane postanowienia umowy nie uległy żadnej zmianie.
+3.	Konieczność natychmiastowego działania (Pilność sytuacji):
+Zgodnie z rozdziałem IV SWZ, termin zapewnienia gotowości do świadczenia usług w pierwszym sezonie zimowym rozpoczyna się 1 listopada 2026 r. Biorąc pod uwagę obecną datę (koniec października 2026 r.), przeprowadzenie nowego przetargu unijnego na Część 3 z zachowaniem ustawowych terminów (minimum 35 dni na składanie ofert) jest niemożliwe do zrealizowania przed tym terminem.
+Samo zwalczanie śliskości (Części 1 i 2) bez jednoczesnego zapewnienia odśnieżania (Część 3) uniemożliwi utrzymanie przejezdności dróg w przypadku wystąpienia opadów śniegu, które mogą nastąpić w każdej chwili. Brak zakontraktowanego wykonawcy na odśnieżanie generuje bezpośrednie zagrożenie dla życia i zdrowia mieszkańców, ryzyko odcięcia miejscowości od sieci komunikacyjnej oraz paraliżu pracy służb ratunkowych na terenie Powiatu Zambrowskiego.
+III. Podsumowanie
+Wobec braku ofert w przetargu unijnym na Część 3 zamówienia oraz realnego ryzyka pogodowego przed zakontraktowaniem usługi, zastosowanie trybu z wolnej ręki na podstawie art. 214 ust. 1 pkt 6 ustawy Pzp jest w pełni uzasadnione i konieczne dla zapewnienia bezpieczeństwa publicznego.</efbc:ReasonDescription>
+                  </efac:FieldsPrivacy>
+               </efext:EformsExtension>
+            </ext:ExtensionContent>
+         </ext:UBLExtension>
+      </ext:UBLExtensions>
+      <cbc:Description languageID="POL">unpublished</cbc:Description>
+      <cbc:ProcedureCode listName="procurement-procedure-type">neg-wo-call</cbc:ProcedureCode>
+      <cac:NoticeDocumentReference>
+         <cbc:ID schemeName="ojs-notice-id">607933-2026</cbc:ID>
+      </cac:NoticeDocumentReference>
+      <cac:ProcessJustification>
+         <cbc:ProcessReasonCode listName="direct-award-justification">serv-excl</cbc:ProcessReasonCode>
+         <cbc:ProcessReason languageID="POL">I. Podstawa prawna
+Postępowanie o udzielenie zamówienia publicznego w zakresie Części 3 prowadzone jest w trybie zamówienia z wolnej ręki na podstawie art. 214 ust. 1 pkt 1 w zw. z art. 214 ust 6 ustawy z dnia 11 września 2019 r. – Prawo zamówień publicznych (t.j. Dz. U. z 2026 r. poz. 793), zwanej dalej „ustawą Pzp”.
+Zgodnie z tym przepisem, Zamawiający może udzielić zamówienia z wolnej ręki, jeżeli w postępowaniu prowadzonym uprzednio w trybie przetargu nieograniczonego albo przetargu ograniczonego nie wpłynął żaden wniosek o dopuszczenie do udziału w postępowaniu albo nie zostały złożone żadne oferty, a pierwotne warunki zamówienia nie zostały w istotny sposób zmienione.
+II. Uzasadnienie faktyczne
+1.	Przebieg procedury uprzedniej i zaistniała sytuacja:
+Zamawiający – Powiat Zambrowski – prowadził postępowanie o udzielenie zamówienia publicznego w trybie przetargu nieograniczonego o wartości powyżej progów unijnych na usługę pn. „Zimowe utrzymanie dróg powiatowych na terenie powiatu zambrowskiego wraz ze zwalczaniem śliskości w sezonach zimowych 2026/2027, 2027/2028 i 2028/2029” (numer sprawy: IR.272.11.2026). Zamówienie zostało podzielone na trzy części.
+W wyznaczonym terminie składania ofert, tj. do dnia 05.10.2026 r. do godziny 10:00, na Część 1 oraz Część 2 zamówienia wpłynęły oferty wykonawców, które podlegają procedurze badania i oceny. Natomiast w odniesieniu do Części 3 – odśnieżanie dróg powiatowych, w systemie teleinformatycznym nie złożono żadnej oferty. W konsekwencji Zamawiający, na podstawie art. 255 pkt 1 ustawy Pzp, był zmuszony unieważnić postępowanie wyłącznie w zakresie rzeczonej Części 3.
+2.	Niezmienność warunków zamówienia:
+Wszczynając procedurę z wolnej ręki dla Części 3, Zamawiający zaprasza wybranego wykonawcę do negocjacji na warunkach tożsamych z pierwotnymi. Opis przedmiotu zamówienia (OPZ) dla Części 3, wymagany potencjał techniczny (nośniki samochodowe o dmc 16-18 t, ciągniki rolnicze ciężkie, równiarka) oraz projektowane postanowienia umowy nie uległy żadnej zmianie.
+3.	Konieczność natychmiastowego działania (Pilność sytuacji):
+Zgodnie z rozdziałem IV SWZ, termin zapewnienia gotowości do świadczenia usług w pierwszym sezonie zimowym rozpoczyna się 1 listopada 2026 r. Biorąc pod uwagę obecną datę (koniec października 2026 r.), przeprowadzenie nowego przetargu unijnego na Część 3 z zachowaniem ustawowych terminów (minimum 35 dni na składanie ofert) jest niemożliwe do zrealizowania przed tym terminem.
+Samo zwalczanie śliskości (Części 1 i 2) bez jednoczesnego zapewnienia odśnieżania (Część 3) uniemożliwi utrzymanie przejezdności dróg w przypadku wystąpienia opadów śniegu, które mogą nastąpić w każdej chwili. Brak zakontraktowanego wykonawcy na odśnieżanie generuje bezpośrednie zagrożenie dla życia i zdrowia mieszkańców, ryzyko odcięcia miejscowości od sieci komunikacyjnej oraz paraliżu pracy służb ratunkowych na terenie Powiatu Zambrowskiego.
+III. Podsumowanie
+Wobec braku ofert w przetargu unijnym na Część 3 zamówienia oraz realnego ryzyka pogodowego przed zakontraktowaniem usługi, zastosowanie trybu z wolnej ręki na podstawie art. 214 ust. 1 pkt 6 ustawy Pzp jest w pełni uzasadnione i konieczne dla zapewnienia bezpieczeństwa publicznego.</cbc:ProcessReason>
+      </cac:ProcessJustification>
+   </cac:TenderingProcess>
+   <cac:ProcurementProject>
+      <cbc:ID schemeName="InternalID">IR.272.13.2026</cbc:ID>
+      <cbc:Name languageID="POL">,,Zimowe utrzymanie dróg powiatowych na terenie powiatu zambrowskiego wraz ze zwalczaniem śliskości w sezonie zimowym 2026/2027, 2027/2028 i 2028/2029
+
+Część 3 – odśnieżanie dróg powiatowych ”.</cbc:Name>
+      <cbc:Description languageID="POL">1.	Przedmiotem zamówienia jest świadczenie usług zimowego utrzymania dróg powiatowych na terenie powiatu zambrowskiego wraz ze zwalczaniem śliskości w sezonach zimowych 2026/2027, 2027/2028 i 2028/2029, z podziałem na trzy części:
+Część 3 – odśnieżanie dróg powiatowych.</cbc:Description>
+      <cbc:ProcurementTypeCode listName="contract-nature">services</cbc:ProcurementTypeCode>
+      <cac:RequestedTenderTotal>
+         <cbc:EstimatedOverallContractAmount currencyID="PLN">240000.00</cbc:EstimatedOverallContractAmount>
+      </cac:RequestedTenderTotal>
+      <cac:MainCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">90630000</cbc:ItemClassificationCode>
+      </cac:MainCommodityClassification>
+      <cac:AdditionalCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">90620000</cbc:ItemClassificationCode>
+      </cac:AdditionalCommodityClassification>
+      <cac:RealizedLocation>
+         <cac:Address>
+            <cbc:StreetName>Powiat zambrowski</cbc:StreetName>
+            <cbc:AdditionalStreetName>Powiat zambrowski</cbc:AdditionalStreetName>
+            <cbc:CityName>Powiat zambrowski</cbc:CityName>
+            <cbc:PostalZone>Redacted</cbc:PostalZone>
+            <cbc:CountrySubentityCode listName="nuts">PL842</cbc:CountrySubentityCode>
+            <cac:AddressLine>
+               <cbc:Line>Powiat zambrowski</cbc:Line>
+            </cac:AddressLine>
+            <cac:Country>
+               <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+            </cac:Country>
+         </cac:Address>
+      </cac:RealizedLocation>
+   </cac:ProcurementProject>
+   <cac:ProcurementProjectLot>
+      <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+      <cac:TenderingTerms>
+         <cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+         <cac:FiscalLegislationDocumentReference>
+            <cbc:ID>generated_id</cbc:ID>
+         </cac:FiscalLegislationDocumentReference>
+         <cac:AwardingTerms>
+            <cac:AwardingCriterion>
+               <cbc:CalculationExpression languageID="POL">1.	Zamawiający dokona oceny ofert odrębnie dla każdej części zamówienia.
+2.	Przy wyborze najkorzystniejszej oferty dla każdej części zamówienia Zamawiający będzie kierował się następującymi kryteriami:
+1)	Cena (C) – 60%; 
+2)	Czas reakcji (R) – 40%. 
+Łącznie Wykonawca może uzyskać maksymalnie 100 punktów.
+3.	W kryterium „Cena” Wykonawca może uzyskać maksymalnie 60 punktów.
+4.	Punkty w kryterium „Cena” zostaną obliczone odrębnie dla każdej części zamówienia według następującego wzoru:
+C = (Cn / Cb) × 60
+gdzie:
+C – liczba punktów uzyskanych przez badaną ofertę w kryterium „Cena”;
+Cn – najniższa cena brutto spośród ofert niepodlegających odrzuceniu, złożonych na daną część zamówienia;
+Cb – cena brutto badanej oferty dla danej części zamówienia.</cbc:CalculationExpression>
+               <cac:SubordinateAwardingCriterion>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">price</cbc:AwardingCriterionTypeCode>
+                  <cbc:Description languageID="POL">60 %</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+            </cac:AwardingCriterion>
+         </cac:AwardingTerms>
+         <cac:AppealTerms>
+            <cac:PresentationPeriod>
+               <cbc:Description languageID="POL">2.	Odwołanie przysługuje na:
+1)	niezgodną z przepisami ustawy Pzp czynność Zamawiającego, podjętą w postępowaniu o udzielenie zamówienia, w tym na projektowane postanowienie umowy; 
+2)	zaniechanie czynności w postępowaniu o udzielenie zamówienia, do której Zamawiający był obowiązany na podstawie ustawy Pzp. 
+3.	Odwołanie wnosi się do Prezesa Krajowej Izby Odwoławczej.
+4.	Odwołujący przekazuje Zamawiającemu odwołanie wniesione w formie elektronicznej albo postaci elektronicznej albo kopię odwołania, jeżeli zostało ono wniesione w formie pisemnej, przed upływem terminu do wniesienia odwołania, w taki sposób, aby Zamawiający mógł zapoznać się z jego treścią przed upływem tego terminu.
+5.	W niniejszym postępowaniu, którego wartość jest równa lub przekracza progi unijne, odwołanie wnosi się:
+1)	w terminie 10 dni od dnia przekazania informacji o czynności Zamawiającego stanowiącej podstawę jego wniesienia, jeżeli informacja została przekazana przy użyciu środków komunikacji elektronicznej; 
+2)	w terminie 15 dni od dnia przekazania informacji o czynności Zamawiającego stanowiącej podstawę jego wniesienia, jeżeli informacja została przekazana w sposób inny niż określony w ppkt 1. 
+6.	Odwołanie wobec treści ogłoszenia wszczynającego postępowanie lub wobec treści dokumentów zamówienia wnosi się w terminie 10 dni od dnia publikacji ogłoszenia w Dzienniku Urzędowym Unii Europejskiej lub zamieszczenia dokumentów zamówienia na stronie internetowej.
+7.	Odwołanie w przypadkach innych niż określone w pkt 5 i 6 wnosi się w terminie 10 dni od dnia, w którym powzięto lub przy zachowaniu należytej staranności można było powziąć wiadomość o okolicznościach stanowiących podstawę jego wniesienia.
+8.	Na orzeczenie Krajowej Izby Odwoławczej oraz postanowienie Prezesa Krajowej Izby Odwoławczej, o którym mowa w art. 519 ust. 1 ustawy Pzp, stronom oraz uczestnikom postępowania odwoławczego przysługuje skarga do sądu.
+9.	Szczegółowe zasady korzystania ze środków ochrony prawnej określa Dział IX ustawy Pzp – „Środki ochrony prawnej”.</cbc:Description>
+            </cac:PresentationPeriod>
+            <cac:AppealReceiverParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0001</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealReceiverParty>
+         </cac:AppealTerms>
+      </cac:TenderingTerms>
+      <cac:TenderingProcess>
+         <cbc:GovernmentAgreementConstraintIndicator>false</cbc:GovernmentAgreementConstraintIndicator>
+         <cac:NoticeDocumentReference>
+            <cbc:ID>607933-2026</cbc:ID>
+            <cbc:ReferencedDocumentInternalAddress>607933-2026</cbc:ReferencedDocumentInternalAddress>
+         </cac:NoticeDocumentReference>
+         <cac:AuctionTerms>
+            <cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+         </cac:AuctionTerms>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+      </cac:TenderingProcess>
+      <cac:ProcurementProject>
+         <cbc:ID schemeName="InternalID">IR.272.13.2026</cbc:ID>
+         <cbc:Name languageID="POL">,,Zimowe utrzymanie dróg powiatowych na terenie powiatu zambrowskiego wraz ze zwalczaniem śliskości w sezonie zimowym 2026/2027, 2027/2028 i 2028/2029
+Część 3 – odśnieżanie dróg powiatowych ”.</cbc:Name>
+         <cbc:Description languageID="POL">V. 	CZĘŚĆ 3 – ODŚNIEŻANIE DRÓG POWIATOWYCH
+1.	Zakres usług
+Zakres zamawianych usług obejmuje bieżące odśnieżanie dróg powiatowych na terenie powiatu zambrowskiego, zgodnie z zasadami i standardami zimowego utrzymania dróg określonymi w niniejszym OPZ oraz dyspozycjami Zamawiającego.
+2.	Sprzęt wymagany do realizacji zamówienia
+W celu realizacji zamówienia Wykonawca zobowiązany jest zapewnić:
+1)	nośnik samochodowy typu średniego o dmc 16-18 t z pługiem i / lub ciągnik rolniczy typu ciężkiego z pługiem, ilość - łącznie 6 szt.,; 
+2)	1 równiarkę. 
+Sprzęt, o którym mowa w pkt 1–2, musi pozostawać w dyspozycji Wykonawcy w okresach gotowości do świadczenia usług określonych w OPZ oraz, w przypadku skorzystania ze wznowienia, w okresie realizacji wznowienia.
+3.	Rodzaj i zakres czynności Wykonawcy
+Do obowiązków Wykonawcy należy:
+1)	wykonywanie usług odśnieżania dróg powiatowych przy użyciu 6 nośników samochodowy typu średniego o dmc 16-18 t z pługiem i / lub ciągnik rolniczy typu ciężkiego z pługiem, zgodnie z dyspozycją upoważnionego pracownika Starostwa Powiatowego w Zambrowie; 
+2)	wykonywanie usług odśnieżania dróg powiatowych przy użyciu równiarki, zgodnie z dyspozycją upoważnionego pracownika Starostwa Powiatowego w Zambrowie; 
+3)	zapewnienie bieżącej obsługi sprzętu oraz wykonywanie wszelkich czynności niezbędnych do zapewnienia jego prawidłowego funkcjonowania, w tym napraw i remontów; 
+4)	zapewnienie, aby sprzęt wykorzystywany do realizacji usług był sprawny technicznie, przystosowany do pracy w warunkach atmosferycznych występujących podczas zimowego utrzymania dróg oraz odpowiednio oznakowany zgodnie z obowiązującymi przepisami.
+4.	Gotowość i czas pracy sprzętu
+1)	Wykonawca zobowiązany jest zapewnić całodobową gotowość do podjęcia świadczenia usług w okresach określonych w OPZ, w tym odpowiednią obsadę sprzętu umożliwiającą pracę zmianową. 
+2)	Rozpoczęcie świadczenia usług, miejsce wykonywania prac oraz ich zakres każdorazowo określa upoważniony pracownik Starostwa Powiatowego w Zambrowie, stosownie do aktualnej sytuacji na drogach i występujących warunków atmosferycznych. 
+3)	Wykonawca zobowiązany jest zapewnić podstawienie wymaganego sprzętu i rozpoczęcie świadczenia usług na każde wezwanie Zamawiającego, w czasie reakcji zaoferowanym w ofercie, liczonym od momentu przekazania Wykonawcy dyspozycji rozpoczęcia pracy. 
+4)	Praca sprzętu odbywać się będzie zgodnie z dyspozycjami Zamawiającego, w zakresie wynikającym z aktualnych potrzeb zimowego utrzymania dróg.
+5.	Jednostki obmiarowe i sposób rozliczenia usług
+Wykonane usługi będą rozliczane na podstawie faktycznie wykonanego zakresu prac, według następujących jednostek obmiarowych:
+1)	1 km odśnieżania dróg powiatowych przy użyciu samochodu ciężarowego wyposażonego w pług średni; 
+2)	1 godzina pracy równiarki przy odśnieżaniu dróg powiatowych. 
+Zakres, miejsce oraz rodzaj sprzętu przeznaczonego do wykonania poszczególnych usług każdorazowo określa upoważniony pracownik Starostwa Powiatowego w Zambrowie.
+W przypadku pracy równiarki podstawę rozliczenia stanowi faktyczny czas wykonywania usługi odśnieżania, liczony od momentu rozpoczęcia wykonywania usługi do jej zakończenia, bez uwzględniania czasu dojazdu sprzętu do miejsca wykonywania usługi.
+Szczegółowy wykaz dróg objętych zimowym utrzymaniem określono w załączniku do OPZ.</cbc:Description>
+         <cbc:ProcurementTypeCode listName="contract-nature">services</cbc:ProcurementTypeCode>
+         <cac:MainCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">90630000</cbc:ItemClassificationCode>
+         </cac:MainCommodityClassification>
+         <cac:RealizedLocation>
+            <cac:Address>
+               <cbc:StreetName>Powiat zambrowski</cbc:StreetName>
+               <cbc:AdditionalStreetName>Powiat zambrowski</cbc:AdditionalStreetName>
+               <cbc:CityName>Powiat zambrowski</cbc:CityName>
+               <cbc:PostalZone>Redacted</cbc:PostalZone>
+               <cbc:CountrySubentityCode listName="nuts">PL842</cbc:CountrySubentityCode>
+               <cac:AddressLine>
+                  <cbc:Line>Powiat zambrowski</cbc:Line>
+               </cac:AddressLine>
+               <cac:Country>
+                  <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+               </cac:Country>
+            </cac:Address>
+         </cac:RealizedLocation>
+      </cac:ProcurementProject>
+   </cac:ProcurementProjectLot>
+   <cac:TenderResult>
+      <cbc:AwardDate>2000-01-01Z</cbc:AwardDate>
+   </cac:TenderResult>
+</ContractAwardNotice>
