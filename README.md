@@ -1,34 +1,37 @@
 # Tender Radar
 
-A GenAI assistant over EU public tenders (TED), built end to end on Databricks Free Edition with current, non-legacy building blocks.
+A GenAI assistant over public tenders from TED, the EU's tender journal, starting with Polish buyers, built end to end on Databricks Free Edition with current, non-legacy building blocks.
 
-It structures tender documents at ingest, so most questions become SQL. A single Agent Bricks agent retrieves the rest just in time through four tools, and the same questions can be asked of a Genie Agent or Genie One. Metric views are the single source of truth for every number. Four variants are compared with MLflow 3 to answer "classic RAG or just-in-time retrieval?" with evidence.
+It structures tender documents at ingest, so most questions become SQL. A single Agent Bricks agent retrieves the rest just in time through four retrieval tools, plus one tool for the user's long-term memory, and the same questions can be asked of a Genie Agent or Genie One. Metric views are the single source of truth for every number. Four variants are compared with MLflow 3 to answer "classic RAG or just-in-time retrieval?" with evidence. The demo company is fictional: Radarek Software, a software house bidding on IT tenders (CPV divisions 72 and 48).
 
 ![Tender Radar reference architecture](docs/reference-architecture.png)
 
 ## Status
 
-Planning done; two rounds of the verification spike ran on 2 December 2026, and the architecture docs were updated to match. Next: the remaining Phase 0 checks (see [docs/build-plan.md](docs/build-plan.md)).
+Planning done, and the verification spike ran in five rounds on 2 and 3 December 2026: tooling and agent packaging, the data and document path, semantics, the Genie doors, MLflow 3 and the CI identity. Every check passed or has a chosen fallback; only the cost per document still waits for billing data. Next: Phase 1, the data foundation (see [docs/build-plan.md](docs/build-plan.md)).
 
 ## Documents
 
-- [docs/plan.md](docs/plan.md): the full design, with every choice justified and sourced. The source of truth; the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) mirrors it (synced 3 December 2026).
+- [docs/plan.md](docs/plan.md): the full design, with every choice justified and sourced. The source of truth; the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) mirrors it.
+- [docs/decisions.md](docs/decisions.md): why each design and implementation choice was made, what was rejected, and the evidence.
+- [docs/flows.md](docs/flows.md): use cases and stage-by-stage sequence diagrams, showing who runs what and where each answer comes from.
 - [docs/build-plan.md](docs/build-plan.md): decisions, open items and the ordered work, phase by phase.
 - [docs/spike-results.md](docs/spike-results.md): what was verified in the workspace, with evidence.
 - [docs/architecture-legend.md](docs/architecture-legend.md): the numbered data flow for the [reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n), and what the first version got wrong.
+- [docs/company-profile.md](docs/company-profile.md): the fictional demo company.
 
 ## Stack at a glance
 
 | Layer | What |
 | --- | --- |
-| Ingest | GitHub Actions fetches TED notices and ECB rates into `landing` Volumes in the bronze catalog |
-| Pipeline | Lakeflow Spark Declarative Pipeline, bronze to gold, one catalog per layer, declared in a bundle |
-| Document intelligence | `ai_parse_document`, `ai_extract`, `ai_classify`, `ai_prep_search` |
-| Semantics | Metric views, a Unity Catalog Domain and glossary Page, Genie Ontology |
+| Ingest | GitHub Actions fetches TED notices and ECB rates into `landing` Volumes in the bronze catalog, signed in as a workspace service principal |
+| Pipeline | Lakeflow Spark Declarative Pipeline, bronze to gold, one catalog per layer, two XML parsers (eForms and the old TED schema), declared in a bundle |
+| Document intelligence | `ai_parse_document`, `ai_extract` with citations, `ai_prep_search` |
+| Semantics | Metric views, a Unity Catalog Domain and glossary Page, certification, Genie Ontology |
 | Context services | Hybrid AI Search index, UC table functions, a curated Genie Agent |
-| Agent | LangGraph agent on the Agent Bricks default template, deployed as a Databricks App by the bundle: UC function and Genie bindings in `agent.toml`, a local filtered search tool, the template's chat UI; sessions and memory on Lakebase |
-| Genie doors | The Genie Agent with the same UC functions and metric views; Genie One over Genie Ontology, also through its MCP server |
-| Quality | MLflow 3: tracing, `mlflow.genai.evaluate()` of variants A, B, C and D, Prompt Registry, feedback, monitoring |
+| Agent | LangGraph agent on the Agent Bricks default template, deployed as a Databricks App by the bundle: UC function and Genie bindings in `agent.toml`, local search and memory tools, a UC model service, the template's chat UI; run state, sessions and memory on Lakebase |
+| Genie doors | The Genie Agent with the same UC functions and metric views, searching document text in Agent mode; Genie One over Genie Ontology, also through its MCP server |
+| Quality | MLflow 3: tracing, `mlflow.genai.evaluate()` of variants A, B, C and D, evaluation datasets, Prompt Registry, feedback, monitoring |
 | Delivery | One Declarative Automation Bundle with one target, GitHub Actions |
 
 Personal, non-commercial project. Not an official Databricks document.
