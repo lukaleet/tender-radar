@@ -11,9 +11,9 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Area | Entries |
 | --- | --- |
 | Product and scope | DR-01 to DR-05 |
-| Platform and deployment | DR-06 to DR-10, DR-38 |
+| Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43 |
 | Ingestion | DR-11 to DR-14 |
-| Document intelligence | DR-15 to DR-18 |
+| Document intelligence | DR-15 to DR-18, DR-41 |
 | Semantics | DR-19 to DR-20 |
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39 |
@@ -93,6 +93,18 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Rejected:** keeping the principal non-admin and scoring the user-identity parts from runs the owner starts by hand (more moving parts, and variant A's Agent mode would drop out of the weekly run).
 - **Evidence:** 0.19e ("Non-admins can set run_as to themselves only"); 0.19g (admin deploy with `run_as` the owner); 0.19h (the job reached `system.ai.dbsql` as the owner and approved it from code); 0.19i (as the principal, no MCP); 0.19j (removing `run_as` keeps the old value). **Status:** Accepted, 3 December 2026 (D12; the owner chose (a) on condition that it works).
 
+### DR-42 The bundle's target, root path and identities
+- **Decision:** One target, `prod`, in `mode: production`, with an explicit `root_path` in the deploying identity's home folder. The bundle finds `tender-radar-ci` with a `service_principal` lookup and gives it `CAN_MANAGE`; the owner's user name comes from the `owner` variable, set outside the repo (`BUNDLE_VAR_owner`, or a local `variable-overrides.json`), and gets `CAN_VIEW`. `scripts/bootstrap.py` runs `bootstrap.sql` one statement at a time and fills in the principal's application ID when it runs.
+- **Why:** Production mode deploys resources under their own names, without the development prefix and paused schedules, and asks for an explicit root path so only one copy exists. The repo is public, so neither the owner's user name nor the principal's ID may be written in it; a lookup and a variable keep both out.
+- **Rejected:** a root path under `/Workspace/Shared` (every user could change the deployment state); writing the IDs into `databricks.yml`; running the bootstrap SQL by hand in the SQL editor (the ID would have to be pasted each time).
+- **Evidence:** `bundle validate` resolves both lookups, 12 schemas and 4 Volumes; validating as the owner leaves only the expected notes that the owner is not the deploying identity. The bootstrap ran on 3 December 2026: three catalogs, and `USE CATALOG` and `CREATE SCHEMA` for the principal on each. **Status:** Accepted, 3 December 2026.
+
+### DR-43 The owner's grants come from the bundle
+- **Decision:** Every schema grants the owner `USE_SCHEMA`, `SELECT`, `EXECUTE` and `READ_VOLUME` (the `owner_read` variable). The bronze `docs` and `profile` schemas add `WRITE_VOLUME` for the hand uploads, and gold `eval` adds `CREATE_TABLE` and `MODIFY` for the evaluation job, which runs as the owner (D12).
+- **Why:** `tender-radar-ci` owns what it creates, and owning the catalogs gave the owner no privileges inside them (1.1d). Without grants the owner could not read the data, upload the document sample or let the evaluation job write its results. In the bundle, the grants are reviewed with the code.
+- **Rejected:** `ALL_PRIVILEGES` for the owner (more than any of these uses needs, and the evaluation job gets whatever the owner has); the owner granting themselves by hand as catalog owner (outside the code); the owner owning the schemas (then CI could not manage them).
+- **Evidence:** 1.1d, 1.1e. **Status:** Accepted, 3 December 2026.
+
 ## Ingestion
 
 ### DR-11 TED search with back-off; monthly packages for bulk
@@ -137,6 +149,13 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** A full refresh would otherwise re-run every AI call. In practice a full refresh is accepted but leaves these tables as they are, which is the outcome wanted.
 - **Rejected:** a job with a processed-files table (the fallback, not needed).
 - **Evidence:** 0.5. **Status:** Accepted, 3 December 2026.
+
+### DR-41 A daily cap of 10 procurement documents, to start
+- **Decision:** The pipeline sends at most 10 new procurement documents a day to `ai_parse_document` and `ai_extract`, chosen in SQL before any AI call. Notices are not capped: their XML is parsed without AI Functions.
+- **Why:** A document costs about 0.4 to 0.8 DBU when parsed and extracted once (0.6), so 10 cost at most about 8 DBU, roughly what the SQL warehouse used on 3 December. That day came to about 48 DBU with no quota stop, but Free Edition does not publish its quota in DBU, and a stop would take the agent and Genie down for the rest of the day too. Repeated calls cost far more than single ones (12.3 DBU of test parsing on 3 December), which the reset guard (DR-17) prevents.
+- **Rejected:** no cap (one large batch could stop compute for the day).
+- **Next:** check billing after the first week of Phase 2 and raise the cap if days stay well clear of a stop.
+- **Evidence:** 0.6. **Status:** Accepted, 3 December 2026 (set from the measurement, as the build plan asked).
 
 ### DR-18 Fit scoring as an incremental job
 - **Decision:** A job step scores open notices that have no score yet with `ai_query` and a fixed prompt and MERGEs the result; a manual "rescore all" exists.

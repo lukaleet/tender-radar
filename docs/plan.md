@@ -450,6 +450,7 @@ Every data asset, tool and agent is a Unity Catalog object with least-privilege 
 | Agent's app service principal | `tenders_find`, `tenders_get`, `tenders_search_text`, `memory_update`; model calls; loading the prompt; run state | `EXECUTE` on the `agent` functions; `SELECT` on the index and the gold tables they read; `EXECUTE` on the model service and its destination model; `CAN_CONNECT_AND_CREATE` on the Lakebase database; declared in the bundle. The prompt schema grants (`USE SCHEMA`, `EXECUTE`, `CREATE FUNCTION`, `MANAGE`) come from SQL (0.16) |
 | Requesting user (on behalf of) | Genie tool | The user's own grants; also `CAN RUN` on the Genie Agent |
 | Genie Agent and Genie One users | Asking in Genie directly | Their own grants: `CAN RUN` on the Genie Agent, `EXECUTE` on the two functions, `SELECT` on the tables behind them; for Agent mode text search, `EXECUTE` on `system.ai.dbsql` and `search_documents` and `SELECT` on the index |
+| The owner (a person) | Browsing the data, hand uploads (procurement documents, the company profile), the evaluation job (`run_as`, D12), Genie | From the bundle, per schema (DR-43): `USE SCHEMA`, `SELECT`, `EXECUTE` and `READ VOLUME` everywhere; `WRITE VOLUME` on the bronze `docs` and `profile` Volumes; `CREATE TABLE` and `MODIFY` on gold `eval`. Owning the catalogs gives no rights inside schemas that `tender-radar-ci` owns (1.1d) |
 | CI identity: the workspace service principal `tender-radar-ci` (D11) | Landing uploads, bundle and agent deployment, the setup script, from GitHub Actions with OAuth M2M | Default `workspace-access` and `databricks-sql-access`; `USE CATALOG` and `CREATE SCHEMA` on the three catalogs; it owns what the bundle creates, so it can write the landing Volumes. A member of the workspace `admins` group (D12), so the evaluation job can run as the owner; every job sets `run_as` explicitly |
 
 Two details matter here. The bundle grants the app what its tools need; the tables behind the Genie Agent are reached with each user's own Unity Catalog grants, not the app's. And user-auth tools run as whoever calls the endpoint, so a CI caller would see Genie with its service principal's grants; tests that call the endpoint from CI use app-auth tools only (see Evaluation).
@@ -475,7 +476,7 @@ tender-radar/
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
 ├── eval/                       # evaluation set, labels, scorers, run_eval.py
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
-├── scripts/                    # bootstrap.sql (catalogs, CI grants; the owner runs it once), setup script (tags, Domain, Page, prompt grants)
+├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, CI grants; the owner runs it once), setup script (tags, Domain, Page, prompt grants), render_architecture.sh (the diagram)
 └── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```
 
@@ -529,7 +530,7 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | Genie tool on behalf of the user from a bundle-deployed app | `user_api_scopes` is Public Preview | Settled: verified with `user_api_scopes: [genie]` (B7) |
 | Lakebase project from the bundle | `postgres_projects` fields are Beta; scale-to-zero is required | Settled: works, suspend at least 300 s (0.9) |
 | Trace span data | Trace records reach the experiment, but span data does not upload from the app; Unity Catalog trace storage needs the OpenTelemetry on Databricks preview and is offered in us-east-1 and us-west-2 only, while this workspace is in us-east-2 | Settled: spans upload from a serverless job (0.18); the app keeps trace records only |
-| AI Functions availability and quota | Free Edition stops compute for the day when quota runs out | AI Functions work (0.3); cost per document waits for billing data (0.6), then set the daily cap |
+| AI Functions availability and quota | Free Edition stops compute for the day when quota runs out | Settled: AI Functions work (0.3); about 0.4 to 0.8 DBU per document parsed and extracted once (0.6); daily cap of 10 documents to start (DR-41) |
 | `ai_prep_search` | Beta; output schema may change on a major version | Works (0.3, 0.4); pin the version, check chunk length, keep a fixed-size chunking fallback |
 | Domains, Pages and certification for a Free Edition user | GA, but they may need privileges a Free Edition user lacks | Settled: all three work, by script (0.8) |
 | Target CPV divisions and company profile | Not decided | Settled (D6): the fictional Radarek Software, divisions 72 and 48; see [company-profile.md](company-profile.md) |

@@ -8,7 +8,7 @@ It structures tender documents at ingest, so most questions become SQL. A single
 
 ## Status
 
-Planning done, and the verification spike ran in five rounds on 2 and 3 December 2026: tooling and agent packaging, the data and document path, semantics, the Genie doors, MLflow 3 and the CI identity. Every check passed or has a chosen fallback; only the cost per document still waits for billing data. Next: Phase 1, the data foundation (see [docs/build-plan.md](docs/build-plan.md)).
+Planning done, and the verification spike ran in five rounds on 2 and 3 December 2026: tooling and agent packaging, the data and document path, semantics, the Genie doors, MLflow 3 and the CI identity. Every check passed or has a chosen fallback, and the cost per document was measured from billing data. Now: Phase 1, the data foundation (see [docs/build-plan.md](docs/build-plan.md)).
 
 ## Documents
 

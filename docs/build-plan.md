@@ -15,7 +15,9 @@
 - Owner decisions, 3 December 2026, last: the gold `ai` schema (prompts, model service) and `tender_radar_gold.tenders.company_profile` accepted. D13 accepted: every memory write needs the user's approval in the chat (DR-39).
 - Owner decision, 3 December 2026: all catalog and schema names in `plan.md`, Governance, accepted.
 - The reference architecture moved into the repo on 3 December 2026: its source is `docs/architecture/`, `scripts/render_architecture.sh` renders `docs/reference-architecture.png`, and the canvas is retired (DR-40).
-- Next: re-query 0.6, then Phase 1.
+- 0.6 measured on 3 December 2026: about 0.4 to 0.8 DBU per procurement document parsed and extracted once. Daily document cap: 10 to start, checked against billing after the first week of Phase 2 (DR-41). Phase 0 is complete.
+- Phase 1 started on 3 December 2026. Step 1.1: `databricks.yml` (target `prod`, DR-42), `resources/schemas.yml` (12 schemas, 4 `landing` Volumes), `scripts/bootstrap.sql` with its runner `bootstrap.py`, and `pyproject.toml` (uv, ruff, pytest) are written and the bundle validates. The owner's bootstrap ran: the three catalogs exist and `tender-radar-ci` has `USE CATALOG` and `CREATE SCHEMA` on each. The first deploy ran as `tender-radar-ci` from a local profile with a 30-day OAuth secret (expires 2 January 2027): 12 schemas and 4 `landing` Volumes. The owner then had no rights inside them, so the bundle grants the owner per schema (1.1d, DR-43). Step 1.1 is done.
+- Next: 1.2, the TED and ECB fetchers.
 
 ## Decisions made on 2 December 2026
 
@@ -55,9 +57,7 @@
 
 ## Still open
 
-| Item | Proposal | Settled by |
-| --- | --- | --- |
-| Cost per document (0.6) | Billing data for 3 December was not in yet; at about 11:00 UTC the table still ended at 01:00 UTC | Re-query, then set the daily document cap |
+Nothing is open. The last item, the cost per document (0.6), was measured on 3 December 2026 and set the daily document cap (DR-41).
 
 ## Review findings and where they went
 
@@ -103,7 +103,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | 0.3 | `ai_parse_document` 2.0, `ai_extract` 2.1 (citations, confidence) and `ai_prep_search` on a Polish SWZ PDF, a DOCX and notice free text | Typed output with citations | `ai_query` extraction; chunk by section header | Passed (0.3): 8 of 9 fields right on a real SWZ, each with a page citation; table-heavy DOCX chunks run long (up to 18,900 characters) |
 | 0.4 | `ai_prep_search` inside the serverless pipeline (needs DBR 18.2+; check the channel) | Runs in a streaming table | Chunk in a job SQL task | Passed (0.4) on the `CURRENT` channel |
 | 0.5 | Reset guard: streaming table with `ai_extract` and `pipelines.reset.allowed = false`; add a file and refresh | Only the new file is processed; full refresh refused | Job with a processed-files table | Passed in effect (0.5): only the new file was processed; a full refresh is not refused but leaves the guarded tables untouched |
-| 0.6 | Cost per document from `system.billing.usage` | Recorded; daily cap set | Estimate from the quota banner | Pending (0.6): 3 December billing not in yet; re-query by pipeline and job ID |
+| 0.6 | Cost per document from `system.billing.usage` | Recorded; daily cap set | Estimate from the quota banner | Passed (0.6): about 0.4 to 0.8 DBU per document parsed and extracted once; daily cap 10 documents to start (DR-41) |
 | 0.7 | Metric view YAML 1.1 with synonyms; `MEASURE()` query; called from a SQL UC function | Works; UC function result recorded | Genie tool only | Passed (0.7) |
 | 0.8 | Genie Agent from the bundle over the metric view; create a Domain, a Page and a certification | Each works or is recorded as refused | Comments and synonyms only | Volume refused, A+ dropped (B4); Domain, Page and certification passed (0.8), by script since none is a bundle resource; Genie One found the certified view and cited the Page |
 | 0.9 | Lakebase project from the bundle with scale-to-zero (`postgres_projects`, endpoint suspend settings) | Project created and suspends | Create it in the UI and bind it | Passed (0.9): suspend no lower than 300 s, minimum 1 CU on this tier |
@@ -140,7 +140,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | # | Work | Files |
 | --- | --- | --- |
 | 2.1 | Hand-label 30 documents before extraction runs | `eval/labels/extraction.jsonl` |
-| 2.2 | Silver AI: `ai_parse_document` on procurement documents only, `ai_extract` 2.1, low confidence to `review`, reset guard, daily cap by filtering in SQL first. The pipeline runs as `tender-radar-ci`, which deployed it; AI Functions as a service principal are first tried here | `src/pipeline/`, `src/semantics/extraction/` |
+| 2.2 | Silver AI: `ai_parse_document` on procurement documents only, `ai_extract` 2.1, low confidence to `review`, reset guard, a daily cap of 10 documents to start (DR-41) by filtering in SQL first. The pipeline runs as `tender-radar-ci`, which deployed it; AI Functions as a service principal are first tried here | `src/pipeline/`, `src/semantics/extraction/` |
 | 2.3 | Sections table and chunks via `ai_prep_search` (pinned), change data feed on | `src/pipeline/` |
 | 2.4 | AI Search endpoint and `HYBRID` index with Qwen3 embeddings, in the bundle; no `columns_to_sync`, which makes every redeploy want to recreate the index (0.17b) | `resources/search.yml` |
 | 2.5 | Semantics: gold column comments, `mv_tenders` and `mv_awards` (YAML 1.1) applied by a job SQL task, coverage caveat; Domain, Page and certification by a setup script, as none is a bundle resource (0.8); the script runs as `tender-radar-ci` from `deploy.yml`, untested for Domains and Pages as a principal (the owner runs it if refused) | `src/semantics/`, `resources/semantics_job.yml` |
@@ -187,5 +187,5 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 
 ## Next actions
 
-1. Re-query `system.billing.usage` for 0.6 once 3 December is in, and set the daily document cap from it.
-2. Confirm catalog and schema names, then start Phase 1 with `scripts/bootstrap.sql` for the catalogs.
+1. 1.2: the TED and ECB fetchers, with recorded fixtures.
+2. In 1.6, put the principal's secret into a GitHub environment, or create a fresh one there, before the local one expires on 2 January 2027.
