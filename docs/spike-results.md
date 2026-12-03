@@ -95,7 +95,7 @@ The owner approved D11: create a workspace service principal for GitHub Actions 
 
 ## Phase 1: findings while building (3 December 2026)
 
-Step 1.1, the bundle skeleton and the bootstrap, in the real workspace.
+Step 1.1, the bundle skeleton and the bootstrap, in the real workspace; step 1.2, the fetchers, against TED and the ECB.
 
 | # | Claim tested | Result | Evidence |
 | --- | --- | --- | --- |
@@ -104,6 +104,12 @@ Step 1.1, the bundle skeleton and the bootstrap, in the real workspace.
 | 1.1c | First deploy as the principal | **Works.** 12 schemas and 4 managed `landing` Volumes, all owned by `tender-radar-ci`; 11 files uploaded (`docs/` excluded). The principal signed in with a 30-day OAuth secret created on 3 December 2026 (expires 2 January 2027), held in a local CLI profile until CI takes over (1.6) | `bundle deploy` |
 | 1.1d | The owner, who owns the catalogs, can use what the principal creates in them | **No.** Owning the catalogs lets the owner list the schemas but gives no privileges in them: the owner's effective privileges on `tender_radar_gold.tenders` and on the `ted` landing Volume were none. The bundle now grants the owner per schema (DR-43); after that deploy the owner has read access everywhere, `WRITE_VOLUME` on the `docs` and `profile` Volumes and `CREATE_TABLE` and `MODIFY` on `gold.eval`, and can list the landing Volume | `grants get-effective` before and after; `fs ls` |
 | 1.1e | A complex variable carries a grant list | **Works.** `grants: ${var.owner_read}` resolves on nine schemas. A `bundle plan` afterwards shows nothing to add, change or delete (28 unchanged) | `bundle validate -o json`, `bundle plan` |
+| 1.2a | TED's daily package holds the Polish notices that search lists | **Yes, exactly.** Package `202600235` (3 December 2026, 19 MB, 3,767 notices): the buyer filter kept 575, the same set as `buyer-country=POL AND publication-date=20261203`. Live runs of the fetcher for 30 November to 3 December matched every day (463, 563, 596 and 575); 29 November, a Sunday, has no issue. The buyer's country sits on the organisation a `ContractingParty` points to; there is none inside the party | `python -m ingest ted-daily`; search |
+| 1.2b | The monthly package serves the backfill | **Yes.** `packages/monthly/2024-01` (292 MB) is a tar of the month's 22 daily packages: 65,708 notices, 25,287 of them in the old `TED_EXPORT` schema. The filter kept 5,150 eForms and 4,153 old-schema notices, 9,303, the number search counts for January 2024. The fetcher wrote the month in about 2 minutes as 47 MB in 22 files. 16 January fetched from its own daily package gave a byte-identical file | `python -m ingest ted-monthly`; `sha256sum` |
+| 1.2c | Encodings and names inside the packages | 285 of 69,475 notices declare ISO-8859-1; all are eForms and plain ASCII, so decoding by the declared encoding is safe. No notice has a DOCTYPE. Folder and file names vary in padding: `20261203_235/00840835_2026.xml`, `20240116_011/027564_2024.xml`, `20240102_1/00000964_2024.xml`. Some notices have buyers in two countries (Luxembourg and Poland) | package scan |
+| 1.2d | ECB rates for every currency in one request | **Too slow.** `EXR/D..EUR.SP00.A` for one week did not answer within five minutes; ten named currencies for January 2024 to December 2026 answered in seconds (7,480 rows). One request got a transient 503. A window with no rates (a weekend) returns an empty 200, and a currency the ECB does not publish is left out without an error. Currencies in the Polish notices of the two packages: PLN 5,901, EUR 354, HUF 5, USD 3, GBP, PEN and RON 1 each | curl; `python -m ingest ecb` |
+| 1.2e | Package addresses | `https://ted.europa.eu/packages/daily/<year><issue in 5 digits>`, for example `202600235`, and for 2024 too (`202400011`); search's `ojs-number` field (`235/2026`) gives the issue. The next issue, not yet published, answers 404, an issue number never used 400, and the current month's monthly package 404 | curl `-I` |
+| 1.2f | Size of the landing files | 3.6 to 4.4 MB a day for 460 to 600 notices, about 11 times smaller than the XML (about 84 KB a notice). The backfill since January 2024 is about 35 monthly packages: roughly 1 to 2 hours, 1.5 to 2 GB and 770 files | `du` |
 
 ## Other facts found on the way
 

@@ -81,7 +81,7 @@ Verified in this workspace:
 - Documents: `ai_parse_document` 2.0, `ai_extract` 2.1 with page citations and `ai_prep_search` on a real Polish SWZ, in a serverless pipeline; streaming tables with `pipelines.reset.allowed = false` process each new file once and keep their rows through a full refresh.
 - Semantics: a metric view (YAML 1.1, Polish synonyms) queried with `MEASURE()`, also from a SQL table function; a Domain, a Page and a certification, after which Genie One found the certified view by itself.
 - MLflow 3 in a serverless job: a UC evaluation dataset, `mlflow.genai.evaluate()` with built-in and custom judges, spans uploaded, a LoggedModel linked to its traces and a labeling session.
-- TED: 596 open Polish tenders in 30 days in the target divisions; search needs back-off on 429; monthly packages for the backfill.
+- TED: 596 open Polish tenders in 30 days in the target divisions; search needs back-off on 429. The daily and monthly XML packages hold exactly the Polish notices that search lists, so the fetcher reads packages and checks them against search (1.2a, 1.2b).
 - Genie Agent mode through `POST /api/2.0/genie/agents/{space_id}/responses`, including MCP connections on a Genie Agent (`system.ai.dbsql`, and an MCP service registered in Unity Gateway) and tool approvals.
 - A workspace service principal for CI, created by the owner: OAuth M2M sign-in, upload to a Volume, bundle deploy, a serverless job and SQL; as a workspace admin it deploys a job that runs as the owner, and that job reaches Genie's MCP tools (0.19).
 - Refused here: attaching a Volume to a Genie Agent (`REQUIRED_MODEL_NOT_AVAILABLE`), so variant A+ is dropped. Refused too: `vector_search()` inside Genie's own SQL (403 on the index), so Genie Chat mode answers from the extracted tables; in Agent mode text search works through the `system.ai.dbsql` MCP. Open: trace span data does not upload from the app (`Connection refused` to the workspace storage host; it does from a serverless job), and storing traces in Unity Catalog needs a preview and a region this workspace does not have.
@@ -136,7 +136,7 @@ Stage-by-stage sequence diagrams for each use case are in [flows.md](flows.md).
 Data flows down through the layers. Only one door is an agent; all three doors read the same governed context.
 
 ```
-Ingest:    TED Search API and ECB rates -> GitHub Actions (daily fetch, throttled, as tender-radar-ci) -> landing Volumes in the bronze catalog
+Ingest:    TED XML packages and ECB rates -> GitHub Actions (daily fetch, checked against TED search, as tender-radar-ci) -> landing Volumes in the bronze catalog
 Pipeline:  Bronze (Auto Loader) -> Silver (eForms and old-schema XML parsers, checks) -> Silver AI (parse, extract, chunk) -> Gold (tables, metric views)
 Context:   AI Search index (hybrid, Delta Sync) | UC table functions over gold | Genie Agent (over the metric views)
            + Daily fit scoring (incremental job with ai_query, no agent)
@@ -157,14 +157,14 @@ A presentation version in the style of Databricks' published reference architect
 
 TED notices arrive daily through GitHub Actions into a Volume, and one Lakeflow Spark Declarative Pipeline turns them into governed tables incrementally.
 
-**Source: TED (Tenders Electronic Daily).** The [TED Search API](https://docs.ted.europa.eu/api/latest/index.html) allows anonymous access to published notices; the v3 search endpoint is `api.ted.europa.eu/v3/notices/search`. Each notice can be downloaded by direct link as XML, HTML or PDF, and daily and monthly XML packages exist ([TED reusers page](https://ted.europa.eu/en/simap/developers-corner-for-reusers)). The published fair-usage limits are 700 requests a minute and 600 downloads per IP in 6 minutes, but search returned `429` at about one request a second (spike 0.12b), so the fetcher pages slowly and backs off on 429. Per-notice downloads are too slow for the backfill (about 50 hours), so the backfill reads the monthly XML packages, about 400 MB each, and keeps Polish buyers (0.12c).
+**Source: TED (Tenders Electronic Daily).** TED publishes every notice in a daily XML package, one per Official Journal S issue, and in monthly packages that bundle a month's daily ones ([TED reusers page](https://ted.europa.eu/en/simap/developers-corner-for-reusers)); the [TED Search API](https://docs.ted.europa.eu/api/latest/index.html) (v3, `api.ted.europa.eu/v3/notices/search`) answers anonymous queries. The fetcher (`ingest/`, DR-44) downloads the day's package, 15 to 20 MB with 3,500 to 4,000 notices, and keeps those with a buyer in Poland, 450 to 600 a day; the backfill reads the monthly packages, about 300 MB each, with the same code. Search gives the package's issue number and the list of the day's Polish notices, and the run checks the package against it: on 3 December 2026 both held the same 575 notices, and in January 2024 the same 9,303 (1.2a, 1.2b). A day therefore takes one download and about three searches, not hundreds of requests: search returned `429` at about one request a second although the published limit is 700 a minute (0.12b), and single-notice downloads (600 per IP in 6 minutes) would have taken about 50 hours for the backfill (0.12c).
 
 **An important data caveat.** A TED notice is a structured eForms record; the full procurement documents (in Poland, the SWZ) usually live on the buyer's own e-procurement platform. I found no uniform API for those documents. The design therefore uses two corpora:
 
-- **Notices** (all of them): structured XML plus the rendered notice PDF. Free-text fields in the notice (lot descriptions, notes, selection and award criteria) carry requirements for under half of open tenders: in a sample of 50, 10 had selection criteria in the notice and 12 more stated a concrete requirement in a lot note or description; the other 28 point to the procurement documents only (spike 0.13). Estimated value is in about one notice in seven.
+- **Notices** (all of them): structured XML. The PDF that TED renders repeats it, so it is not fetched; answers link to the notice on TED. Free-text fields in the notice (lot descriptions, notes, selection and award criteria) carry requirements for under half of open tenders: in a sample of 50, 10 had selection criteria in the notice and 12 more stated a concrete requirement in a lot note or description; the other 28 point to the procurement documents only (spike 0.13). Estimated value is in about one notice in seven.
 - **Procurement documents** (a curated sample, for example 50 to 100 downloaded by hand): these exercise document parsing on real PDFs and DOCX files. Because notices so often point to them, they carry most requirement extraction. They sit on many platforms: in the sample, platformazakupowa.pl and ezamowienia.gov.pl host about half, and some 20 other platforms the rest (0.13c).
 
-**Why GitHub Actions does the fetching.** Free Edition limits outbound internet to trusted domains, so a notebook cannot rely on reaching TED. A scheduled workflow fetches the day's notices and uploads them with the Databricks CLI into the `landing` Volume of the source's schema in the bronze catalog, for example `/Volumes/tender_radar_bronze/ted/landing/`. The same workflow fetches ECB reference exchange rates into `/Volumes/tender_radar_bronze/fx/landing/` for the EUR and PLN measures. This also keeps API calls out of Databricks compute quota.
+**Why GitHub Actions does the fetching.** Free Edition limits outbound internet to trusted domains, so a notebook cannot rely on reaching TED. A scheduled workflow fetches the day's notices and uploads them with the Databricks CLI into the `landing` Volume of the source's schema in the bronze catalog, for example `/Volumes/tender_radar_bronze/ted/landing/`. Each publication date gets one folder with `notices.jsonl.gz`, one notice per line with its raw XML as text, and `manifest.json`, the counts and the check, so the backfill lands as about 770 files rather than 350,000 (DR-45). The same workflow fetches ECB reference exchange rates for ten currencies against the euro (DR-46) into `/Volumes/tender_radar_bronze/fx/landing/` for the EUR and PLN measures. This also keeps API calls out of Databricks compute quota.
 
 **Coverage.** TED publishes tenders above the EU thresholds, plus some voluntary ones; Polish below-threshold tenders are published nationally, not on TED. Analytics from this data cover TED notices only, and estimated value is not spend: "spend" means awarded value in TED result notices. The glossary Page, the metric view comments and the system prompt say so.
 
@@ -174,7 +174,7 @@ TED notices arrive daily through GitHub Actions into a Volume, and one Lakeflow 
 
 | Layer | Object | What happens | Why |
 | --- | --- | --- | --- |
-| Bronze | Streaming table via Auto Loader | Raw XML and PDF bytes, file path, ingest time | Incremental: each file is read once |
+| Bronze | Streaming table via Auto Loader | One row per notice from the `notices.jsonl.gz` files, with the raw XML as text; raw bytes for documents; file path, ingest time | Incremental: each file is read once |
 | Silver | Streaming tables | Deterministic XML parsing into notices, lots, buyers, CPV codes; expectations drop or quarantine bad rows | No LLM where a parser is exact (P1) |
 | Silver (AI) | Streaming tables | `ai_parse_document` on procurement documents, `ai_extract` on notice free text and parsed documents (next section) | Streaming means each document is paid for once; `pipelines.reset.allowed = false` stops a full refresh from paying again (a full refresh is not refused; it leaves these tables as they are) |
 | Gold | Materialized views | Open tenders, requirements, buyer spend, exchange rates | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
@@ -439,7 +439,7 @@ Every data asset, tool and agent is a Unity Catalog object with least-privilege 
 
 | Catalog | Schemas | Holds |
 | --- | --- | --- |
-| `tender_radar_bronze` | `ted`, `fx`, `docs`, `profile` | One schema per source, each with a `landing` Volume and its Auto Loader tables: TED notice XML and PDFs, ECB rates, hand-picked procurement documents, the company profile file |
+| `tender_radar_bronze` | `ted`, `fx`, `docs`, `profile` | One schema per source, each with a `landing` Volume and its Auto Loader tables: TED notices (a gzip JSON-lines file per publication date), ECB rates, hand-picked procurement documents, the company profile file |
 | `tender_radar_silver` | `tenders`, `documents`, `review` | Parsed notices, lots, buyers, CPV codes and sections; AI extractions, chunks and the AI Search index; low-confidence extractions |
 | `tender_radar_gold` | `tenders`, `agent`, `genie`, `ai`, `eval` | Fact and dimension tables, metric views, fit scores, company profile (`tenders.company_profile`); the two tool functions only; `search_documents` for the Genie Agent's Agent mode, kept apart because the UC functions MCP server exposes every function in a schema; the Prompt Registry prompts and the model service, kept out of `agent` for the same reason; evaluation sets and results |
 
@@ -486,7 +486,7 @@ tender-radar/
 
 | Workflow | Trigger | Steps |
 | --- | --- | --- |
-| `ingest.yml` | Daily schedule | Fetch new TED notices and ECB rates, make the date folder and upload to the landing Volumes (`fs cp` creates no folders, 0.19c), trigger the pipeline job |
+| `ingest.yml` | Daily schedule | Fetch the day's TED package and the ECB rates (`python -m ingest`), make the date folders and upload to the landing Volumes (`fs cp` creates no folders, 0.19c), trigger the pipeline job; a failed check against search fails the run |
 | `ci.yml` | Pull request | `databricks bundle validate`, unit tests (parsers, tool functions) |
 | `deploy.yml` | Merge to main | `databricks bundle deploy`, the setup script, start the agent app if it is stopped, then the smoke evaluation; fail if scores drop below the last release |
 | `eval.yml` | Weekly schedule | Runs the evaluation job (`run_as` the owner, D12): all variants, C scored in process |

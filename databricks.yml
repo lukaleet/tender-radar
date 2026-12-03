@@ -11,8 +11,10 @@ include:
   - resources/*.yml
 
 sync:
+  # Not needed in the workspace: the docs, and the fetchers, which run in GitHub Actions.
   exclude:
     - docs/**
+    - ingest/**
 
 variables:
   owner:

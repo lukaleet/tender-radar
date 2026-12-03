@@ -80,7 +80,7 @@ resources:
       schema_name: ${resources.schemas.bronze_ted.name}
       name: landing
       volume_type: MANAGED
-      comment: TED notice XML, one folder per fetch date
+      comment: TED notices of Polish buyers, one folder per publication date (notices.jsonl.gz, manifest.json)
     bronze_fx_landing:
       catalog_name: ${var.bronze_catalog}
       schema_name: ${resources.schemas.bronze_fx.name}

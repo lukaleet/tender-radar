@@ -12,7 +12,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | --- | --- |
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43 |
-| Ingestion | DR-11 to DR-14 |
+| Ingestion | DR-11 to DR-14, DR-44 to DR-46 |
 | Document intelligence | DR-15 to DR-18, DR-41 |
 | Semantics | DR-19 to DR-20 |
 | Search | DR-21 to DR-22 |
@@ -111,7 +111,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** Daily runs page the v3 search API at about one request a second and back off on 429; the backfill reads monthly bulk packages and keeps Polish buyers.
 - **Why:** Search returned 429 at a 0.3 s pause although the published limit is 700 requests a minute. Per-notice downloads (600 per 6 minutes) would take about 50 hours for the backfill.
 - **Rejected:** trusting the published rate; downloading notice by notice for the backfill.
-- **Evidence:** 0.12b, 0.12c. **Status:** Accepted, 3 December 2026.
+- **Evidence:** 0.12b, 0.12c. **Status:** Superseded by DR-44 on 3 December 2026: the daily run reads packages too.
 
 ### DR-12 Backfill from 1 January 2024; AI only on target tenders
 - **Decision:** Parse the XML of all Polish notices since 1 January 2024, all CPV codes; run AI extraction only on open tenders in the target divisions.
@@ -129,6 +129,23 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** 28 of 50 notices state no requirement themselves, and the documents sit on about 20 platforms with no common API.
 - **Rejected:** scraping all platforms now.
 - **Evidence:** 0.13, 0.13c. **Status:** Accepted, 3 December 2026 (D8).
+
+### DR-44 TED packages for the daily run and the backfill; search as the check
+- **Decision:** The fetcher (`ingest/`, `python -m ingest`) reads TED's daily XML package for each publication date and, for the backfill, the monthly packages, which are tars of the daily ones. It keeps notices with a buyer in Poland: for eForms, the country of a buyer organisation (the `ContractingParty` ID looked up in `efac:Organizations`) is POL; for the old schema, `ISO_COUNTRY` is PL. Search still runs, about three requests a day: its `ojs-number` names the package, and its list of the day's Polish notices is the check the manifest records (the month's total for the backfill). A failed check exits with code 3 after the files are written. The PDF that TED renders is not fetched: it repeats the XML.
+- **Why:** On 3 December 2026 the filter kept exactly the 575 notices that search listed, and for January 2024 exactly the 9,303 that search counted (5,150 eForms, 4,153 old schema); a live run for 30 November to 3 December matched every day. One code path serves both runs, with one download a day instead of about 575, so TED's rate limits (0.12b) no longer shape the daily run, and a date fetched from either package gives a byte-identical file.
+- **Rejected:** search paging plus single-notice downloads for the daily run (DR-11: about 600 requests and 10 minutes a day, and a second code path); reading a country inside `ContractingParty` (there is none: the party points to an organisation, which holds the address).
+- **Evidence:** 1.2a, 1.2b, 1.2c, 1.2e. **Status:** Accepted, 3 December 2026 (the owner chose it).
+
+### DR-45 One gzip JSON-lines file per publication date in the landing Volume
+- **Decision:** For each publication date the fetcher writes `ted/<date>/notices.jsonl.gz`, one notice per line (publication number and date, OJ S issue, schema family, root element, buyer countries, package member, size, SHA-256, and the raw XML as text, decoded by its declared encoding), and `ted/<date>/manifest.json` (counts, the check, file hashes). The files are deterministic: records sorted, no time or name in the gzip header.
+- **Why:** The backfill is about 350,000 notices. One file per notice means as many uploads (the CLI copies 8 at a time) and as many small files for Auto Loader, against about 770 files here. The files are about 11 times smaller than the XML (about 4 MB a day), Auto Loader reads gzip JSON lines natively, and bronze still keeps the raw XML. Deterministic files make a re-run or an overlap with the backfill harmless.
+- **Rejected:** one XML file per notice (the spike's layout); uploading the packages and unpacking them in the pipeline (Spark does not read tar files).
+- **Evidence:** 1.2b, 1.2f. **Status:** Accepted, 3 December 2026 (the owner chose it).
+
+### DR-46 ECB rates for a fixed list of currencies
+- **Decision:** The ECB fetcher asks for ten currencies against the euro (PLN, USD, GBP, CHF, CZK, HUF, RON, SEK, NOK, DKK), by default for the last 10 days, and keeps the CSV as fetched, with a manifest; a missing currency exits with code 3. The overlap between days lets a missed run heal; silver keeps one rate per currency and day.
+- **Why:** Asking for every currency (`D..EUR.SP00.A`) did not answer within five minutes, while the ten from January 2024 to December 2026 answered in seconds. Polish notices use PLN and EUR, and rarely HUF, USD, RON, GBP and PEN; the ECB publishes no rate for PEN.
+- **Evidence:** 1.2d. **Status:** Accepted, 3 December 2026.
 
 ## Document intelligence
 

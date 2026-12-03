@@ -91,30 +91,29 @@ flowchart TD
 
 ## Stage 1: daily ingest
 
-Runs once a day in GitHub Actions, because Free Edition limits outbound internet (DR-09). The backfill uses the same code with `--from/--to` and reads monthly packages instead of single notices (DR-11).
+Runs once a day in GitHub Actions, because Free Edition limits outbound internet (DR-09). The fetcher is `python -m ingest` (`ingest/`). The backfill runs the same code on monthly packages, which are tars of the daily ones (`ted-monthly --from/--to`), and checks each month's total against search (DR-44).
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant GH as GitHub Actions<br/>ingest.yml, daily, as tender-radar-ci
-    participant TED as TED API v3
+    participant TED as TED search API v3<br/>and XML packages
     participant ECB as ECB Data API
     participant VOL as Bronze landing Volumes
     participant DBX as Databricks job
 
-    GH->>TED: POST /v3/notices/search, Polish buyers, yesterday, pages of 250
-    Note over GH,TED: about one request a second, back off on 429 (0.12b)
-    TED-->>GH: notice list with publication numbers and XML links
-    GH->>GH: drop publication numbers already landed (idempotent)
-    loop each new notice, at most 600 downloads per 6 minutes
-        GH->>TED: GET notice XML
-        TED-->>GH: eForms XML (or TED_EXPORT for early 2024)
-    end
-    GH->>ECB: GET daily EUR/PLN rates as CSV
-    GH->>VOL: databricks fs mkdir for the date folder (fs cp creates none, 0.19c)
-    GH->>VOL: databricks fs cp to ted/landing/yyyy/mm/dd and fx/landing
-    GH->>VOL: run manifest: counts, skips, schema families, errors
+    GH->>TED: POST /v3/notices/search, Polish buyers, the publication date
+    Note over GH,TED: about three requests, one a second, back off on 429 (0.12b)
+    TED-->>GH: the day's Polish notices and the OJ S issue (ojs-number)
+    GH->>TED: GET packages/daily/<year><issue>, one download (15 to 20 MB)
+    TED-->>GH: every notice of the issue (eForms, or TED_EXPORT in early 2024)
+    GH->>GH: keep buyers in Poland, check against the search list (1.2a)
+    GH->>GH: write ted/<date>/notices.jsonl.gz and manifest.json (DR-45)
+    GH->>ECB: GET ten currencies against the euro, last 10 days, as CSV (DR-46)
+    GH->>VOL: databricks fs mkdir for the date folders (fs cp creates none, 0.19c)
+    GH->>VOL: databricks fs cp to ted/landing/<date> and fx/landing/<date>
     GH->>DBX: start the pipeline update and the scoring job
+    Note over GH: a failed check fails the run (exit code 3), after the upload
 ```
 
 ## Stage 2: pipeline, bronze to gold

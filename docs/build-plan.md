@@ -17,7 +17,8 @@
 - The reference architecture moved into the repo on 3 December 2026: its source is `docs/architecture/`, `scripts/render_architecture.sh` renders `docs/reference-architecture.png`, and the canvas is retired (DR-40).
 - 0.6 measured on 3 December 2026: about 0.4 to 0.8 DBU per procurement document parsed and extracted once. Daily document cap: 10 to start, checked against billing after the first week of Phase 2 (DR-41). Phase 0 is complete.
 - Phase 1 started on 3 December 2026. Step 1.1: `databricks.yml` (target `prod`, DR-42), `resources/schemas.yml` (12 schemas, 4 `landing` Volumes), `scripts/bootstrap.sql` with its runner `bootstrap.py`, and `pyproject.toml` (uv, ruff, pytest) are written and the bundle validates. The owner's bootstrap ran: the three catalogs exist and `tender-radar-ci` has `USE CATALOG` and `CREATE SCHEMA` on each. The first deploy ran as `tender-radar-ci` from a local profile with a 30-day OAuth secret (expires 2 January 2027): 12 schemas and 4 `landing` Volumes. The owner then had no rights inside them, so the bundle grants the owner per schema (1.1d, DR-43). Step 1.1 is done.
-- Next: 1.2, the TED and ECB fetchers.
+- Step 1.2 on 3 December 2026: the fetchers in `ingest/` (`python -m ingest ted-daily`, `ted-monthly`, `ecb`), standard library only, with 55 tests on recorded fixtures. The owner chose TED's daily packages for the daily run as well as the backfill (DR-44, superseding DR-11) and one gzip JSON-lines file per publication date (DR-45); ECB rates come for ten named currencies (DR-46). Live runs matched search on every day from 30 November to 3 December and on January 2024 (9,303 notices) (1.2a to 1.2f). Step 1.2 is done.
+- Next: 1.3, the daily workflow.
 
 ## Decisions made on 2 December 2026
 
@@ -125,13 +126,13 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | # | Work | Files |
 | --- | --- | --- |
 | 1.1 | Bundle skeleton: one target; variables for the warehouse and catalog names; schemas and Volumes; top-level `permissions` with `CAN_VIEW` for the owner and an explicit `run_as` on every job (D12). `scripts/bootstrap.sql`, run once by the owner: the three catalogs and the grants for `tender-radar-ci` | `databricks.yml`, `resources/schemas.yml`, `scripts/bootstrap.sql`, `pyproject.toml` (uv, ruff, pytest) |
-| 1.2 | TED fetcher (v3 search with paging and back-off on 429, about one search request a second (0.12b), 600 downloads per 6 minutes, monthly packages for the backfill (0.12c), idempotent by publication number, `--from/--to` for the backfill) and ECB rates fetcher; a manifest per run | `ingest/`, `ingest/tests/` with recorded fixtures |
+| 1.2 | TED fetcher: the daily XML package for each publication date and monthly packages for the backfill (`--from/--to`), Polish buyers kept, checked against search (paged, about one request a second, back-off on 429, 0.12b), one deterministic `notices.jsonl.gz` and a manifest per publication date (DR-44, DR-45). ECB rates fetcher for ten currencies (DR-46) | `ingest/`, `ingest/tests/` with recorded fixtures |
 | 1.3 | Daily workflow: fetch, make the date folder (`databricks fs mkdir`, as `fs cp` creates none in a Volume, 0.19c), upload to the bronze `landing` Volumes, trigger the pipeline job; signs in as `tender-radar-ci` (D11) | `.github/workflows/ingest.yml` |
 | 1.4 | eForms parser as plain Python, tested on fixtures: notices, lots, buyers, CPV codes, criteria text, sections | `src/tender_radar/eforms.py`, `tests/` |
 | 1.4b | Old-schema parser (D7): `TED_EXPORT` R2.0.9 forms F02 and F03 mapped to the same silver columns, `schema_family` set; fixtures from January 2024 | `src/tender_radar/ted_export.py`, `tests/` |
 | 1.5 | Pipeline publishing to the three catalogs: bronze (Auto Loader), silver (parser, expectations, quarantine), gold first cut with column comments | `src/pipeline/`, `resources/pipeline.yml` |
 | 1.6 | CI on pull requests: ruff, pytest, `databricks bundle validate`. A new OAuth secret for `tender-radar-ci` as a GitHub encrypted secret, with the grants it needs: `USE CATALOG` and `CREATE SCHEMA` on the three catalogs (from the bootstrap; workspace admin gives no data rights). The secret lives in a GitHub environment that only the deploy and evaluation workflows use, because the principal is a workspace admin (D12) | `.github/workflows/ci.yml` |
-| 1.7 | Backfill run (D5), once | |
+| 1.7 | Backfill run (D5), once: `python -m ingest ted-monthly --from 2024-01 --to <last full month>`, then `ted-daily` for the current month, and ECB rates from 1 January 2024; about 770 files (1.2f) | |
 
 **Gate:** seven green daily runs in a row, and gold row counts match TED search counts for three sampled days.
 
@@ -187,5 +188,5 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 
 ## Next actions
 
-1. 1.2: the TED and ECB fetchers, with recorded fixtures.
+1. 1.3: the daily workflow (`ingest.yml`): fetch, make the date folders, upload as `tender-radar-ci`, start the pipeline job; fail the run when a manifest's check fails.
 2. In 1.6, put the principal's secret into a GitHub environment, or create a fresh one there, before the local one expires on 2 January 2027.

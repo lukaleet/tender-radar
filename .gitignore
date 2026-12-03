@@ -8,3 +8,6 @@ __pycache__/
 .claude/settings.local.json
 .ruff_cache/
 .pytest_cache/
+
+# Fetcher output (python -m ingest), uploaded by the workflow, never committed
+build/
