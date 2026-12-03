@@ -1,6 +1,6 @@
 # Tender Radar: GenAI & Context Engineering Architecture on Databricks Free Edition
 
-Lukasz · exported 2 December 2026 from the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky), then updated in this repo the same day after the verification spike ([spike-results.md](spike-results.md)). This file is now ahead of the design doc and is the source of truth.
+Lukasz · updated 3 December 2026. This file is the source of truth: the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) mirrors it (synced 3 December 2026, after the verification spike), and the evidence for every verified claim is in [spike-results.md](spike-results.md).
 
 ## Summary
 
@@ -69,29 +69,29 @@ The design fits the documented Free Edition limits, but several services it reli
 Verified in this workspace:
 
 - Unity AI Gateway with 8 `system.ai` chat models and no Claude model. Embedding endpoints include `databricks-qwen3-embedding-0-6b`, which ranked Polish and cross-language queries correctly in a small test.
-- Managed MCP servers for UC functions, a Genie space and an AI Search index (query string only, no filters), and the Genie One MCP server.
+- Managed MCP servers for UC functions, a Genie Agent and an AI Search index (query string only, no filters), and the Genie One MCP server.
 - AI Search from a bundle: a STANDARD endpoint and a Delta Sync `HYBRID` index with managed embeddings; filtered hybrid queries through the REST API.
-- Genie spaces from a bundle (`genie_spaces`). The Genie Agent API (`genie_agents`) returns 404.
+- Genie Agents from a bundle with the `genie_spaces` resource. Genie Agents were formerly called Genie spaces; the API paths (`/api/2.0/genie/spaces`), the `space_id` field, the CLI's `genie` commands and the bundle's `genie_spaces` resource keep the old name. The newer `genie_agents` resource calls `POST /api/2.0/genie/agents`, which returns 404 here and which the docs do not describe.
 - Agent Bricks CLI 0.11.0: under `agentbricks deploy` the default server fails with "Scale-to-zero must be enabled for this workspace tier". Deployed by a bundle, the same default template runs with an in-process Runtime Store, its `agent.toml` tool bindings and its chat UI; this is the chosen setup.
 - A bundle-deployed agent app: a UC function tool as the app, the Genie tool as the signed-in user (`user_api_scopes: [genie]`; the Genie message carries the caller's user ID), the filtered search tool as the app, and the default template's chat UI. Start after stop works from the CLI.
-- Genie doors: a Genie space called a UC table function by itself to answer a tender question, and Genie One answered the same question from the silver table.
+- Genie doors: a Genie Agent called a UC table function by itself to answer a tender question, and Genie One answered the same question from the silver table.
 - One pipeline publishing to the three layer catalogs: default catalog for bronze, `catalog.schema.table` names for silver and gold.
 - Catalogs: `CREATE CATALOG` in SQL works (Default Storage). The bundle's `catalogs` resource and the catalogs API fail: "Metastore storage root URL does not exist". Schemas and Volumes deploy from the bundle.
 - ECB rates: the ECB Data API returns daily EUR/PLN as CSV from an ordinary machine (the GitHub Actions case).
-- Refused here: attaching a Volume to a Genie space (`REQUIRED_MODEL_NOT_AVAILABLE`), so variant A+ is dropped. Open: trace span data does not upload from the app (`Connection refused` to the workspace storage host), and storing traces in Unity Catalog needs a preview and a region this workspace does not have.
+- Refused here: attaching a Volume to a Genie Agent (`REQUIRED_MODEL_NOT_AVAILABLE`), so variant A+ is dropped. Open: trace span data does not upload from the app (`Connection refused` to the workspace storage host), and storing traces in Unity Catalog needs a preview and a region this workspace does not have.
 - The Previews page is not available.
 
 Still to test, each with a fallback:
 
 - [ ] `ai_parse_document`, `ai_extract` (v2.1) and `ai_prep_search` (Beta) on sample documents, with the cost per document. Fallback: `ai_query` extraction; chunking by section header in SQL.
 - [ ] `pipelines.reset.allowed = false` on AI tables (one pipeline across the three catalogs is verified).
-- [ ] A metric view (YAML 1.1) queried with `MEASURE()` and attached to the Genie space; whether a UC SQL function can query it.
+- [ ] A metric view (YAML 1.1) queried with `MEASURE()` and attached to the Genie Agent; whether a UC SQL function can query it.
 - [ ] A Domain, a Page and a certification. Fallback: comments and synonyms only.
 - [ ] A Lakebase project from the bundle with scale-to-zero, reached from the bundle-deployed app with an OAuth token. Fallback: in-memory sessions for demos.
 - [ ] Trace span data from the app, or from evaluation jobs. (The chat UI passed a browser session.)
 - [ ] TED API sampling: Polish notices per CPV division and the share with usable requirement text.
 - [ ] Agent Bricks: a Runtime Store on the project's own Lakebase, so runs survive a restart; a prompt bound from the MLflow Prompt Registry and a model bound through a UC model service (`agentbricks experimental prompts` and `models`). Fallback: in-process store; prompt in code; model by environment variable.
-- [ ] Text search inside Genie: a UC table function over the `vector_search()` SQL function, or the index as an MCP connection on the Genie space. Fallback: Genie answers from the extracted tables only.
+- [ ] Text search inside Genie: a UC table function over the `vector_search()` SQL function, or the index as an MCP connection on the Genie Agent. Fallback: Genie answers from the extracted tables only.
 - [ ] MLflow 3 on Free Edition: an evaluation dataset in Unity Catalog, `mlflow.genai.evaluate()` in a serverless job with spans uploaded, a LoggedModel version per deploy, one labeling session. Fallback: results in a Delta table; spans from local runs.
 
 **Avoided on purpose:** the other `system.ai` Beta MCPs (`dbsql`, `web_search`, `sandbox`). A raw SQL tool goes against P5, and the agent needs neither web search nor a code sandbox. The one `system.ai` server used is Genie One MCP, verified on.
@@ -101,10 +101,10 @@ Still to test, each with a fallback:
 | Feature | Release stage | In this workspace | Used for |
 | --- | --- | --- | --- |
 | Agent Bricks CLI and default template | Beta (its help says experimental) | 0.11.0: `agentbricks deploy` fails on the managed Runtime Store; the template deployed by a bundle runs with its tool bindings, user auth and chat UI | The agent's server, tool bindings, tracing, prompt and model bindings; scaffolding, local runs and inspection |
-| Managed MCP Servers | Public Preview | Verified: UC functions, Genie space, AI Search (query only) | `tenders_find` and `tenders_get` (the Agent Bricks UC function binding uses the UC functions server) |
-| Genie spaces API and the `genie_spaces` bundle resource | GA | Verified; the Genie Agent API returns 404 | The curated Genie Agent |
+| Managed MCP Servers | Public Preview | Verified: UC functions, Genie Agent, AI Search (query only) | `tenders_find` and `tenders_get` (the Agent Bricks UC function binding uses the UC functions server) |
+| Genie API (`/api/2.0/genie/spaces`) and the `genie_spaces` bundle resource | GA | Verified; the `genie_agents` resource returns 404 | The curated Genie Agent |
 | AI Search hybrid index (`index_subtype: HYBRID`) | Beta field | Verified | `tenders_search_text` |
-| Genie Agent volumes | Beta | Refused here: attaching a Volume to a Genie space fails with `REQUIRED_MODEL_NOT_AVAILABLE` | Not used; variant A+ dropped |
+| Genie Agent volumes | Beta | Refused here: attaching a Volume to a Genie Agent fails with `REQUIRED_MODEL_NOT_AVAILABLE` | Not used; variant A+ dropped |
 | Genie Ontology | GA since 11 November 2026 | Available; empty until assets exist | Business context for Genie: certified metric views, a Domain and a glossary Page |
 | Genie One MCP server | Beta | Verified on; Genie One answered a tender question from the silver table | Variant D, the workspace-wide door, and asking Tender Radar from Claude or ChatGPT |
 | Lakebase | Included in Free Edition, one project | Available; no project exists yet, the bundle creates one with scale-to-zero | Agent sessions and long-term memory |
@@ -126,7 +126,7 @@ Data flows down through the layers. Only one door is an agent; all three doors r
 ```
 Ingest:    TED Search API and ECB rates -> GitHub Actions (daily fetch, throttled) -> landing Volumes in the bronze catalog
 Pipeline:  Bronze (Auto Loader) -> Silver (XML parse, checks) -> Silver AI (parse, extract, chunk) -> Gold (tables, metric views)
-Context:   AI Search index (hybrid, Delta Sync) | UC table functions over gold | Genie Agent (a Genie space over the metric views)
+Context:   AI Search index (hybrid, Delta Sync) | UC table functions over gold | Genie Agent (over the metric views)
            + Daily fit scoring (incremental job with ai_query, no agent)
 Doors:     Tender Radar agent: Agent Bricks template on Databricks Apps (LangGraph, 4 tools, chat UI, every claim cited)
              + sessions and memory (LangGraph checkpointer and store on Lakebase)
@@ -135,7 +135,7 @@ Doors:     Tender Radar agent: Agent Bricks template on Databricks Apps (LangGra
 Quality:   MLflow 3 (traces, mlflow.genai.evaluate with judges, Prompt Registry, feedback) over all doors; one bundle deploys it all
 ```
 
-Diagram source: the architecture widget in the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) and the [reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n); the canvas legend is in [architecture-legend.md](architecture-legend.md). Both were updated on 2 December 2026 after the spike, and the legend lists what the first version got wrong.
+Diagram source: the architecture widget in the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) and the [reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n); the canvas legend is in [architecture-legend.md](architecture-legend.md). Both were updated after the spike (2 and 3 December 2026), and the legend lists what the first version got wrong.
 
 The two other agent tools, `tenders_find` and `tenders_get`, are Unity Catalog functions that read the gold tables directly. The daily fit scores land in gold, so `tenders_find` returns them without any agent work at query time.
 
@@ -297,7 +297,7 @@ If Agent Memory Sessions is ever switched on, moving over means binding the mana
 
 ## Genie Agent and the semantic layer
 
-One curated Genie Agent over the gold tables does three jobs: it is the analytics tool the code agent calls, a door where users ask tender questions directly, and the low-code baseline in the evaluation. Genie Agents are the official replacement for the legacy Knowledge Assistant and Supervisor Agent ([legacy offerings](https://docs.databricks.com/aws/en/agents/legacy/)). In this workspace the Genie Agent API returns 404, so the agent is built as a Genie space, the earlier name of the same product, declared with the bundle's `genie_spaces` resource from an exported `.geniespace.json`.
+One curated Genie Agent over the gold tables does three jobs: it is the analytics tool the code agent calls, a door where users ask tender questions directly, and the low-code baseline in the evaluation. Genie Agents are the official replacement for the legacy Knowledge Assistant and Supervisor Agent ([legacy offerings](https://docs.databricks.com/aws/en/agents/legacy/)). The bundle declares it with the `genie_spaces` resource from an exported `.geniespace.json`: Genie Agents were formerly called Genie spaces; the API paths (`/api/2.0/genie/spaces`), the `space_id` field, the CLI's `genie` commands and the bundle's `genie_spaces` resource keep the old name. The bundle's newer `genie_agents` resource calls `POST /api/2.0/genie/agents`, which returns 404 here.
 
 **Semantic layer first (P4).** Genie and the agent are only as good as the metadata they read, so the gold layer carries:
 
@@ -333,7 +333,7 @@ One curated Genie Agent over the gold tables does three jobs: it is the analytic
 
 Snippets follow Unity Catalog permissions and cannot be edited directly, so a wrong snippet is fixed in its source asset or overridden by a modeled definition. Unity Catalog Metrics as a separate product is not relied on; plain metric views carry the numbers.
 
-**Genie Agent volumes:** refused in this workspace. Attaching the tender PDF Volume to a Genie space fails with `REQUIRED_MODEL_NOT_AVAILABLE`, and a space created anyway answers from its tables only. Variant A+ (Genie with documents) is dropped.
+**Genie Agent volumes:** refused in this workspace. Attaching the tender PDF Volume to a Genie Agent fails with `REQUIRED_MODEL_NOT_AVAILABLE`, and an agent created anyway answers from its tables only. Variant A+ (Genie with documents) is dropped.
 
 **Tuning tool: Genie Workbench (optional).** [Genie Workbench](https://github.com/databricks-solutions/databricks-genie-workbench) is an open-source tool from databricks-solutions for creating, scoring and optimizing Genie Agents: it drafts an agent from requirements and Unity Catalog tables, scores it with a rule-based "IQ scan", and tunes it against benchmark questions with an Auto-Optimize pipeline. It is worth using in Phase 3 because the Genie Agent is both baseline A and the analytics tool of variant C, so improving it lifts both. How it fits Free Edition:
 
@@ -348,7 +348,7 @@ Snippets follow Unity Catalog permissions and cannot be edited directly, so a wr
 
 **Conversations in Genie, without the app.** Users can ask the same tender questions in Genie, and both Genie doors read the context layer the agent uses:
 
-- **Genie Agent.** The Genie space lists `tenders_find` and `tenders_get` as SQL functions (`instructions.sql_functions` in the `.geniespace.json`), next to the metric views and the tables of extracted requirements with their citations. Genie chooses a function from its comment: in the spike it answered "IT services tenders in Poland" by calling a UC table function on its own (B12); a scalar function was ignored. It cannot read the PDFs (B4), but extract-first already puts their content in tables. Text search inside Genie is a Phase 0 check: a UC table function over the `vector_search()` SQL function, or the index as an MCP connection (Genie Agents accept MCP services registered in Unity Gateway, in Agent mode only and not for service principals).
+- **Genie Agent.** The Genie Agent lists `tenders_find` and `tenders_get` as SQL functions (`instructions.sql_functions` in the `.geniespace.json`), next to the metric views and the tables of extracted requirements with their citations. Genie chooses a function from its comment: in the spike it answered "IT services tenders in Poland" by calling a UC table function on its own (B12); a scalar function was ignored. It cannot read the PDFs (B4), but extract-first already puts their content in tables. Text search inside Genie is a Phase 0 check: a UC table function over the `vector_search()` SQL function, or the index as an MCP connection (Genie Agents accept MCP services registered in Unity Gateway, in Agent mode only and not for service principals).
 - **Genie One.** Answers across the workspace from Genie Ontology; in the spike it answered the same question from the silver table with a link to its source (B13). Certified metric views, the Domain and the glossary Page make it more reliable, and Claude or ChatGPT reach it through the Genie One MCP server.
 
 The agent remains the door for answers that need the company profile, cited document text and several steps. The evaluation scores the Genie Agent (A) and Genie One (D) on the same questions, so the write-up can say which door suits which kind of question.
@@ -379,7 +379,7 @@ Four variants answer the same fixed question set and are scored with MLflow 3 on
 | C. Just-in-time agent | The agent from the previous section | Whether tool-driven narrowing beats B, and at what cost |
 | D. Genie One over the ontology | The same questions sent to the Genie One MCP server | Whether workspace-wide ontology context matches a curated Genie Agent |
 
-**Variant D: Genie One over the ontology.** If D scores close to A, the ontology work (certified metric views, the Domain and the glossary Page) carries the answers without a curated space; if not, the curated Genie Agent earns its place. Either result is worth reporting.
+**Variant D: Genie One over the ontology.** If D scores close to A, the ontology work (certified metric views, the Domain and the glossary Page) carries the answers without a curated Genie Agent; if not, the curated Genie Agent earns its place. Either result is worth reporting.
 
 Variant B is a deliberate deterministic chain, the pattern Databricks lists for "static pipelines such as basic RAG". Comparing it with C on the same data is the most useful finding the project can produce.
 
@@ -434,7 +434,7 @@ Every data asset, tool and agent is a Unity Catalog object with least-privilege 
 | Genie Agent and Genie One users | Asking in Genie directly | Their own grants: `CAN RUN` on the Genie Agent, `EXECUTE` on the two functions, `SELECT` on the tables behind them |
 | CI identity | Bundle and agent deployment from GitHub Actions | Deploy rights only; no data access beyond what the bundle needs |
 
-Two details matter here. The bundle grants the app what its tools need; the tables behind the Genie space are reached with each user's own Unity Catalog grants, not the app's. And user-auth tools run as whoever calls the endpoint, so a CI caller would see Genie with its service principal's grants; tests that call the endpoint from CI use app-auth tools only (see Evaluation).
+Two details matter here. The bundle grants the app what its tools need; the tables behind the Genie Agent are reached with each user's own Unity Catalog grants, not the app's. And user-auth tools run as whoever calls the endpoint, so a CI caller would see Genie with its service principal's grants; tests that call the endpoint from CI use app-auth tools only (see Evaluation).
 
 **Why user auth for Genie.** Running as the person asking, the Unity Catalog permissions of that person decide what analytics they see. That is the governed default for business data even in a one-user project, and it shows the on-behalf-of pattern to a reviewer.
 
@@ -442,16 +442,16 @@ Two details matter here. The bundle grants the app what its tools need; the tabl
 
 ## Repo layout and CI/CD
 
-One repository and one Declarative Automation Bundle with one target: data, search, the Genie space, the Lakebase project and the agent app. GitHub Actions validates, tests and deploys it.
+One repository and one Declarative Automation Bundle with one target: data, search, the Genie Agent, the Lakebase project and the agent app. GitHub Actions validates, tests and deploys it.
 
 ```
 tender-radar/
 ├── databricks.yml              # bundle: one target, variables
-├── resources/                  # schemas, Volumes, pipeline, jobs, AI Search, Genie space, Lakebase project, agent app
+├── resources/                  # schemas, Volumes, pipeline, jobs, AI Search, Genie Agent, Lakebase project, agent app
 ├── src/
 │   ├── pipeline/               # bronze/silver/gold as .py/.sql source files
 │   ├── sql/agent_tools/        # UC table functions: tenders_find, tenders_get
-│   └── semantics/              # table comments, metric view YAML, Genie space JSON
+│   └── semantics/              # table comments, metric view YAML, Genie Agent JSON
 ├── agent/                      # created by `agentbricks init --framework langgraph` (default template)
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search tool, Lakebase checkpointer and store, chat UI, tests
 ├── eval/                       # evaluation set, labels, scorers, run_eval.py
@@ -459,7 +459,7 @@ tender-radar/
 └── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```
 
-**Why one bundle for everything.** Bundles declare schemas, Volumes, pipelines, jobs, AI Search endpoints and indexes, Genie spaces, Lakebase projects and apps (checked against the v1.29.0 bundle schema). Catalogs are the exception: the `catalogs` resource fails here, so `scripts/bootstrap.sql` creates them once before the first deploy. The agent was meant to be the exception, deployed by `agentbricks deploy`, but that fails on Free Edition, so the bundle deploys the same Agent Bricks project: `agent.toml` declares the tools, tracing and prompts, and the bundle declares the app's identity, grants, user scopes and environment.
+**Why one bundle for everything.** Bundles declare schemas, Volumes, pipelines, jobs, AI Search endpoints and indexes, Genie Agents (`genie_spaces`), Lakebase projects and apps (checked against the v1.29.0 bundle schema). Catalogs are the exception: the `catalogs` resource fails here, so `scripts/bootstrap.sql` creates them once before the first deploy. The agent was meant to be the exception, deployed by `agentbricks deploy`, but that fails on Free Edition, so the bundle deploys the same Agent Bricks project: `agent.toml` declares the tools, tracing and prompts, and the bundle declares the app's identity, grants, user scopes and environment.
 
 **Workflows:**
 
@@ -501,7 +501,7 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | Text search inside Genie | Genie reads tables and functions, not the index | Phase 0: a UC function over `vector_search()`, or the index as an MCP connection |
 | MLflow 3 datasets, version tracking and labeling on Free Edition | Not tried | Phase 0, with the evaluation job |
 | Managed sessions and memory on Free Edition | Beta, enabled from the Previews page | Settled: not on, and the Previews page is not available; sessions and memory use a Lakebase project |
-| Managed MCP Servers preview | Public Preview | Settled: verified for UC functions, a Genie space and AI Search (query only) |
+| Managed MCP Servers preview | Public Preview | Settled: verified for UC functions, a Genie Agent and AI Search (query only) |
 | Search tool | The managed AI Search MCP tool takes no filters | Settled: a custom tool over the index query API |
 | Which LLMs Free Edition serves, and whether Unity AI Gateway fronts them | Not stated | Settled: the gateway serves 8 chat models, no Claude model |
 | Genie tool on behalf of the user from a bundle-deployed app | `user_api_scopes` is Public Preview | Settled: verified with `user_api_scopes: [genie]` (B7) |

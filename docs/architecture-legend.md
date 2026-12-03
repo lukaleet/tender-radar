@@ -24,7 +24,7 @@ A deterministic parser handles eForms XML. On procurement documents, ai_parse_do
 
 ## 4. Context services, governed in Unity Catalog
 
-A hybrid Delta Sync AI Search index over the chunks; Unity Catalog table functions over gold; a curated Genie Agent, built as a Genie space, over the metric views. They are the agent's four tools: tenders_find and tenders_get (UC functions), tenders_analytics (Genie, run as the user) and tenders_search_text (the index query API, because the managed search MCP tool takes no filters).
+A hybrid Delta Sync AI Search index over the chunks; Unity Catalog table functions over gold; a curated Genie Agent over the metric views. They are the agent's four tools: tenders_find and tenders_get (UC functions), tenders_analytics (Genie, run as the user) and tenders_search_text (the index query API, because the managed search MCP tool takes no filters).
 
 **Key choice:** few consolidated tools with concise outputs, governed in Unity Catalog, and no raw SQL tool.
 
@@ -77,7 +77,7 @@ The first canvas and legend (1 December 2026) were drawn from documentation befo
 | 4 | The agent reaches all three context services through managed MCP servers | The managed AI Search MCP tool takes only a query string, so filtered search is a small tool over the index query API (A2b, B8). The Agent Bricks Genie binding calls the Genie Conversation API (A3) |
 | 6 | The chat UI "that ships with the CLI project", with sign-in carrying through | Only the default template ships a UI, and here it runs only when the bundle deploys it. Sign-in does carry through: the Genie tool ran as the signed-in user (B7, B9) |
 | 8 | Variant A+: Genie with the tender PDFs attached as a Volume | Refused: `REQUIRED_MODEL_NOT_AVAILABLE` (B4). Four variants remain |
-| 4, 7 | A curated Genie Agent, declared as such | The Genie Agent API returns 404 here; the Genie Agent is built as a Genie space, the same product under its earlier name (A4) |
+| 4, 7 | A curated Genie Agent, declared as such | It holds, with one detail: the bundle's newer `genie_agents` resource returns 404 here, so the Genie Agent is declared with `genie_spaces`. Genie Agents were formerly called Genie spaces, and the API keeps that name (A4) |
 | Footer | "Genie volumes verified on"; "Unity AI Gateway not yet confirmed" | The reverse: volumes are refused, and the gateway serves 8 `system.ai` chat models, none of them Claude (A6) |
 
 **Changed by later decisions,** not errors: one catalog per medallion layer with a `landing` Volume per source (the catalogs come from SQL, because the bundle's `catalogs` resource fails, B1); the Genie Agent and Genie One became doors for users, sharing the agent's UC functions (B12, B13); Agent Bricks and MLflow 3 became requirements, with prompts in the MLflow Prompt Registry; sessions and memory move to a new Lakebase project declared in the bundle.

@@ -19,7 +19,7 @@
 | 2 | One catalog per medallion layer (`tender_radar_bronze`, `tender_radar_silver`, `tender_radar_gold`); in bronze, one schema per source with a `landing` Volume; the catalogs come from a one-time SQL bootstrap, schemas and Volumes from the bundle | Owner's choice; layout in `plan.md`, Governance. The bundle's `catalogs` resource fails on Default Storage (B1) |
 | 3 | The agent is the Agent Bricks default template (`DurableAgentServer`, LangGraph), deployed by the bundle with its resources, grants, user scopes and env. The Agent Bricks CLI (pinned 0.11.0, runtime library pinned too) scaffolds, binds tools, tracing and prompts, runs locally and inspects; `agentbricks deploy` is not used | Owner: Agent Bricks and MLflow 3 are required. The bundle-deployed template runs with its bindings and chat UI (B5 to B9); `agentbricks deploy` fails (A7) |
 | 4 | `tenders_find` and `tenders_get` as `uc_function` bindings (app auth); `tenders_analytics` as a `genie_agent` binding (user auth); `tenders_search_text` as a local tool over the AI Search query API | Bindings verified from the app (B6, B7); the managed search MCP tool takes no filters (A2b), the local tool works (B8) |
-| 5 | Genie Agent built as a Genie space, declared with `genie_spaces` from an exported `.geniespace.json` | The Genie Agent API returns 404 |
+| 5 | Genie Agent declared with the bundle's `genie_spaces` resource from an exported `.geniespace.json` (Genie Agents were formerly Genie spaces; the API keeps that name) | The newer `genie_agents` resource returns 404 |
 | 6 | Metric views applied by a job SQL task | Not a bundle resource type |
 | 7 | Model calls through Unity AI Gateway with an explicit `system.ai` model, chosen by evaluation | The scaffold's default model is not served here |
 | 8 | Embeddings: `databricks-qwen3-embedding-0-6b` | Multilingual; handled Polish in the spike |
@@ -88,9 +88,9 @@ Output: new rows in `spike-results.md`. Objects go into a spike schema or are de
 | 0.5 | Reset guard: streaming table with `ai_extract` and `pipelines.reset.allowed = false`; add a file and refresh | Only the new file is processed; full refresh refused | Job with a processed-files table |  |
 | 0.6 | Cost per document from `system.billing.usage` | Recorded; daily cap set | Estimate from the quota banner |  |
 | 0.7 | Metric view YAML 1.1 with synonyms; `MEASURE()` query; called from a SQL UC function | Works; UC function result recorded | Genie tool only |  |
-| 0.8 | Genie space from the bundle over the metric view; create a Domain, a Page and a certification | Each works or is recorded as refused | Comments and synonyms only | Volume refused, A+ dropped (B4); Domain, Page and certification still to do |
+| 0.8 | Genie Agent from the bundle over the metric view; create a Domain, a Page and a certification | Each works or is recorded as refused | Comments and synonyms only | Volume refused, A+ dropped (B4); Domain, Page and certification still to do |
 | 0.9 | Lakebase project from the bundle with scale-to-zero (`postgres_projects`, endpoint suspend settings) | Project created and suspends | Create it in the UI and bind it |  |
-| 0.10 | Bundle-deployed agent app: (a) UC functions MCP tool as the app; (b) Genie space MCP tool as the signed-in user through `user_api_scopes`; (c) LangGraph checkpointer on Lakebase with an OAuth token; (d) traces in the bundle's experiment | Each part works from the deployed app | (b) app auth for Genie, stated as a limitation; (c) in-memory sessions for demos | Run on the default template instead (B5): (a) passed (B6); (b) passed with an OAuth caller (B7); (c) not run; (d) records arrive, span data fails (B10) |
+| 0.10 | Bundle-deployed agent app: (a) UC functions MCP tool as the app; (b) Genie Agent MCP tool as the signed-in user through `user_api_scopes`; (c) LangGraph checkpointer on Lakebase with an OAuth token; (d) traces in the bundle's experiment | Each part works from the deployed app | (b) app auth for Genie, stated as a limitation; (c) in-memory sessions for demos | Run on the default template instead (B5): (a) passed (B6); (b) passed with an OAuth caller (B7); (c) not run; (d) records arrive, span data fails (B10) |
 | 0.11 | Chat UI of the agent app | A browser chat that calls `/invocations` | Minimal chat page in the app | Passed (B9): served by the default template; the owner's browser message was answered |
 | 0.12 | TED API: Polish notices per CPV division over the last 30 days; download 50 XML; fields in the search response | Counts and fields recorded | None needed |  |
 | 0.13 | Share of the 50 notices with usable selection-criteria text | Recorded | If low, the SWZ sample carries extraction |  |
@@ -136,7 +136,7 @@ Output: new rows in `spike-results.md`. Objects go into a spike schema or are de
 | --- | --- | --- |
 | 3.1 | About 80 questions, 16 per category, frozen by hash and stored as an MLflow evaluation dataset (per 0.18); field-lookup expectations from labels, analytics from metric view queries; a separate set of about 30 Genie tuning questions | `eval/datasets/` |
 | 3.2 | Scorers: built-in judges plus the citation check | `eval/scorers.py` |
-| 3.3 | Variant A: curate the Genie space from the tuning set only, with the 2.7 functions as SQL functions and search per 0.17; Genie Workbench optional | `src/semantics/genie/tender_radar.geniespace.json`, `resources/genie.yml` |
+| 3.3 | Variant A: curate the Genie Agent from the tuning set only, with the 2.7 functions as SQL functions and search per 0.17; Genie Workbench optional | `src/semantics/genie/tender_radar.geniespace.json`, `resources/genie.yml` |
 | 3.4 | B (fixed RAG chain), D (Genie One MCP) | `eval/variants/` |
 | 3.5 | `run_eval.py --variant {A,B,C,D} --subset {smoke,full}`, results to `tender_radar_gold.eval`; weekly workflow | `eval/run_eval.py`, `.github/workflows/eval.yml` |
 

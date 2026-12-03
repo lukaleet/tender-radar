@@ -12,7 +12,7 @@ Planning done; two rounds of the verification spike ran on 2 December 2026, and 
 
 ## Documents
 
-- [docs/plan.md](docs/plan.md): the full design, with every choice justified and sourced. Exported 2 December 2026; the living version is the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky).
+- [docs/plan.md](docs/plan.md): the full design, with every choice justified and sourced. The source of truth; the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) mirrors it (synced 3 December 2026).
 - [docs/build-plan.md](docs/build-plan.md): decisions, open items and the ordered work, phase by phase.
 - [docs/spike-results.md](docs/spike-results.md): what was verified in the workspace, with evidence.
 - [docs/architecture-legend.md](docs/architecture-legend.md): the numbered data flow for the [reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n), and what the first version got wrong.
@@ -25,7 +25,7 @@ Planning done; two rounds of the verification spike ran on 2 December 2026, and 
 | Pipeline | Lakeflow Spark Declarative Pipeline, bronze to gold, one catalog per layer, declared in a bundle |
 | Document intelligence | `ai_parse_document`, `ai_extract`, `ai_classify`, `ai_prep_search` |
 | Semantics | Metric views, a Unity Catalog Domain and glossary Page, Genie Ontology |
-| Context services | Hybrid AI Search index, UC table functions, Genie Agent (a Genie space) |
+| Context services | Hybrid AI Search index, UC table functions, a curated Genie Agent |
 | Agent | LangGraph agent on the Agent Bricks default template, deployed as a Databricks App by the bundle: UC function and Genie bindings in `agent.toml`, a local filtered search tool, the template's chat UI; sessions and memory on Lakebase |
 | Genie doors | The Genie Agent with the same UC functions and metric views; Genie One over Genie Ontology, also through its MCP server |
 | Quality | MLflow 3: tracing, `mlflow.genai.evaluate()` of variants A, B, C and D, Prompt Registry, feedback, monitoring |
