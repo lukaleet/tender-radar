@@ -8,29 +8,20 @@ old TED schema of early 2024 gets its own parser with the same output (1.4b, D7)
 tables: the notice itself, `buyers`, `lots` (each with its criteria, result and winners),
 `cpv_codes` and `sections`, the text that `tenders_get` returns and search indexes.
 
-Choices (DR-50):
+Choices (DR-50), besides the rules in `records.py` that both parsers follow:
 - Codes stay as eForms publishes them (the eForms code lists); gold maps them to labels.
 - Text in several languages: the notice's own language first, else the first one given.
-- Amounts are `Decimal` with their currency; dates are `date`; deadlines are timezone-aware
-  `datetime`s built from the date and the time with its offset.
+- Deadlines are built from the date and the time with its offset.
 - A lot's winners are its own tenders that a signed contract names. A lot result can also
   list the tenders ranked after the winner, and one contract can cover several lots, so
   neither list alone is right (1.4a). With no signed contract, a lot whose winner was chosen
   (`selec-w`) falls back to its listed tenders ranked first or unranked.
-- A lot's awarded value is the sum of its winners' tender values, and only when every
-  winning tender states one in one currency; otherwise it is None, never a partial sum.
-- Placeholders are not values: an estimate of zero or less is None (121 of 786 lot
-  estimates on 2 December 2026), and so is the date 2000-01-01 that eSenders put in a
-  mandatory award date (297 notices that day).
+- Zero estimates (121 of 786 lot estimates on 2 December 2026) and the award date
+  2000-01-01 that eSenders put in a mandatory field (297 notices that day) are placeholders.
 - A change notice names the notice it changes either by publication number or by notice
   UUID with a version suffix; the parser fills whichever of the two fields applies.
-- A lot's text that repeats the notice's own text (most single-lot notices) is not stored
-  twice; a lot keeps its own copy of text that other lots share.
-- Personal data is left out: contact points are not read, an organisation marked as a
-  natural person keeps only its city, region, country and size, and e-mail addresses and
-  phone numbers in free text become `[e-mail]` and `[phone]` (on 2 December 2026, 13 of the
-  73 addresses in the text looked like a person's name). The TED link leads to the full
-  notice.
+- An organisation marked as a natural person keeps only its city, region, country and size.
+  On 2 December 2026, 13 of the 73 e-mail addresses in free text looked like a person's name.
 """
 
 from __future__ import annotations
@@ -38,8 +29,38 @@ from __future__ import annotations
 import datetime as dt
 import re
 import xml.etree.ElementTree as ET
-from dataclasses import asdict, dataclass, field
-from decimal import Decimal, InvalidOperation
+from dataclasses import asdict
+from decimal import Decimal
+
+from tender_radar.records import (
+    TED_URL,
+    AwardCriterion,
+    Buyer,
+    CpvCode,
+    Lot,
+    Notice,
+    ParseError,
+    Sections,
+    SelectionCriterion,
+    Winner,
+    check_number,
+    read_xml,
+    sme_from_size,
+)
+from tender_radar.records import award_line as _award_line
+from tender_radar.records import clean as _clean
+from tender_radar.records import distinct as _distinct
+from tender_radar.records import join as _join
+from tender_radar.records import lines as _lines
+from tender_radar.records import mask as _mask
+from tender_radar.records import positive as _positive
+from tender_radar.records import publication_number as _publication_number
+from tender_radar.records import to_bool as _bool
+from tender_radar.records import to_date as _date
+from tender_radar.records import to_decimal as _decimal
+from tender_radar.records import to_int as _int
+
+__all__ = ["ParseError", "from_root", "parse", "parse_notice"]
 
 NS = {
     "cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
@@ -55,180 +76,17 @@ ROOTS = {
     "{urn:oasis:names:specification:ubl:schema:xsd:PriorInformationNotice-2}PriorInformationNotice",
 }
 EXT = "ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent/efext:EformsExtension"
-# TED's own page for a notice, as the search API links it (fixtures/ted/search-page.json).
-TED_URL = "https://ted.europa.eu/en/notice/-/detail/{publication_number}"
 
 SELECTION_CATEGORIES = (
     (("slc-suit", "sui-act"), "suitability"),
     (("slc-stand", "ef-stan"), "economic_financial"),
     (("slc-abil", "tp-abil"), "technical_professional"),
 )
-WEIGHT_UNITS = {"per-exa": "%", "poi-exa": " points", "dec-exa": ""}
 
-_DECLARATION = re.compile(r"^\s*<\?xml[^>]*\?>")
 _OFFSET = re.compile(r"(Z|[+-]\d{2}:\d{2})$")
 _UUID_VERSION = re.compile(
     r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(-\d{2})?"
 )
-PLACEHOLDER_DATE = dt.date(2000, 1, 1)
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*")
-_PHONE = re.compile(
-    r"(?i)(\b(?:tel(?:efon)?|phone|fax|faks)\.?(?:\s*(?:nr|kom)\.?)?\s*:?\s*)"
-    r"\+?\d[\d\s()/.-]{5,}\d"
-    r"|\+48[\s()-]*\d[\d\s()-]{7,}\d"
-)
-_PUBLICATION_NUMBER = re.compile(r"0*(\d+)-(\d{4})")
-
-
-class ParseError(ValueError):
-    """The XML is not an eForms notice this parser can read."""
-
-
-@dataclass
-class Buyer:
-    org_id: str | None
-    position: int
-    name: str | None
-    company_id: str | None
-    city: str | None
-    nuts: str | None
-    country: str | None
-    legal_type: str | None
-    activity: str | None
-    website: str | None
-    buyer_profile: str | None
-
-
-@dataclass
-class Winner:
-    tender_id: str | None
-    org_id: str | None
-    name: str | None
-    company_id: str | None
-    natural_person: bool
-    size: str | None
-    city: str | None
-    nuts: str | None
-    country: str | None
-    tender_value: Decimal | None
-    currency: str | None
-    rank: int | None
-
-
-@dataclass
-class SelectionCriterion:
-    type: str | None
-    category: str
-    description: str | None
-
-
-@dataclass
-class AwardCriterion:
-    type: str | None
-    name: str | None
-    description: str | None
-    weight: Decimal | None
-    weight_code: str | None
-    weight_kind: str | None
-
-
-@dataclass
-class Lot:
-    lot_id: str | None
-    internal_id: str | None
-    title: str | None
-    description: str | None
-    contract_nature: str | None
-    main_cpv: str | None
-    estimated_value: Decimal | None
-    estimated_currency: str | None
-    duration_value: Decimal | None
-    duration_unit: str | None
-    start_date: dt.date | None
-    end_date: dt.date | None
-    place_nuts: list[str]
-    place_countries: list[str]
-    submission_deadline: dt.datetime | None
-    participation_deadline: dt.datetime | None
-    documents_url: str | None
-    submission_url: str | None
-    framework_agreement: str | None
-    dps: str | None
-    eu_funded: bool | None
-    sme_suitable: bool | None
-    guarantee_required: bool | None
-    selection_criteria_source: str | None
-    selection_criteria: list[SelectionCriterion]
-    award_criteria: list[AwardCriterion]
-    result_code: str | None
-    bids_received: int | None
-    bids_sme: int | None
-    lowest_tender_value: Decimal | None
-    highest_tender_value: Decimal | None
-    awarded_value: Decimal | None
-    awarded_currency: str | None
-    contract_date: dt.date | None
-    winners: list[Winner]
-
-
-@dataclass
-class CpvCode:
-    lot_id: str | None
-    code: str
-    is_main: bool
-
-
-@dataclass
-class Section:
-    lot_id: str | None
-    key: str
-    title: str
-    text: str
-    position: int
-
-
-@dataclass
-class Notice:
-    publication_number: str
-    ted_url: str
-    schema_family: str
-    sdk_version: str | None
-    notice_uuid: str | None
-    notice_version: str | None
-    procedure_id: str | None
-    notice_type: str | None
-    form_type: str | None
-    notice_subtype: str | None
-    publication_date: dt.date | None
-    ojs_issue: str | None
-    issue_date: dt.date | None
-    language: str | None
-    regulatory_domain: str | None
-    title: str | None
-    description: str | None
-    internal_id: str | None
-    contract_nature: str | None
-    main_cpv: str | None
-    procedure_type: str | None
-    accelerated: bool | None
-    estimated_value: Decimal | None
-    estimated_currency: str | None
-    notice_value: Decimal | None
-    notice_value_currency: str | None
-    award_date: dt.date | None
-    place_nuts: list[str]
-    place_countries: list[str]
-    previous_notices: list[str]
-    changed_notice_uuid: str | None
-    changed_publication_number: str | None
-    change_reason_code: str | None
-    modified_contract_id: str | None
-    modification_reason_code: str | None
-    lot_count: int
-    buyers: list[Buyer] = field(default_factory=list)
-    lots: list[Lot] = field(default_factory=list)
-    cpv_codes: list[CpvCode] = field(default_factory=list)
-    sections: list[Section] = field(default_factory=list)
 
 
 def parse(xml: str, publication_number: str | None = None) -> dict:
@@ -238,12 +96,11 @@ def parse(xml: str, publication_number: str | None = None) -> dict:
 
 def parse_notice(xml: str, publication_number: str | None = None) -> Notice:
     """Parse one eForms notice. `publication_number`, when given, must match the XML's."""
-    if "<!DOCTYPE" in xml or "<!ENTITY" in xml:
-        raise ParseError("refusing a document type declaration")
-    try:
-        root = ET.fromstring(_DECLARATION.sub("", xml, count=1))
-    except ET.ParseError as error:
-        raise ParseError(f"not well-formed XML: {error}") from error
+    return from_root(read_xml(xml), publication_number)
+
+
+def from_root(root: ET.Element, publication_number: str | None = None) -> Notice:
+    """Parse an eForms notice already read with `records.read_xml`."""
     if root.tag not in ROOTS:
         raise ParseError(f"not an eForms notice: {root.tag}")
     return _Parser(root).notice(publication_number)
@@ -255,7 +112,7 @@ class _Parser:
         self.ext = root.find(EXT, NS)
         self.lang = _text(root, "cbc:NoticeLanguageCode")
         self.orgs = self._organisations()
-        self.sections: list[Section] = []
+        self.sections = Sections()
 
     # -- helpers bound to the notice language
 
@@ -266,27 +123,13 @@ class _Parser:
     def add_section(
         self, lot_id: str | None, key: str, title: str, text: str | None, unless: str | None = None
     ) -> None:
-        """Add a section; `unless` names a notice-level key whose text it must not repeat."""
-        text = text.strip() if text else None
-        if not text:
-            return
-        if unless and any(
-            s.lot_id is None and s.key == unless and s.text == text for s in self.sections
-        ):
-            return
-        self.sections.append(Section(lot_id, key, title, text, len(self.sections)))
+        self.sections.add(lot_id, key, title, text, unless)
 
     # -- the notice
 
     def notice(self, given_number: str | None) -> Notice:
         root, ext = self.root, self.ext
-        number = _publication_number(_text(ext, "efac:Publication/efbc:NoticePublicationID"))
-        given = _publication_number(given_number)
-        if number and given and number != given:
-            raise ParseError(f"publication number {number} in the XML, {given} given")
-        number = number or given
-        if not number:
-            raise ParseError("no publication number")
+        number = check_number(_text(ext, "efac:Publication/efbc:NoticePublicationID"), given_number)
 
         project = root.find("cac:ProcurementProject", NS)
         process = root.find("cac:TenderingProcess", NS)
@@ -330,6 +173,7 @@ class _Parser:
             ted_url=TED_URL.format(publication_number=number),
             schema_family="eforms",
             sdk_version=_text(root, "cbc:CustomizationID"),
+            legacy_form=None,
             notice_uuid=_text(root, "cbc:ID"),
             notice_version=_text(root, "cbc:VersionID"),
             procedure_id=_text(root, "cbc:ContractFolderID"),
@@ -488,6 +332,7 @@ class _Parser:
                         company_id=org.get("company_id"),
                         natural_person=org.get("natural_person", False),
                         size=org.get("size"),
+                        sme=sme_from_size(org.get("size")),
                         city=org.get("city"),
                         nuts=org.get("nuts"),
                         country=org.get("country"),
@@ -507,6 +352,14 @@ class _Parser:
         ]
         return {
             "result_code": result_code,
+            "non_award_reason": next(
+                (
+                    c
+                    for r in lot_results
+                    if (c := _text(r, "efac:DecisionReason/efbc:DecisionReasonCode"))
+                ),
+                None,
+            ),
             "bids_received": statistics.get("tenders"),
             "bids_sme": statistics.get("t-sme"),
             "lowest_tender_value": lowest,
@@ -529,6 +382,9 @@ class _Parser:
         )
         duration = _first(project, "cac:PlannedPeriod/cbc:DurationMeasure")
         deadline = _first(process, "cac:TenderSubmissionDeadlinePeriod")
+        framework = _code(
+            process, "cac:ContractingSystem/cbc:ContractingSystemTypeCode", "framework-agreement"
+        )
         participation = _first(process, "cac:ParticipationRequestReceptionPeriod")
         selection = [
             SelectionCriterion(
@@ -627,11 +483,8 @@ class _Parser:
             ),
             documents_url=self._documents_url(terms),
             submission_url=_text(terms, "cac:TenderRecipientParty/cbc:EndpointID"),
-            framework_agreement=_code(
-                process,
-                "cac:ContractingSystem/cbc:ContractingSystemTypeCode",
-                "framework-agreement",
-            ),
+            framework_agreement=framework,
+            framework={"none": False, None: None}.get(framework, True),
             dps=_code(process, "cac:ContractingSystem/cbc:ContractingSystemTypeCode", "dps-usage"),
             eu_funded={"eu-funds": True, "no-eu-funds": False}.get(
                 _code(terms, "cbc:FundingProgramCode", "eu-funded")
@@ -729,10 +582,6 @@ def _first_of(elements: list[ET.Element], path: str) -> ET.Element | None:
     return next((found for el in elements if (found := el.find(path, NS)) is not None), None)
 
 
-def _clean(value: str | None) -> str | None:
-    return value.strip() or None if value else None
-
-
 def _text(el: ET.Element | None, path: str, lang: str | None = None) -> str | None:
     found = [e for e in _all(el, path) if _clean(e.text)]
     if not found:
@@ -761,35 +610,6 @@ def _attr(el: ET.Element | None, path: str, attribute: str) -> str | None:
     return found.get(attribute) if found is not None else None
 
 
-def _distinct(values) -> list:
-    seen: list = []
-    for value in values:
-        if value is not None and value not in seen:
-            seen.append(value)
-    return seen
-
-
-def _join(parts: list[str | None], separator: str = "\n\n") -> str | None:
-    return separator.join(p for p in parts if p) or None
-
-
-def _lines(lines) -> str | None:
-    kept = [line for line in lines if line]
-    return "\n".join(f"- {line}" for line in kept) if kept else None
-
-
-def _decimal(value: str | None) -> Decimal | None:
-    try:
-        return Decimal(value.strip()) if value and value.strip() else None
-    except InvalidOperation:
-        return None
-
-
-def _int(value: str | None) -> int | None:
-    number = _decimal(value)
-    return int(number) if number is not None and number == number.to_integral_value() else None
-
-
 def _amount(el: ET.Element | None) -> tuple[Decimal | None, str | None]:
     if el is None:
         return None, None
@@ -797,28 +617,8 @@ def _amount(el: ET.Element | None) -> tuple[Decimal | None, str | None]:
     return value, el.get("currencyID") if value is not None else None
 
 
-def _bool(value: str | None) -> bool | None:
-    return {"true": True, "false": False}.get((value or "").strip().lower())
-
-
-def _date(value: str | None) -> dt.date | None:
-    try:
-        day = dt.date.fromisoformat(value.strip()[:10]) if value else None
-    except ValueError:
-        return None
-    return None if day == PLACEHOLDER_DATE else day
-
-
-def _mask(text: str | None) -> str | None:
-    if not text:
-        return text
-    text = _EMAIL.sub("[e-mail]", text)
-    return _PHONE.sub(lambda m: f"{m[1]}[phone]" if m[1] else "[phone]", text)
-
-
 def _estimate(el: ET.Element | None) -> tuple[Decimal | None, str | None]:
-    value, currency = _amount(el)
-    return (value, currency) if value is not None and value > 0 else (None, None)
+    return _positive(*_amount(el))
 
 
 def _changed_uuid(value: str | None) -> str | None:
@@ -841,30 +641,11 @@ def _deadline(date_text: str | None, time_text: str | None) -> dt.datetime | Non
         return None
 
 
-def _publication_number(value: str | None) -> str | None:
-    if not value or not value.strip():
-        return None
-    match = _PUBLICATION_NUMBER.fullmatch(value.strip())
-    return f"{int(match[1])}-{match[2]}" if match else value.strip()
-
-
 def _selection_category(code: str | None) -> str:
     for prefixes, category in SELECTION_CATEGORIES:
         if code and code.startswith(prefixes):
             return category
     return "other"
-
-
-def _award_line(criterion: AwardCriterion) -> str | None:
-    label = criterion.name or criterion.description or criterion.type
-    if not label:
-        return None
-    weight = ""
-    if criterion.weight is not None:
-        unit = WEIGHT_UNITS.get(criterion.weight_code or "", f" ({criterion.weight_code})")
-        weight = f" ({criterion.weight.normalize():f}{unit})"
-    detail = criterion.description if criterion.name and criterion.description else None
-    return f"{criterion.type or 'criterion'}: {label}{weight}" + (f". {detail}" if detail else "")
 
 
 def _cpv_codes(lot_id: str | None, project: ET.Element | None) -> list[CpvCode]:

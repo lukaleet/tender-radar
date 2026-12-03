@@ -12,7 +12,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | --- | --- |
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49 |
-| Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 |
+| Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-51 |
 | Document intelligence | DR-15 to DR-18, DR-41 |
 | Semantics | DR-19 to DR-20 |
 | Search | DR-21 to DR-22 |
@@ -128,7 +128,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** Besides the eForms parser, a second parser maps the old `TED_EXPORT` R2.0.9 forms (F02 contract notices, F03 award notices) into the same silver tables, with a `schema_family` column.
 - **Why:** January and February 2024 hold about 4,700 Polish notices in the old schema, mostly award results; skipping them would leave a hole in early 2024 analytics.
 - **Rejected:** skipping and counting them; starting the backfill on 1 March 2024.
-- **Evidence:** 0.13b. **Status:** Accepted, 3 December 2026 (D7).
+- **Evidence:** 0.13b. **Status:** Accepted, 3 December 2026 (D7). Widened by DR-51 the same day: every 2014 standard form, not only F02 and F03.
 
 ### DR-14 Procurement documents: a curated sample first
 - **Decision:** A hand-curated SWZ sample carries document extraction and its evaluation. The agent says when a tender's requirements exist only in its documents and gives the link. Automatic SWZ fetching from the two largest platforms (platformazakupowa.pl, ezamowienia.gov.pl) is a later step, after checking their terms.
@@ -182,7 +182,21 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - **Change notices:** 116 change notices named the earlier notice by publication number and 9 by UUID.
   - **Personal data:** the text held 75 e-mail addresses and 17 phone numbers, and 13 of the addresses looked like a person's name. The agent needs neither, and the index and the model's context should not hold them.
 - **Rejected:** mapping codes to labels in the parser (labels belong to gold and the glossary); treating a lot result's listed tenders as the winners; keeping zero estimates as values; keeping contact details in the text.
-- **Evidence:** 1.4a; 36 test cases on eight redacted fixtures (`tests/fixtures/eforms/`). **Status:** Accepted, 3 December 2026.
+- **Evidence:** 1.4a; 36 test cases on eight redacted fixtures (`tests/fixtures/eforms/`). **Status:** Accepted, 3 December 2026. Since 1.4b the record classes and the rules both parsers follow are in `src/tender_radar/records.py` (DR-51).
+
+### DR-51 The old-schema parser: every 2014 standard form, with eForms codes
+- **Decision:** `src/tender_radar/ted_export.py` reads `TED_EXPORT` R2.0.9 notices into the same records as `eforms.py`. `records.py` holds the record classes and the rules both follow (placeholders, strict awarded value, masked contact details), and `notices.py` picks the parser by the root element, so silver calls one function. The parser covers every 2014 standard form, F01 to F22, not only F02 and F03; the defence forms (R2.0.8) and the `MOVE` form raise `ParseError` and go to quarantine. The parser settles these cases one way:
+  - **Codes** are eForms codes wherever the Publications Office's TED XML to eForms converter (`OP-TED/ted-xml-data-converter`) maps an old value: notice subtype, notice type and form type (per form, and for F01, F08, F13, F15, F20, F21 and F22 per legal basis or notice kind), buyer legal type and activity, procedure type, result, non-award reason, award criterion type and weight code. Where the converter has no mapping the field stays null and the text keeps the information: corrigenda (F14, which the converter refuses, so no subtype), F20 modification reasons, the kind of framework agreement, company size. New fields, filled by both parsers: `legacy_form` (`F03`; null for eForms), `framework` and `sme` (the old schema says only whether there is a framework agreement and whether a contractor is an SME), and `non_award_reason`.
+  - **Language:** the original form is read (`CATEGORY="ORIGINAL"`, in the notice's original language); translations are ignored.
+  - **Lots and awards:** lots are the `OBJECT_DESCR` items. An award goes to a lot by its lot number, else by the numbers in it (`Część 2`, `II`, `1,2`, `1-3`; Roman numerals only as whole words and only with no Arabic digit, since `i` is Polish for "and"), else by a lot named in its title, else by an identical title, else by order when no award gives a lot number and there are as many awards as lots. A notice with one lot takes all its awards. An award naming several lots goes to each, and those lots' awarded value stays null because it cannot be split. An award that matches no lot becomes a lot of its own (its lot number, or `award <n>`), so no result is lost; a lot number given twice makes a second lot `<number> (item <n>)`.
+  - **Values:** a lot's estimate is `VAL_OBJECT`, else the initial estimate in its award (V.2.3). The awarded value follows DR-50: every contract of the lot states a value, in one currency. A range (`VAL_RANGE_TOTAL`) fills the lowest and highest tender, not the awarded value.
+  - **Weights:** `40%` and `40/100` are percentages (`per-exa`), `40 pkt` points (`poi-exa`); bare numbers are percentages when a lot's weights add up to 100 and plain numbers (`dec-exa`) otherwise, as the converter does. A weight that is not a number (`ocena punktowa`) keeps no weight and its text becomes the criterion's description.
+  - **Deadlines:** the old schema gives a date and a local time with no offset; every buyer here is Polish, so both are read in Europe/Warsaw. Open procedures fill the submission deadline; restricted, negotiated with a call, competitive dialogue and innovation partnership fill the participation deadline.
+  - **Notice-level parts:** selection criteria, contract performance conditions and the tender guarantee belong to the notice in the 2014 forms, so each is one section without a lot, and every lot lists the selection criteria.
+  - **Personal data** as in DR-50, except that the old schema does not mark natural persons, so contractor names stay as TED publishes them.
+- **Why:** January 2024 holds 4,153 old-schema Polish notices (1.4b). F02 and F03 are 3,090 of them; F20 (418 contract modifications), F06 (374 utilities awards), F14 (158 corrigenda) and seven smaller forms are another 1,030, mostly results that analytics needs. The converter's mappings are the Publications Office's own, so silver stays one set of tables with codes nobody here invented. Award notices name their lots loosely: of the F03 awards, 15,980 by the exact lot number, 2,290 by none (1,537 of them in single-lot notices) and 658 by another spelling (`I` against `1`, `1,2`). With the rules above, 601 of 19,943 lots in award notices (F03, F06, F21, F22) have no award, and 80 awards that match no lot (24 notices) become lots of their own.
+- **Rejected:** F02 and F03 only (D7 as first written: a quarter of the notices lost, among them every modification and utilities award); an eForms subtype for F14 (the converter has none); guessing natural persons from names; the converter's ordinal weight of 1 for a weight that is not a number (it would invent an equal weighting); splitting a shared award's value between its lots.
+- **Evidence:** 1.4b; 79 test cases on fourteen redacted fixtures (`tests/fixtures/ted_export/`). **Status:** Accepted, 3 December 2026 (the owner chose all 2014 forms; widens DR-13 and D7).
 
 ## Document intelligence
 

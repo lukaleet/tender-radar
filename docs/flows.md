@@ -132,7 +132,7 @@ flowchart LR
     end
     subgraph S["tender_radar_silver.tenders"]
         P1["eForms parser"]
-        P2["TED_EXPORT parser<br/>January and February 2024 (D7)"]
+        P2["TED_EXPORT parser<br/>every 2014 form, early 2024 (D7, DR-51)"]
         SN["notices, buyers, lots,<br/>criteria, winners, cpv_codes, sections"]
         Q["quarantine<br/>failed expectations"]
     end
@@ -148,6 +148,7 @@ flowchart LR
     P1 --> SN
     P2 --> SN
     P1 -.->|"expectation failed"| Q
+    P2 -.->|"defence or MOVE form"| Q
     SN -->|"materialized views, column comments"| GO
     SN --> GS
     BX --> GR

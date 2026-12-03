@@ -36,6 +36,7 @@ def test_every_fixture_parses_without_personal_data(path):
     assert parsed["publication_number"] == path.stem
     assert parsed["ted_url"] == f"https://ted.europa.eu/en/notice/-/detail/{path.stem}"
     assert parsed["schema_family"] == "eforms"
+    assert parsed["legacy_form"] is None
     assert parsed["publication_date"] == dt.date(2026, 12, 2)
     assert parsed["ojs_issue"] == "234/2026"
     assert parsed["language"] == "POL"
@@ -177,9 +178,12 @@ def test_award_notice_with_a_won_and_an_empty_lot():
         1,
     )
     assert winner.name == "Bialmed Sp. z o.o." and winner.natural_person is False
+    assert winner.sme is False
+    assert (won.framework_agreement, won.framework) == ("none", False)
 
     empty = lot(parsed, "LOT-0002")
     assert (empty.result_code, empty.bids_received) == ("clos-nw", 0)
+    assert empty.non_award_reason == "other"
     assert empty.winners == [] and empty.awarded_value is None
 
 
@@ -202,6 +206,7 @@ def test_a_natural_person_winner_keeps_only_place_and_size():
         "POL",
         "micro",
     )
+    assert winner.sme is True
     assert winner.tender_value == Decimal("240000")
 
 
