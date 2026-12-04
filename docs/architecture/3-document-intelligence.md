@@ -116,7 +116,7 @@ The `instructions` option (up to 20,000 characters) carries domain guidance, for
 
 **What is deliberately not done.** CPV codes, buyer, country and dates come from the XML parser, not from an LLM (P1). `ai_classify` is used only for a custom label the source lacks, such as the company's own service lines.
 
-**Validation.** The Document Parsing UI checks parse results by eye, and a labelled sample of about 30 documents measures extraction accuracy per field before the schema is trusted. The labels are written before extraction runs, and they are also the ground truth for field-lookup questions in the evaluation set ([part 8](8-quality-and-delivery.md#evaluation-set)).
+**Validation.** The Document Parsing UI checks parse results by eye, and a labelled sample of 35 documents measures extraction accuracy per field before the schema is trusted. The labels were written before extraction runs, by Claude end to end at the owner's request: every value with a page and a quote, each quote checked by script against the text of its page, or by eye on the two scans ([labels](../../eval/labels/README.md), [DR-59](../decisions.md#dr-59-the-document-sample-and-its-labels)). No person checked the values, so where extraction and a label disagree the evaluation shows both with the quote, and a wrong label is found by reading it. Scores are counts with their 95% intervals, per field and for the cases the sample has few of; the first run, on a schema and instructions committed before any output is read, is the headline, and later tuning on the same documents is reported as such ([DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning)). The sample is 40 tenders drawn at random within platform groups ([eval/documents](../../eval/documents/README.md)). The labels are also the ground truth for field-lookup questions in the evaluation set ([part 8](8-quality-and-delivery.md#evaluation-set)).
 
 **Cost.** AI Functions cost about 0.4 to 0.8 DBU per document parsed and extracted once (0.6), and a Free Edition quota stop would take the agent and Genie down for the rest of the day, so the pipeline sends at most 10 new documents a day, chosen in SQL before any AI call; notices are not capped, as their XML needs no AI (DR-41).
 
@@ -142,6 +142,8 @@ Fit scoring stays a workflow. A job step scores open notices that have no score 
 | Streaming tables with a reset guard | A job with a processed-files table | [DR-17](../decisions.md#dr-17-streaming-tables-with-a-reset-guard-for-ai-work) |
 | At most 10 new documents a day, to start | No cap | [DR-41](../decisions.md#dr-41-a-daily-cap-of-10-procurement-documents-to-start) |
 | A hand-curated document sample | Scraping every buyer platform now | [DR-14](../decisions.md#dr-14-procurement-documents-a-curated-sample-first) |
+| 40 tenders drawn at random within platform groups; the 35 with an SWZ labelled by Claude, a quote per value checked against its page | Documents chosen by hand; the owner labelling all 35, or 5 blind and checking Claude's drafts of the rest (D21) | [DR-59](../decisions.md#dr-59-the-document-sample-and-its-labels) |
+| Scores as counts with 95% intervals; one run on a committed schema before any tuning | Bare percentages; tuning on all 35 and reporting the best score; more documents before knowing which fields need them | [DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning) |
 | Fit scoring as an incremental job with MERGE | `ai_query` in a materialized view, which could recompute every score | [DR-18](../decisions.md#dr-18-fit-scoring-as-an-incremental-job) |
 
 ## Limits and open items
@@ -150,10 +152,18 @@ Fit scoring stays a workflow. A job step scores open notices that have no score 
 - The daily cap of 10 documents is checked against billing after the first week of Phase 2 (`system.billing.usage` lags by up to a day).
 - Requirements are in the notice for under half of open tenders (0.13), so documents carry most extraction, and the sample is curated by hand (D8).
 - Not yet tried: `ai_classify`.
+- 35 documents tell a field that works from one that does not, not 85% from 92%, and the rare cases rest on fewer (a minimum turnover in 1 document, values per lot in 7, alternative references in 2). Documents are added, as a separate set, only if a field's result is borderline or the rare cases go wrong (DR-60).
+- The labels (2.1c) show that the schema above is too flat for 2.2, which settles it before extraction runs:
+  - values differ by lot in 7 of 35 documents (deposits, references, criteria), so list items need a lot, and the deposit and turnover become lists per lot;
+  - two documents accept one set of references or another, so references need an alternative group;
+  - a certificate belongs to the bidder, its staff or a service provider, and certificates about the product are not conditions for participation;
+  - a minimum turnover is asked for in 1 of 35 documents; most ask for liability insurance or for nothing, and the `instructions` must keep insurance out of turnover;
+  - every document allows joint bids (art. 58 Pzp), so `consortium_allowed` carries little signal;
+  - a clarification made a certificate optional in one document, and another had eight changes to its SWZ; the extraction reads the SWZ only, so such values stay wrong until changes and clarifications are read too.
 - Not yet built: everything after the XML parsers (Phase 2).
 
 ## Status and code
 
-- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). To build: labels (2.1), the AI tables (2.2), sections and chunks (2.3), the company profile and fit scoring (2.6) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
+- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Done: the document sample and its labels (2.1). To build: the AI tables (2.2), sections and chunks (2.3), the company profile and fit scoring (2.6) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
 - Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`) with tests and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the scoring job in `src/jobs/` and `resources/fit_scoring_job.yml`.
 - Evidence: 0.3 to 0.6 and 0.13 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 1.4a, 1.4b and 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026).

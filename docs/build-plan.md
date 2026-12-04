@@ -30,7 +30,9 @@
 
   Gate, second part: on three days (23 January 2024, 21 November 2025, 17 September 2026) bronze holds exactly the notices TED search counts, and silver holds them less that day's quarantine (2 old-schema forms on 23 January 2024). The first part, seven green daily runs in a row, started with the merge to `main` on 4 December 2026: the first run, by hand, was green, and `tender-radar-ingest` started the job (1.3e); the schedule runs from 5 December.
 - Documentation restructured on 4 December 2026 (D18, DR-57): `plan.md` is now the overview, and `docs/architecture/` holds a document per part of the reference architecture, absorbing `flows.md` and `architecture-legend.md`. The diagram was brought in step with the build (the upload starts the pipeline job, the backfill, pull-request CI with no secret, buyer spend with a value status) and rendered again; `ci.yml` checks the documents' links with `scripts/check_docs.py`. Writing the part documents showed that no step built the AI/BI dashboards the diagram shows; the owner added step 5.5 (D19).
-- Next: Phase 2 (2.1). D17 (DR-56) is built with the metric views in 2.5.
+- Phase 2 started on 4 December 2026 on `feature/phase2-document-intelligence`. The document sample is drawn: 40 tenders in `eval/documents/sample.csv`, 39 at random within four platform groups and ZP 59/26, split evenly between CPV 72 and 48 and between services and supplies (D20, DR-59). The owner downloaded them the same day: 35 tenders have their SWZ (420 files in the `docs` landing Volume, listed with a role each in `eval/documents/files.csv`), three have none, three could not be had (2.1b).
+- Step 2.1 on 4 December 2026: at the owner's request Claude labelled all 35 documents with an SWZ end to end (D21, DR-59): `eval/labels/extraction.jsonl`, 259 quotes, 238 checked by script against their page and 21 read from the two scans' page images. What they show for 2.2's schema (2.1c): values differ by lot in 7 documents, two accept alternative sets of references, only 1 of 35 asks for a minimum turnover (most ask for liability insurance or nothing), 18 ask for a deposit, every one allows joint bids, and a clarification altered a requirement in one. The owner accepted rules for reporting scores from so few documents (D22, DR-60). Step 2.1 is done.
+- Next: 2.5, the semantics, with D17 (DR-56); then 2.6 and the two tool functions of 2.7.
 
 ## Decisions made on 2 December 2026
 
@@ -71,8 +73,11 @@
 | D15 | Pull-request CI uses no secret: it checks the bundle files against the CLI's JSON schema, and the full `databricks bundle validate` runs before each deploy. The `tender-radar-ci` secret goes into GitHub with the first workflow that reads it (3.5 or 5.1), not in 1.6; until then the local one is renewed before 2 January 2027 | Owner chose both on 4 December 2026, over the admin secret on pull requests behind an approval, a third read-only principal, and storing the secret now. `validate` cannot run without a sign-in (1.6a); DR-53 |
 | D16 | The backfill (1.7) uploads as `tender-radar-ingest` with a second OAuth secret that lives one day, kept only in a local profile on the owner's workstation and deleted with the profile afterwards (DR-55) | Owner chose it on 4 December 2026. The upload stays with the identity D14 gives landing write rights, and no extra secret outlives the backfill |
 | D17 | Awarded values that are publisher errors are flagged, never changed: gold gives each won lot a value status (`ok`, `implausible` by rule, or `unreviewed` above 1 billion PLN until reviewed); a review file in the repo holds a verdict per lot above 1 billion PLN; sums cover plausible values only, with the count left out, medians and counts beside them (DR-56) | Owner chose the recommendation on 4 December 2026. One notice alone sums to 258 trillion PLN, and consistency rules miss the worst errors (1.7e) |
-| D19 | Step 5.5: one AI/BI dashboard over the metric views, declared in the bundle, so the dashboards the reference architecture shows in part 7 are built (DR-58) | The owner accepted the recommendation on 4 December 2026; no step built them |
 | D18 | Documentation: `plan.md` is the overview; each numbered part of the reference architecture has its own document in `docs/architecture/` (where it sits, how it runs, design, why, limits, status), which absorbs `flows.md` and the legend; one fact in one place; CI checks every relative link and anchor; the design doc mirrors only the overview and links to the part documents on GitHub (DR-57) | The owner asked for detailed part documents without an overwhelming number of documents, and accepted the recommendation on 4 December 2026 |
+| D19 | Step 5.5: one AI/BI dashboard over the metric views, declared in the bundle, so the dashboards the reference architecture shows in part 7 are built (DR-58) | The owner accepted the recommendation on 4 December 2026; no step built them |
+| D20 | Phase 2 runs in two tracks. The data already in gold goes first (2.5, 2.6, then `tenders_find` and `tenders_get` of 2.7), while the document sample is downloaded and labelled; then 2.2, 2.3, 2.4 and `search_documents`. The sample: 40 tenders drawn at random within four platform groups (`eval/documents/sample.csv`), downloaded by the owner. The labels: first planned as 5 labelled blind by the owner and drafts by Claude checked by the owner, replaced by D21 (DR-59) | The owner asked for the recommended options on 4 December 2026. No step gathered the documents 2.1 needs, and the data track needs none |
+| D21 | Claude labels all 35 documents with an SWZ end to end: a value, a page and a quote for every field, each quote checked by script against its page (by eye on the two scans), list values per lot. No person checks the values, so agreement with a human labeller is not measured; the evaluation shows extraction and label side by side with the quote wherever they disagree (DR-59) | The owner asked for it on 4 December 2026, instead of labelling 5 blind and checking every draft. The extraction models are not Claude, so the labels do not share their errors by construction |
+| D22 | Scores from the 35 documents and the evaluation set are counts with 95% intervals, per field and for the cases the sample has few of; extraction runs once on a schema and instructions committed before any output is read, and that run is the headline; versions and variants are compared paired with a sign test; label changes made after reading extraction output are counted; documents added for rare cases form a separate set (DR-60) | The owner accepted the recommendation on 4 December 2026. 31 of 35 right means 74% to 95%, and some fields rest on 1 to 7 documents |
 
 ## Still open
 
@@ -105,7 +110,7 @@ Nothing is open. The last item, the AI/BI dashboards the reference architecture 
 | C5 | TED undercounts Polish spend | Coverage caveat in the glossary, metric view comments and system prompt |
 | C6 | Requirement text may be thin in notices | Measured in 0.13 |
 | C7 | Parsing notice PDFs pays twice | Parse procurement documents only |
-| C8 | Circular ground truth | Field-lookup expectations from hand labels |
+| C8 | Circular ground truth | Field-lookup expectations from labels written before extraction, by Claude with a quote per value, not by the extraction models (D21) |
 | C9 | Apps stop after 24 hours | `deploy.yml` starts the app before smoke tests |
 | C10 | No sections table for `tenders_get` | One sections table in silver |
 | C11 | Single tenant is implicit | One company profile per deployment |
@@ -158,15 +163,17 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 
 | # | Work | Files |
 | --- | --- | --- |
-| 2.1 | Hand-label 30 documents before extraction runs | `eval/labels/extraction.jsonl` |
-| 2.2 | Silver AI: `ai_parse_document` on procurement documents only, `ai_extract` 2.1, low confidence to `review`, reset guard, a daily cap of 10 documents to start (DR-41) by filtering in SQL first. The pipeline runs as `tender-radar-ci`, which deployed it; AI Functions as a service principal are first tried here | `src/pipeline/`, `src/semantics/extraction/` |
+| 2.1 | The document sample: 40 tenders drawn by `eval/documents/sample.sql`, downloaded by the owner and uploaded to the bronze `docs` landing Volume, one folder per notice, ZIPs unpacked. Labels for every document with an SWZ (35) before extraction runs, in `eval/labels/extraction.jsonl`, by Claude end to end with a page and a quote per value, each quote checked against its page (D20, D21, DR-59) | `eval/documents/`, `eval/labels/` |
+| 2.2 | Silver AI: `ai_parse_document` on procurement documents only, `ai_extract` 2.1, low confidence to `review`, reset guard, a daily cap of 10 documents to start (DR-41) by filtering in SQL first. The schema and instructions are committed before the first run on the 35, and that run is the headline score (DR-60). The pipeline runs as `tender-radar-ci`, which deployed it; AI Functions as a service principal are first tried here | `src/pipeline/`, `src/semantics/extraction/` |
 | 2.3 | Sections table and chunks via `ai_prep_search` (pinned), change data feed on | `src/pipeline/` |
 | 2.4 | AI Search endpoint and `HYBRID` index with Qwen3 embeddings, in the bundle; no `columns_to_sync`, which makes every redeploy want to recreate the index (0.17b) | `resources/search.yml` |
 | 2.5 | Semantics: gold column comments, `mv_tenders` and `mv_awards` (YAML 1.1) applied by a job SQL task, coverage caveat; a value status per won lot in gold and a review file for lots above 1 billion PLN, so sums cover plausible values only, with `buyer_spend` changed to match (D17, DR-56); Domain, Page and certification by a setup script, as none is a bundle resource (0.8); the script runs as `tender-radar-ci` from `deploy.yml`, untested for Domains and Pages as a principal (the owner runs it if refused) | `src/semantics/`, `resources/semantics_job.yml`, `src/pipeline/gold/`, the review file |
 | 2.6 | Company profile table loaded from [company-profile.md](company-profile.md) and the incremental fit scoring job (D4, D6) | `src/jobs/`, `resources/fit_scoring_job.yml` |
 | 2.7 | `tenders_find` and `tenders_get` as SQL table functions in `tender_radar_gold.agent`; the `COMMENT` is the tool description; `response_format` and paging; actionable error rows. They serve the agent and the Genie Agent. In a separate schema, `tender_radar_gold.genie.search_documents`: a table function over `vector_search()` with filters, for the Genie Agent's Agent mode only (D9b) | `src/sql/agent_tools/`, `src/sql/genie/` |
 
-**Gate:** per-field extraction accuracy on the 30 labelled documents recorded, and 10 known-item queries find their tender in the top 5 hybrid results.
+Order (D20): 2.5, 2.6 and `tenders_find` and `tenders_get` of 2.7 first, on the data already in gold, while the sample is downloaded and labelled (2.1); then 2.2, 2.3, 2.4 and `search_documents`. Pipeline changes stay additive while the Phase 1 gate's seven daily runs are counted, and each deploy is tested with one run of the job.
+
+**Gate:** per-field extraction accuracy on the 35 labelled documents recorded from the first run, as counts with 95% intervals (DR-60), and 10 known-item queries find their tender in the top 5 hybrid results.
 
 ## Phase 3: evaluation set and baselines
 
@@ -178,7 +185,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | 3.4 | B (fixed RAG chain), D (Genie One MCP) | `eval/variants/` |
 | 3.5 | `run_eval.py --variant {A,B,C,D} --subset {smoke,full}`, results to `tender_radar_gold.eval`; weekly workflow. Variant A runs twice, Chat mode and Agent mode; Agent mode needs a user identity (no service principal) and the runner answers tool approvals with `scope: session` | `eval/run_eval.py`, `.github/workflows/eval.yml` |
 
-**Gate:** set frozen; A, B and D scored on quality, latency and cost.
+**Gate:** set frozen; A, B and D scored on quality, latency and cost, pass rates as counts with 95% intervals and compared paired (DR-60).
 
 ## Phase 4: the just-in-time agent (variant C)
 

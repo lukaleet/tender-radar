@@ -77,7 +77,7 @@ sequenceDiagram
 **Two corpora.** A TED notice is a structured eForms record; the full procurement documents (in Poland, the SWZ) usually live on the buyer's own e-procurement platform, and I found no uniform API for them.
 
 - **Notices** (all of them): structured XML. The PDF that TED renders repeats it, so it is not fetched; answers link to the notice on TED. Free-text fields in the notice (lot descriptions, notes, selection and award criteria) carry requirements for under half of open tenders: in a sample of 50, 10 had selection criteria in the notice and 12 more stated a concrete requirement in a lot note or description; the other 28 point to the procurement documents only (spike 0.13). Estimated value is in about one notice in seven.
-- **Procurement documents** (a curated sample, for example 50 to 100 downloaded by hand into the bronze `docs` Volume): these exercise document parsing on real PDFs and DOCX files. Because notices so often point to them, they carry most requirement extraction ([part 3](3-document-intelligence.md)). They sit on many platforms: in the sample, platformazakupowa.pl and ezamowienia.gov.pl host about half, and some 20 other platforms the rest (0.13c). Automatic fetching from the two largest platforms is a later step, after checking their terms (D8).
+- **Procurement documents** (a sample of 40 tenders drawn at random within platform groups, `eval/documents/sample.csv`, downloaded by hand into the bronze `docs` Volume; D20, DR-59): these exercise document parsing on real PDFs and DOCX files. Because notices so often point to them, they carry most requirement extraction ([part 3](3-document-intelligence.md)). They sit on many platforms: in the sample, platformazakupowa.pl and ezamowienia.gov.pl host about half, and some 20 other platforms the rest (0.13c). Automatic fetching from the two largest platforms is a later step, after checking their terms (D8).
 
 The company profile ([company-profile.md](../company-profile.md)) is uploaded by hand to the bronze `profile` Volume.
 
@@ -106,7 +106,7 @@ The company profile ([company-profile.md](../company-profile.md)) is uploaded by
 
 - TED search answers `429` at about one request a second, far below its published limit, so the fetcher backs off (0.12b).
 - Polish tenders below the EU thresholds are published nationally, not on TED, so the data covers TED notices only ([part 2](2-lakehouse.md#coverage-and-value-status)).
-- Procurement documents have no uniform API; automatic fetching waits for a check of each platform's terms (D8).
+- Procurement documents have no uniform API; automatic fetching waits for a check of each platform's terms (D8). Two platforms already rule it out in `robots.txt`: platformazakupowa.pl disallows its file path (`/file/get_new/`, crawl delay 900 seconds) and logintrade its attachments (`/zalaczniki/`); e-Zamówienia's tender pages are a JavaScript client (2.1a).
 - An ECB fetch on a day that already has an `fx` folder keeps the earlier rate files (their names carry the date range) but replaces the day's `manifest.json`; it happened once, when the first workflow run followed the backfill on the same day (1.3e).
 - Seven green daily runs in a row are the first part of the Phase 1 gate; the first run, by hand on 4 December 2026, was green (1.3e), and the schedule takes over from 5 December.
 - The `tender-radar-ingest` secret expires on 3 March 2027 and is rotated before then.

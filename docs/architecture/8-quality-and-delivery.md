@@ -136,7 +136,9 @@ About 80 questions, written before building variant C:
 - Analytics: "Total value of hospital imaging tenders in Poland in 2026."
 - Unanswerable: questions the data cannot answer, where the right answer is to say so.
 
-Each row carries `expectations` (expected facts and, where relevant, expected tool calls). Expected facts for field lookups come from the hand-labelled documents, not from gold, so extraction errors count against the system; expected numbers for analytics come from the metric views. A separate set of about 30 questions tunes the Genie Agent, so the frozen set stays held out (P7). One case tests prompt injection into memory ([plan.md](../plan.md#governance-and-security)).
+Each row carries `expectations` (expected facts and, where relevant, expected tool calls). Expected facts for field lookups come from the labelled documents ([eval/labels](../../eval/labels/README.md), written by Claude before extraction ran, with a quote per value), not from gold, so extraction errors count against the system; expected numbers for analytics come from the metric views. A separate set of about 30 questions tunes the Genie Agent, so the frozen set stays held out (P7). One case tests prompt injection into memory ([plan.md](../plan.md#governance-and-security)).
+
+**Reporting.** With 16 questions a category a pass rate is uncertain (12 of 16 means 50% to 90%), so every pass rate is a count with its 95% interval, and variants are compared paired on the same questions: a difference counts only when an exact sign test on the questions where they differ gives p below 0.05 ([DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning)). Extraction scores follow the same rule ([part 3](3-document-intelligence.md#procurement-documents)).
 
 **Scorers** ([built-in judges](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/concepts/judges/)):
 
@@ -187,6 +189,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 | A smoke subset per deploy, the full set weekly; C scored in process | The full set on every deploy (Free Edition quotas); scoring C through the endpoint, where a CI caller sees Genie as itself | [DR-30](../decisions.md#dr-30-smoke-evaluation-per-deploy-full-evaluation-weekly) |
 | MLflow 3 end to end, evaluation in a serverless job | The MLflow 2 evaluation API (legacy); evaluation in the app, where spans do not upload | [DR-34](../decisions.md#dr-34-mlflow-3-end-to-end-evaluation-in-a-serverless-job) |
 | Judges on a `system.ai` model; the full set weekly, never per commit | A Claude judge (not served here) | [DR-35](../decisions.md#dr-35-judge-model-and-quota) |
+| Pass rates as counts with 95% intervals, variants compared paired | Bare percentages, which hide how few questions a category has | [DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning) |
 | `tender-radar-ci` a workspace admin, so the evaluation job runs as the owner | Scoring the user-identity parts from runs the owner starts by hand | [DR-38](../decisions.md#dr-38-jobs-that-need-a-user-identity-when-ci-deploys) |
 | One bundle deploys everything, the agent app included | `agentbricks deploy`; clicking resources together in the UI | [DR-08](../decisions.md#dr-08-one-bundle-deploys-everything-the-agent-app-included) |
 | A workspace service principal with a short-lived OAuth secret | The owner's personal access token; OIDC federation (not available) | [DR-10](../decisions.md#dr-10-how-ci-authenticates) |
@@ -199,6 +202,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 - Secretless CI needs account-level OIDC federation, which Free Edition lacks; the local `tender-radar-ci` secret expires on 2 January 2027 and is renewed before then.
 - Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources and running the setup script; whether the principal also exists at account level.
 - Genie questions are the largest quota item, so variants A and D run only in the weekly evaluation.
+- About 80 questions show large differences between variants only; a small one, within a category of 16, cannot be told from noise (DR-60).
 
 ## Status and code
 

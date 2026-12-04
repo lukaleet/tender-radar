@@ -1,6 +1,6 @@
 # Tender Radar: decision record
 
-One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) and the part documents in [architecture/](architecture/README.md) describe the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D19 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
+One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) and the part documents in [architecture/](architecture/README.md) describe the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D20 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
 
 Add an entry whenever a choice is made or changed. Change the status of an old entry instead of deleting it.
 
@@ -13,12 +13,12 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
 | Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52, DR-54 to DR-55 |
-| Document intelligence | DR-15 to DR-18, DR-41 |
+| Document intelligence | DR-15 to DR-18, DR-41, DR-59 |
 | Semantics | DR-19 to DR-20, DR-56 |
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39 |
 | Genie doors | DR-31 to DR-33, DR-58 |
-| Quality | DR-34 to DR-35 |
+| Quality | DR-34 to DR-35, DR-60 |
 | Paths not taken | DR-36 to DR-37 |
 | Documentation | DR-40, DR-57 |
 
@@ -140,7 +140,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** A hand-curated SWZ sample carries document extraction and its evaluation. The agent says when a tender's requirements exist only in its documents and gives the link. Automatic SWZ fetching from the two largest platforms (platformazakupowa.pl, ezamowienia.gov.pl) is a later step, after checking their terms.
 - **Why:** 28 of 50 notices state no requirement themselves, and the documents sit on about 20 platforms with no common API.
 - **Rejected:** scraping all platforms now.
-- **Evidence:** 0.13, 0.13c. **Status:** Accepted, 3 December 2026 (D8).
+- **Evidence:** 0.13, 0.13c; 2.1a (the platforms' `robots.txt`: platformazakupowa.pl disallows its file path and logintrade its attachments, so automatic fetching from them needs their consent, not only a reading of their terms). **Status:** Accepted, 3 December 2026 (D8).
 
 ### DR-44 TED packages for the daily run and the backfill; search as the check
 - **Decision:** The fetcher (`ingest/`, `python -m ingest`) reads TED's daily XML package for each publication date and, for the backfill, the monthly packages, which are tars of the daily ones. It keeps notices with a buyer in Poland: for eForms, the country of a buyer organisation (the `ContractingParty` ID looked up in `efac:Organizations`) is POL; for the old schema, `ISO_COUNTRY` is PL. Search still runs, about three requests a day: its `ojs-number` names the package, and its list of the day's Polish notices is the check the manifest records (the month's total for the backfill). A failed check exits with code 3 after the files are written. The PDF that TED renders is not fetched: it repeats the XML.
@@ -279,6 +279,12 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** An `ai_query` inside a materialized view could recompute everything.
 - **Evidence:** design. **Status:** Accepted, 2 December 2026 (D4).
 
+### DR-59 The document sample and its labels
+- **Decision:** The sample is 40 tenders: open tenders in CPV 72 and 48 with at least 7 days to their deadline and a link to their documents, 39 picked by a seeded hash within four groups by the platform hosting the documents (platformazakupowa.pl 12, e-Zamówienia 12, the ezamawiajacy.pl platforms 8, the rest 7), plus ZP 59/26, whose documents came from the spike. The owner downloads them by hand, even for this one-off sample: platformazakupowa.pl's `robots.txt` disallows its file path (`/file/get_new/`, with a crawl delay of 900 seconds), logintrade's disallows its attachments (`/zalaczniki/`), and e-Zamówienia's tender pages are a JavaScript client. Claude unpacks the downloads, keeps the SWZ and the annexes that state requirements, and fills in the sample's status. A tender whose documents cannot be used is replaced by the next pick in its group. They are uploaded to the bronze `docs` landing Volume, never to git. Labels for every document with an SWZ (35 came down) are written before extraction runs, following `eval/labels/README.md`. Claude labels all 35 end to end, at the owner's request (D21): each of the seven fields gets a value, whether the SWZ states it, and a page and a quote for every value; a script checks each quote against the text of the page it names before the label is written, and the quotes of the two scans, which have no text layer, are read from the page images and marked as checked by eye. List values carry the lot they apply to, alternatives where the SWZ accepts one set of references or another, and the final value where a change or clarification altered it. Each label records who wrote it.
+- **Why:** A random pick within platform groups covers the platforms and document styles the agent will meet, without anyone choosing easy documents. Labelling 35 SWZ documents of 15 to 162 pages by hand is days of work. The extraction runs on Databricks-hosted models, not on Claude, so Claude's labels do not share its errors by construction. A quote checked against its page makes every value traceable: a reader can confirm any field in a minute, and a value with no support on its page cannot get in. The cost, accepted by the owner: no person checked the values, so agreement with a human labeller is not measured, and Claude's judgement calls (what counts as turnover, which reading of a self-contradicting SWZ) stand unless someone checks them. The evaluation reports a disagreement between extraction and label per field with both values and the quote, so a wrong label shows up when it is read.
+- **Rejected:** choosing the documents by hand (biased toward clean ones); fetching them from code (DR-14: the platforms' terms come first); the owner labelling all 35 unaided (slow); the first plan of 4 December 2026, in which the owner labelled 5 blind, Claude drafted all 35 and the owner checked every field (the owner preferred to hand the labelling to Claude, D21); labels without a quote per value (nothing to check them against). After the `robots.txt` finding the owner weighed two smaller options and kept all 40 documents (4 December 2026): requirements extracted from notice text plus about 10 documents (the measure of the document path would rest on 10), and notices only (no PDF path at all).
+- **Evidence:** `eval/documents/sample.csv` and `sample.sql`, drawn on 4 December 2026 from gold `open_tenders`; `eval/labels/extraction.jsonl`, 35 documents and 259 quotes (2.1c). **Status:** Accepted, 4 December 2026 (D20); labelling by Claude end to end, the same day (D21).
+
 ## Semantics
 
 ### DR-19 Metric views are the single source of truth for numbers
@@ -410,6 +416,17 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** Judges run on a `system.ai` model through `databricks:/system.ai.<model>`; the full set runs weekly, never per commit.
 - **Why:** No Claude model is served here; Free Edition stops compute for the day when the quota runs out.
 - **Evidence:** 0.18 (`make_judge` on `gpt-oss-120b`). **Status:** Accepted, 3 December 2026.
+
+### DR-60 Scores from small samples: counts, intervals, one run before tuning
+- **Decision:** Every score from the 35 labelled documents or from the evaluation set is reported as a count with its 95% Wilson interval ("31 of 35, 74% to 95%"), never as a bare percentage.
+  - Extraction is scored per field per document, and for the list fields (references, criteria, certificates) also per item. Each field also says on how many documents its value is not empty, and the cases the sample has few of are shown on their own: documents with values per lot, alternative references, the two scans. A field with no variation in the sample is reported but left out of the gate, because a constant answer would score full marks: `consortium_allowed`, as every document allows joint bids.
+  - The first extraction run is the headline score. The `ai_extract` schema and instructions are written from the labelling rules in `eval/labels/README.md` and committed before any extraction output is read, then run once on all 35. A later version tuned on the same documents is reported as tuned on them, and an improvement claimed from tuning is confirmed on documents not used for it.
+  - Two versions, or two variants, are compared paired on the same items: count the items each gets right that the other gets wrong, and call the difference real only when an exact sign test on those items gives p below 0.05 (with nothing made worse, that takes 6 fixed).
+  - A label changed after extraction output has been read needs a quote on its page that supports the new value, and the number of such changes is reported with the scores.
+  - Documents added later for cases the random sample has few of form a separate set, reported on its own and never pooled with the 35.
+- **Why:** 35 documents catch errors that repeat and tell a field that works from one that does not, but no finer: 31 of 35 right means a true rate between about 74% and 95%, and 12 of 16 questions in one category of the evaluation set means 50% to 90%. Some fields rest on far fewer cases (a minimum turnover in 1 document, values per lot in 7, alternative references in 2). Tuning on the documents that then score the result makes it look better than it is. No person checked the labels (D21), so changing them while reading extraction output could pull them toward the model. Each added document costs a hand download, labelling and 0.4 to 0.8 DBU (DR-41).
+- **Rejected:** bare percentages (they hide how little some fields rest on); more documents now (cost, before knowing which fields need them); splitting the 35 into a tuning half and a test half (both too small to use); tuning freely on all 35 and reporting the best score.
+- **Evidence:** 2.1c. **Status:** Accepted, 4 December 2026 (the owner accepted the recommendation, D22).
 
 ## Paths not taken
 
