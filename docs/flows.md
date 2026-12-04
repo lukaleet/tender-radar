@@ -114,44 +114,44 @@ sequenceDiagram
     GH->>ECB: GET ten currencies against the euro, last 10 days, as CSV (DR-46)
     GH->>VOL: databricks fs mkdir for the date folders (fs cp creates none, 0.19c)
     GH->>VOL: databricks fs cp to ted/landing/<date> and fx/landing/<date>, the manifest last
-    GH->>DBX: start the pipeline update and the scoring job
+    GH->>DBX: run the job tender-radar-daily and wait (the pipeline now, scoring later)
     Note over GH: a failed check fails the run (exit code 3) after the upload, and the next run fetches that date again
 ```
 
 ## Stage 2: pipeline, bronze to gold
 
-One serverless pipeline publishes to the three layer catalogs (B2). XML parsing is cheap, so it covers every CPV code; AI work starts in stage 3 and only for the target divisions.
+One serverless pipeline publishes to the three layer catalogs (B2); the job `tender-radar-daily` runs it after each upload (DR-52). XML parsing is cheap, so it covers every CPV code; AI work starts in stage 3 and only for the target divisions.
 
 ```mermaid
 flowchart LR
     subgraph B["tender_radar_bronze"]
-        BL[("ted.landing Volume<br/>notice XML")]
+        BL[("ted.landing Volume<br/>notices.jsonl.gz per date")]
         BF[("fx.landing Volume<br/>rates CSV")]
         BR["ted.notices_raw<br/>Auto Loader streaming table"]
-        BX["fx.rates_raw"]
+        BX["fx.rates_raw<br/>Auto Loader streaming table"]
     end
     subgraph S["tender_radar_silver.tenders"]
-        P1["eForms parser"]
-        P2["TED_EXPORT parser<br/>every 2014 form, early 2024 (D7, DR-51)"]
-        SN["notices, buyers, lots,<br/>criteria, winners, cpv_codes, sections"]
-        Q["quarantine<br/>failed expectations"]
+        UDF["notices_parsed (private)<br/>Python UDF: notices.parse picks<br/>the eForms or TED_EXPORT parser"]
+        SN["notices, buyers, lots,<br/>selection_criteria, award_criteria,<br/>winners, cpv_codes, sections"]
+        Q["quarantine<br/>refused, crashed or no date"]
     end
     subgraph G["tender_radar_gold.tenders"]
+        CN["current_notices (private)<br/>latest version of each notice"]
         GO["open_tenders"]
         GS["buyer_spend"]
-        GR["fx_rates"]
+        GR["fx_rates<br/>one rate per currency and day"]
     end
     BL --> BR
     BF --> BX
-    BR -->|"schema_family = eforms"| P1
-    BR -->|"schema_family = ted_export"| P2
-    P1 --> SN
-    P2 --> SN
-    P1 -.->|"expectation failed"| Q
-    P2 -.->|"defence or MOVE form"| Q
-    SN -->|"materialized views, column comments"| GO
-    SN --> GS
+    BR --> UDF
+    UDF --> SN
+    UDF -.->|"defence or MOVE form,<br/>parser crash, no date"| Q
+    SN --> CN
+    CN -->|"deadline ahead, no result"| GO
+    CN -->|"lots won, lead buyer"| GS
     BX --> GR
+    GR -->|"EUR and PLN"| GO
+    GR -->|"EUR and PLN"| GS
 ```
 
 ## Stage 3: document intelligence

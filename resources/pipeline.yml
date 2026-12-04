@@ -1,0 +1,48 @@
+# The pipeline from bronze to gold, and the job that runs it (build plan 1.5, DR-52).
+# Free Edition allows one active pipeline per type, so one serverless pipeline publishes to
+# the three layer catalogs: bronze is its default catalog, and silver and gold tables are
+# named catalog.schema.table (B2). It runs as tender-radar-ci, which deploys and owns it.
+resources:
+  pipelines:
+    tender_radar:
+      name: tender-radar
+      catalog: ${var.bronze_catalog}
+      schema: ${resources.schemas.bronze_ted.name}
+      serverless: true
+      channel: CURRENT
+      continuous: false
+      root_path: ../src/pipeline
+      libraries:
+        - glob:
+            include: ../src/pipeline/**
+      environment:
+        dependencies:
+          # The parsers in src/tender_radar as a wheel, built and uploaded by the bundle
+          # (artifacts in databricks.yml), so silver's UDF imports them.
+          - ../dist/*.whl
+      configuration:
+        bronze_catalog: ${var.bronze_catalog}
+        silver_catalog: ${var.silver_catalog}
+        gold_catalog: ${var.gold_catalog}
+
+  jobs:
+    tender_radar_daily:
+      name: tender-radar-daily
+      description: >-
+        Runs the pipeline after the daily upload. ingest.yml starts it as tender-radar-ingest,
+        which may run it and nothing else (D14). Later phases add tasks after the pipeline
+        (fit scoring, metric views).
+      # Every job sets run_as (D12): this one runs as the principal that owns the pipeline.
+      run_as:
+        service_principal_name: ${var.ci_principal}
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      timeout_seconds: 3600
+      tasks:
+        - task_key: pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.tender_radar.id}
+      permissions:
+        - level: CAN_MANAGE_RUN
+          service_principal_name: ${var.ingest_principal}

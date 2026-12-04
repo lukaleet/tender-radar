@@ -2,7 +2,9 @@
 # TED's daily XML packages, checked against TED search, and ECB euro rates, uploaded to the
 # bronze landing Volumes. Free Edition compute cannot reach TED, so this runs here (DR-11,
 # DR-44). The run fetches the seven publication dates before today that have not landed;
-# a date lands when its manifest is in the Volume, and the manifest is copied last.
+# a date lands when its manifest is in the Volume, and the manifest is copied last. Then it
+# runs the job tender-radar-daily, which updates the pipeline (build plan 1.5): the upload
+# identity may run that job and nothing else (D14).
 #
 # Exit codes of `python -m ingest`: 0 done; 3 written and uploaded, but a check failed
 # (the run fails at the end, and the next run fetches that date again); 4 a package not
@@ -39,7 +41,7 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     environment: ingest
     env:
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
@@ -91,7 +93,19 @@ jobs:
       - name: Upload to the bronze landing Volumes
         run: python -m ingest upload --out "$OUT"
 
+      - name: Run the pipeline job
+        run: |
+          job_id=$(databricks jobs list --name tender-radar-daily --output json \
+            | python -c 'import json, sys; jobs = json.load(sys.stdin); print(jobs[0]["job_id"] if len(jobs) == 1 else "")')
+          if [ -z "$job_id" ]; then
+            echo "::error::Job tender-radar-daily not found, or not exactly once."
+            exit 1
+          fi
+          # Waits for the run, so a failed pipeline update fails this workflow.
+          databricks jobs run-now "$job_id" --timeout 60m > /dev/null
+
       - name: Fail when a check failed
+        if: ${{ !cancelled() }}
         env:
           TED: ${{ steps.ted.outputs.code }}
           ECB: ${{ steps.ecb.outputs.code }}

@@ -12,7 +12,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | --- | --- |
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49 |
-| Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-51 |
+| Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52 |
 | Document intelligence | DR-15 to DR-18, DR-41 |
 | Semantics | DR-19 to DR-20 |
 | Search | DR-21 to DR-22 |
@@ -197,6 +197,28 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** January 2024 holds 4,153 old-schema Polish notices (1.4b). F02 and F03 are 3,090 of them; F20 (418 contract modifications), F06 (374 utilities awards), F14 (158 corrigenda) and seven smaller forms are another 1,030, mostly results that analytics needs. The converter's mappings are the Publications Office's own, so silver stays one set of tables with codes nobody here invented. Award notices name their lots loosely: of the F03 awards, 15,980 by the exact lot number, 2,290 by none (1,537 of them in single-lot notices) and 658 by another spelling (`I` against `1`, `1,2`). With the rules above, 601 of 19,943 lots in award notices (F03, F06, F21, F22) have no award, and 80 awards that match no lot (24 notices) become lots of their own.
 - **Rejected:** F02 and F03 only (D7 as first written: a quarter of the notices lost, among them every modification and utilities award); an eForms subtype for F14 (the converter has none); guessing natural persons from names; the converter's ordinal weight of 1 for a weight that is not a number (it would invent an equal weighting); splitting a shared award's value between its lots.
 - **Evidence:** 1.4b; 79 test cases on fourteen redacted fixtures (`tests/fixtures/ted_export/`). **Status:** Accepted, 3 December 2026 (the owner chose all 2014 forms; widens DR-13 and D7).
+
+### DR-52 The pipeline: parse once, unpack, quarantine; parsers as a hashed wheel
+- **Decision:** One serverless pipeline, `tender-radar` (`resources/pipeline.yml`, source in `src/pipeline/`), bronze and gold in SQL, silver in Python. The job `tender-radar-daily` runs it, and `ingest.yml` starts that job after the upload.
+  - **Bronze:** `ted.notices_raw` reads `ted/landing/*/notices.jsonl.gz` with Auto Loader and a fixed schema: one row per notice with its XML, the landing folder's date, the file and the ingest time. `fx.rates_raw` reads the ECB CSV files as text and types the columns it keeps. `cloudFiles.allowOverwrites` stays false, so a file is read once (DR-47).
+  - **Silver:** each notice is parsed once, by `tender_radar.rows.parse_row` in a row-at-a-time Python UDF, into the private streaming table `notices_parsed`. The UDF's return type is built from the record classes (`rows.PARSED_DDL`): money and durations `DECIMAL(20,2)`, weights `DECIMAL(9,4)`, and a value too large for its column becomes null. The published streaming tables unpack it: `notices`, `buyers`, `lots`, `selection_criteria`, `award_criteria`, `winners`, `cpv_codes` and `sections`. `quarantine` takes, with the reason, what the parsers refuse (`refused`: defence and `MOVE` forms, malformed XML), any parser exception (`crash`) and a notice with no publication date (`invalid`). The expectations (a title, a main CPV code, publication date equal to the landing date, a buyer name, a lot id) warn and count; they do not drop.
+  - **Gold:** the private view `current_notices` keeps the notices that no later notice changes, by publication number or by UUID. `fx_rates` holds one rate per currency and calendar day: the latest copy of each ECB rate, weekends and holidays at the last published rate, EUR as a row of its own and a PLN rate through the euro. `open_tenders` holds the lots of competition notices with the deadline ahead and no result notice for the procedure, with values in EUR and PLN at the publication date's rate. `buyer_spend` holds won lots (`selec-w`) of result notices per lead buyer and month; the buyer key is the digits of the registration number, else the name in lower case. Every gold column has a comment.
+  - **The parsers reach the pipeline as a wheel** that the bundle builds (`artifacts`, `uv build --wheel --clear`) and uploads, and the pipeline's environment installs it. Its version is 0.1.0 plus a hash of the package's source (`scripts/wheel_version.py`), so the wheel's path changes when the parsers change, and only then.
+  - **The job** runs as `tender-radar-ci` (D12) with one pipeline task, one run at a time (later runs queue), and grants `tender-radar-ingest` `CAN_MANAGE_RUN` (D14). `ingest.yml` finds it by name and waits for it (60 minutes at most), so a failed update fails the workflow.
+- **Why:** The medallion table in the plan. Parsing is the costly step (one notice of 2 December has 309 lots) and eight tables read its output, so it runs once. A quarantine instead of a failed update means one odd notice cannot stop a day. A notice that misses an expectation is still a real tender, so it is counted, not dropped. Getting the parsers in took three tries (1.5a):
+  1. The CLI's pipeline template uses `--editable ${workspace.file_path}`. The pipeline installed it, but `import tender_radar` failed. The pipeline runs `%pip install` inside a Python that is already running, and an editable install works through a `.pth` file, which Python reads only at startup.
+  2. An `-e` entry for the `src` folder fails in pip: that folder has no `pyproject.toml`.
+  3. A wheel goes into site-packages, so the driver and the UDF's workers both import it. The bundle uploads a wheel named in a pipeline's environment and rewrites its path.
+
+  The bundle's `dynamic_version` patches a copy of the wheel, but the pipeline is handed the unpatched one. The pipeline also keeps its environment between updates. So the version carries the source hash instead.
+- **Rejected:**
+  - the template's editable install, and `-e` on the `src` folder (see Why);
+  - `dynamic_version` (CLI v1.29.0 gives the pipeline the unpatched wheel);
+  - putting `src` on `sys.path`, through the pipeline's root folder or `sys.path.append`, which the driver would see but the UDF's workers might not;
+  - an Arrow or pandas UDF (the return type is a deep nested struct, and a day is about 600 notices);
+  - parsing once per silver table;
+  - dropping rows on a failed expectation.
+- **Evidence:** 1.5a to 1.5c. **Status:** Accepted, 4 December 2026.
 
 ## Document intelligence
 

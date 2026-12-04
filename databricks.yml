@@ -11,10 +11,24 @@ include:
   - resources/*.yml
 
 sync:
-  # Not needed in the workspace: the docs, and the fetchers, which run in GitHub Actions.
+  # Not needed in the workspace: the docs, the fetchers (they run in GitHub Actions) and the
+  # tests. The built wheel stays out too (uv writes dist/.gitignore); the artifact uploads it.
   exclude:
     - docs/**
     - ingest/**
+    - tests/**
+
+artifacts:
+  # The parsers (src/tender_radar) as a wheel for the pipeline's environment
+  # (resources/pipeline.yml). An editable install does not work there: the pipeline installs
+  # it into a running Python, which never reads the .pth file that points at src (DR-52).
+  # The wheel's version carries a hash of the source (scripts/wheel_version.py), so its path
+  # changes with the code; dynamic_version would not help, as the pipeline gets the
+  # unpatched wheel (CLI v1.29.0). --clear keeps one wheel in dist for the glob.
+  tender_radar:
+    type: whl
+    build: uv build --wheel --clear
+    path: .
 
 variables:
   owner:
