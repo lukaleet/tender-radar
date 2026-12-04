@@ -1,0 +1,438 @@
+# Tender Radar: decision record
+
+One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) and the part documents in [architecture/](architecture/README.md) describe the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D19 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
+
+Add an entry whenever a choice is made or changed. Change the status of an old entry instead of deleting it.
+
+Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (with a pointer to the entry that replaced it).
+
+## Contents
+
+| Area | Entries |
+| --- | --- |
+| Product and scope | DR-01 to DR-05 |
+| Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
+| Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52, DR-54 to DR-55 |
+| Document intelligence | DR-15 to DR-18, DR-41 |
+| Semantics | DR-19 to DR-20, DR-56 |
+| Search | DR-21 to DR-22 |
+| Agent | DR-23 to DR-30, DR-39 |
+| Genie doors | DR-31 to DR-33, DR-58 |
+| Quality | DR-34 to DR-35 |
+| Paths not taken | DR-36 to DR-37 |
+| Documentation | DR-40, DR-57 |
+
+## Product and scope
+
+### DR-01 One domain: Polish public tenders on TED, for one fictional company
+- **Decision:** Tender Radar answers "should we bid?" and "what does the market look like?" for Polish public tenders published on TED, on behalf of one fictional software house (Radarek Software, [company-profile.md](company-profile.md)) whose target CPV divisions are 72 and 48.
+- **Why:** One domain keeps the system small (P1). The company matches the hand-curated SWZ sample, and its fit there is borderline on purpose (2 of 3 required references), which tests reasoning, not lookup. Two divisions give about 390 open tenders a month, enough for analytics and cheap enough for the AI quota.
+- **Rejected:** a generic IT services firm with divisions 72, 48 and 30 (division 30 is mostly hardware: 187 of 206 in group 302); a real company (impersonation, and no profile data).
+- **Evidence:** 0.12, 0.3. **Status:** Accepted, 3 December 2026 (D6, the owner asked for a proposal).
+
+### DR-02 Extract-first
+- **Decision:** Structure notices and documents at ingest, so that questions about fields (deadline, value, deposit, references, certificates) become SQL.
+- **Why:** Most tender questions are about fields. Extracting once is cheaper and more exact than retrieving and reading text at question time, and the same tables serve all three doors.
+- **Rejected:** retrieval over raw text as the main path (classic RAG); it stays as variant B for comparison.
+- **Evidence:** 0.3 (8 of 9 fields right on a real SWZ, each with a page citation). **Status:** Accepted, 1 December 2026 (plan decision 1).
+
+### DR-03 Hybrid context
+- **Decision:** The company profile and a short glossary go into the context up front; tenders are filtered, searched, then read just in time through tools.
+- **Why:** The profile is small and always relevant; tender text is long and only a few sections matter per question (P2, P3).
+- **Rejected:** pre-stuffing chunks into the prompt; a pure tool-only agent with no profile in context.
+- **Evidence:** design guidance (Anthropic, Effective context engineering). **Status:** Accepted, 1 December 2026 (plan decision 2).
+
+### DR-04 Three doors to the same context
+- **Decision:** Users can ask in the agent's chat app, in the curated Genie Agent, or in Genie One. All three read the same UC functions, metric views and extracted tables.
+- **Why:** Users can stay in Genie without the app, and the evaluation can say which door suits which question.
+- **Rejected:** the agent app as the only door.
+- **Evidence:** B12, B13, 0.8, 0.17e. **Status:** Accepted, 2 December 2026 (decision 11).
+
+### DR-05 Four variants, measured
+- **Decision:** Score A (Genie Agent), B (classic RAG chain), C (just-in-time agent) and D (Genie One) on the same frozen question set with MLflow 3.
+- **Why:** Answers "RAG or just-in-time?" with evidence on this data.
+- **Rejected:** variant A+ (Genie with the PDF Volume): refused here with `REQUIRED_MODEL_NOT_AVAILABLE`.
+- **Evidence:** B4. **Status:** Accepted, 1 December 2026 (plan decision 6); A+ dropped 2 December 2026.
+
+## Platform and deployment
+
+### DR-06 Databricks Free Edition, one bundle target
+- **Decision:** Build on Free Edition with one Declarative Automation Bundle and one target.
+- **Why:** Free Edition has one workspace whose permissions cannot be varied; a second target would only duplicate AI Function spend.
+- **Rejected:** dev and prod targets in one workspace.
+- **Evidence:** environment facts in `CLAUDE.md`. **Status:** Accepted, 2 December 2026 (decision 1).
+
+### DR-07 One catalog per medallion layer
+- **Decision:** `tender_radar_bronze`, `tender_radar_silver`, `tender_radar_gold`; in bronze one schema per source with a `landing` Volume. In gold, `agent` holds only the two tool functions, `genie` holds `search_documents`, and `ai` holds the Prompt Registry prompts and the model service, because the UC functions MCP server exposes every function in a schema. The company profile is `tender_radar_gold.tenders.company_profile`, loaded from the bronze `profile` landing Volume. The owner runs a one-time SQL bootstrap that creates the catalogs and grants `tender-radar-ci` `USE CATALOG` and `CREATE SCHEMA`; the bundle creates schemas and Volumes.
+- **Why:** The owner's choice of layout. The bundle's `catalogs` resource and the catalogs API fail on Default Storage, while `CREATE CATALOG` in SQL works.
+- **Rejected:** one catalog with a schema per layer (the fallback, not needed).
+- **Evidence:** B1, B2. **Status:** Accepted, 2 December 2026 (decision 2); the gold `ai` schema, the company profile table and all catalog and schema names accepted 3 December 2026.
+
+### DR-08 One bundle deploys everything, the agent app included
+- **Decision:** The bundle declares schemas, Volumes, pipeline, jobs, AI Search, the Genie Agent, the Lakebase project, the model service and the agent app with its resources, grants, user scopes and environment. Scripts cover what the bundle cannot: catalogs (bootstrap), certification tags, the Domain and the Page (setup), and the prompt grants.
+- **Why:** Reproducible and reviewable. `agentbricks deploy` fails on Free Edition.
+- **Rejected:** `agentbricks deploy` for the agent (A7); clicking resources together in the UI.
+- **Evidence:** B5 to B9, 0.8, 0.16. **Status:** Accepted, 2 December 2026 (decision 3, plan decision 7).
+
+### DR-09 TED fetching runs in GitHub Actions
+- **Decision:** A scheduled GitHub Actions workflow fetches notices and uploads them to the bronze `landing` Volume with the Databricks CLI, signed in as `tender-radar-ci` (DR-10). It makes each date folder with `fs mkdir` first, because `fs cp` creates no folders in a Volume (0.19c).
+- **Why:** Free Edition limits outbound internet to trusted domains, so a notebook cannot rely on reaching TED.
+- **Rejected:** fetching from a Databricks job.
+- **Evidence:** Free Edition limits; the TED and ECB APIs answered from an ordinary machine (0.12, B3). **Status:** Accepted, 1 December 2026. The upload's identity was changed to `tender-radar-ingest` by DR-49.
+
+### DR-10 How CI authenticates
+- **Decision:** GitHub Actions signs in as the workspace service principal `tender-radar-ci` with an OAuth secret (OAuth M2M), kept as a GitHub encrypted secret with a limited lifetime and rotated before it expires.
+- **Why:** GitHub OIDC federation needs account-level setup, which Free Edition lacks. A workspace admin can create a service principal and its secret here, and the principal did everything CI needs: upload to a Volume, deploy a bundle, run a serverless job, run SQL. A separate identity is narrower and easier to revoke than the owner's token.
+- **Rejected:** the owner's personal access token (the fallback, not needed); OIDC federation (not available).
+- **Known limits:** a non-admin principal can set a job's `run_as` only to itself, so it is a workspace admin (DR-38); whether the principal also exists at account level cannot be checked without an account console.
+- **Evidence:** 0.19a to 0.19f. **Status:** Accepted, 3 December 2026 (D11; the owner approved the test).
+
+### DR-38 Jobs that need a user identity when CI deploys
+- **Decision:** `tender-radar-ci` is a member of the workspace `admins` group, so the bundle sets the weekly evaluation job's `run_as` to the owner. Every job sets `run_as` explicitly, and the bundle's top-level `permissions` give the owner `CAN_VIEW` on the deployed files.
+- **Why:** Jobs deployed by a non-admin principal run as that principal. Genie's MCP tools never run for service principals, so variant A's Agent mode text search (DR-32) cannot be scored as the principal, and user-auth tools would answer with its grants. As an admin it holds the same power the owner's token would, but stays a separate, revocable identity; its secret is short-lived and only the deploy and evaluation workflows can read it.
+- **Rejected:** keeping the principal non-admin and scoring the user-identity parts from runs the owner starts by hand (more moving parts, and variant A's Agent mode would drop out of the weekly run).
+- **Evidence:** 0.19e ("Non-admins can set run_as to themselves only"); 0.19g (admin deploy with `run_as` the owner); 0.19h (the job reached `system.ai.dbsql` as the owner and approved it from code); 0.19i (as the principal, no MCP); 0.19j (removing `run_as` keeps the old value). **Status:** Accepted, 3 December 2026 (D12; the owner chose (a) on condition that it works).
+
+### DR-42 The bundle's target, root path and identities
+- **Decision:** One target, `prod`, in `mode: production`, with an explicit `root_path` in the deploying identity's home folder. The bundle finds `tender-radar-ci` with a `service_principal` lookup and gives it `CAN_MANAGE`; the owner's user name comes from the `owner` variable, set outside the repo (`BUNDLE_VAR_owner`, or a local `variable-overrides.json`), and gets `CAN_VIEW`. `scripts/bootstrap.py` runs `bootstrap.sql` one statement at a time and fills in the principal's application ID when it runs.
+- **Why:** Production mode deploys resources under their own names, without the development prefix and paused schedules, and asks for an explicit root path so only one copy exists. The repo is public, so neither the owner's user name nor the principal's ID may be written in it; a lookup and a variable keep both out.
+- **Rejected:** a root path under `/Workspace/Shared` (every user could change the deployment state); writing the IDs into `databricks.yml`; running the bootstrap SQL by hand in the SQL editor (the ID would have to be pasted each time).
+- **Evidence:** `bundle validate` resolves both lookups, 12 schemas and 4 Volumes; validating as the owner leaves only the expected notes that the owner is not the deploying identity. The bootstrap ran on 3 December 2026: three catalogs, and `USE CATALOG` and `CREATE SCHEMA` for the principal on each. **Status:** Accepted, 3 December 2026.
+
+### DR-43 The owner's grants come from the bundle
+- **Decision:** Every schema grants the owner `USE_SCHEMA`, `SELECT`, `EXECUTE` and `READ_VOLUME` (the `owner_read` variable). The bronze `docs` and `profile` schemas add `WRITE_VOLUME` for the hand uploads, and gold `eval` adds `CREATE_TABLE` and `MODIFY` for the evaluation job, which runs as the owner (D12).
+- **Why:** `tender-radar-ci` owns what it creates, and owning the catalogs gave the owner no privileges inside them (1.1d). Without grants the owner could not read the data, upload the document sample or let the evaluation job write its results. In the bundle, the grants are reviewed with the code.
+- **Rejected:** `ALL_PRIVILEGES` for the owner (more than any of these uses needs, and the evaluation job gets whatever the owner has); the owner granting themselves by hand as catalog owner (outside the code); the owner owning the schemas (then CI could not manage them).
+- **Evidence:** 1.1d, 1.1e. **Status:** Accepted, 3 December 2026.
+
+### DR-49 The daily upload signs in as its own principal, not an admin
+- **Decision:** `ingest.yml` signs in as a second workspace service principal, `tender-radar-ingest` (D14), with OAuth M2M. Its rights: `USE CATALOG` on bronze (from the bootstrap), and from the bundle `USE_SCHEMA` on the `ted` and `fx` schemas and `READ_VOLUME`, `WRITE_VOLUME` on their two landing Volumes. In 1.5 it also gets `CAN_MANAGE_RUN` on the pipeline job, which runs as `tender-radar-ci`. Its secret lasts 90 days (until 3 March 2027) and lives only in the GitHub environment `ingest`, which only `main` can use; there is no local copy.
+- **Why:** The build plan had the daily upload sign in as `tender-radar-ci`, but that principal is a workspace admin (D12), and D12 keeps its secret to the deploy and evaluation workflows. A job that runs unattended every day and handles downloaded data needs only to write two Volumes. A narrow principal also lets the admin secret stay short-lived (30 days) without daily ingest stopping each time it lapses.
+- **Rejected:** reusing `tender-radar-ci` with its secret in an environment shared by three workflows (it would amend D12 and give the daily job admin power).
+- **Evidence:** 1.3d. **Status:** Accepted, 3 December 2026 (the owner chose the separate uploader).
+
+### DR-53 Pull-request CI with no secret; the admin secret in GitHub only when a workflow reads it
+- **Decision:** `.github/workflows/ci.yml` runs on pull requests and on pushes to `develop` and `main` with no secret. Its steps: ruff (format and lint), pytest, the parsers' wheel (`uv build`, as the bundle builds it), the bundle files (`databricks.yml`, `resources/*.yml`) against the JSON schema of the pinned CLI (`databricks bundle schema`, checked with `check-jsonschema`), and the workflow files against GitHub's workflow schema (vendored in `check-jsonschema`). Actions are pinned by commit. The full `databricks bundle validate` and `plan` run before each deploy, as `tender-radar-ci`: from the owner's local profile until `deploy.yml` (5.1). The `tender-radar-ci` secret goes into GitHub with the first workflow that reads it (the evaluation in 3.5 or `deploy.yml` in 5.1), in an environment only `main` can use. Until then the local secret is renewed before it expires (2 January 2027).
+- **Why:** `bundle validate` signs in: it resolves the principal and warehouse lookups and the current user, and without credentials it stops at "cannot configure default credentials" (1.6a). The only principal that could sign in is a workspace admin (D12), and on a pull request its secret would reach the branch's code. The schema check needs no sign-in. It rejected a misspelled key, a wrong type and a misspelled resource kind (1.6a). An admin secret that no workflow reads is risk with no use.
+- **Rejected:** the admin secret on pull requests behind a required reviewer; a third, read-only principal only for validate; the secret in GitHub now, unused (build plan 1.6 as first written); a minimal `deploy.yml` now (pulled forward from 5.1, with a monthly rotation). Known gap: the schema check does not resolve `${...}` references, which the full validate before each deploy does.
+- **Evidence:** 1.6a. **Status:** Accepted, 4 December 2026 (the owner chose the offline check and the later secret, D15; amends build plan 1.6).
+
+## Ingestion
+
+### DR-11 TED search with back-off; monthly packages for bulk
+- **Decision:** Daily runs page the v3 search API at about one request a second and back off on 429; the backfill reads monthly bulk packages and keeps Polish buyers.
+- **Why:** Search returned 429 at a 0.3 s pause although the published limit is 700 requests a minute. Per-notice downloads (600 per 6 minutes) would take about 50 hours for the backfill.
+- **Rejected:** trusting the published rate; downloading notice by notice for the backfill.
+- **Evidence:** 0.12b, 0.12c. **Status:** Superseded by DR-44 on 3 December 2026: the daily run reads packages too.
+
+### DR-12 Backfill from 1 January 2024; AI only on target tenders
+- **Decision:** Parse the XML of all Polish notices since 1 January 2024, all CPV codes; run AI extraction only on open tenders in the target divisions.
+- **Why:** Analytics need history and XML parsing is cheap; AI extraction is the quota cost.
+- **Evidence:** 0.12. **Status:** Accepted, 2 December 2026 (D5).
+
+### DR-13 Two parsers: eForms and the old TED schema
+- **Decision:** Besides the eForms parser, a second parser maps the old `TED_EXPORT` R2.0.9 forms (F02 contract notices, F03 award notices) into the same silver tables, with a `schema_family` column.
+- **Why:** January and February 2024 hold about 4,700 Polish notices in the old schema, mostly award results; skipping them would leave a hole in early 2024 analytics.
+- **Rejected:** skipping and counting them; starting the backfill on 1 March 2024.
+- **Evidence:** 0.13b. **Status:** Accepted, 3 December 2026 (D7). Widened by DR-51 the same day: every 2014 standard form, not only F02 and F03.
+
+### DR-14 Procurement documents: a curated sample first
+- **Decision:** A hand-curated SWZ sample carries document extraction and its evaluation. The agent says when a tender's requirements exist only in its documents and gives the link. Automatic SWZ fetching from the two largest platforms (platformazakupowa.pl, ezamowienia.gov.pl) is a later step, after checking their terms.
+- **Why:** 28 of 50 notices state no requirement themselves, and the documents sit on about 20 platforms with no common API.
+- **Rejected:** scraping all platforms now.
+- **Evidence:** 0.13, 0.13c. **Status:** Accepted, 3 December 2026 (D8).
+
+### DR-44 TED packages for the daily run and the backfill; search as the check
+- **Decision:** The fetcher (`ingest/`, `python -m ingest`) reads TED's daily XML package for each publication date and, for the backfill, the monthly packages, which are tars of the daily ones. It keeps notices with a buyer in Poland: for eForms, the country of a buyer organisation (the `ContractingParty` ID looked up in `efac:Organizations`) is POL; for the old schema, `ISO_COUNTRY` is PL. Search still runs, about three requests a day: its `ojs-number` names the package, and its list of the day's Polish notices is the check the manifest records (the month's total for the backfill). A failed check exits with code 3 after the files are written. The PDF that TED renders is not fetched: it repeats the XML.
+- **Why:** On 3 December 2026 the filter kept exactly the 575 notices that search listed, and for January 2024 exactly the 9,303 that search counted (5,150 eForms, 4,153 old schema); a live run for 30 November to 3 December matched every day. One code path serves both runs, with one download a day instead of about 575, so TED's rate limits (0.12b) no longer shape the daily run, and a date fetched from either package gives a byte-identical file.
+- **Rejected:** search paging plus single-notice downloads for the daily run (DR-11: about 600 requests and 10 minutes a day, and a second code path); reading a country inside `ContractingParty` (there is none: the party points to an organisation, which holds the address).
+- **Evidence:** 1.2a, 1.2b, 1.2c, 1.2e. **Status:** Accepted, 3 December 2026 (the owner chose it); amended by DR-54 (issue folders with the year, business registration notices out of the checks).
+
+### DR-45 One gzip JSON-lines file per publication date in the landing Volume
+- **Decision:** For each publication date the fetcher writes `ted/<date>/notices.jsonl.gz`, one notice per line (publication number and date, OJ S issue, schema family, root element, buyer countries, package member, size, SHA-256, and the raw XML as text, decoded by its declared encoding), and `ted/<date>/manifest.json` (counts, the check, file hashes). The files are deterministic: records sorted, no time or name in the gzip header.
+- **Why:** The backfill is about 350,000 notices. One file per notice means as many uploads (the CLI copies 8 at a time) and as many small files for Auto Loader, against about 770 files here. The files are about 11 times smaller than the XML (about 4 MB a day), Auto Loader reads gzip JSON lines natively, and bronze still keeps the raw XML. Deterministic files make a re-run or an overlap with the backfill harmless.
+- **Rejected:** one XML file per notice (the spike's layout); uploading the packages and unpacking them in the pipeline (Spark does not read tar files).
+- **Evidence:** 1.2b, 1.2f. **Status:** Accepted, 3 December 2026 (the owner chose it).
+
+### DR-46 ECB rates for a fixed list of currencies
+- **Decision:** The ECB fetcher asks for ten currencies against the euro (PLN, USD, GBP, CHF, CZK, HUF, RON, SEK, NOK, DKK), by default for the last 10 days, and keeps the CSV as fetched, with a manifest; a missing currency exits with code 3. The overlap between days lets a missed run heal; silver keeps one rate per currency and day.
+- **Why:** Asking for every currency (`D..EUR.SP00.A`) did not answer within five minutes, while the ten from January 2024 to December 2026 answered in seconds. Polish notices use PLN and EUR, and rarely HUF, USD, RON, GBP and PEN; the ECB publishes no rate for PEN.
+- **Evidence:** 1.2d. **Status:** Accepted, 3 December 2026.
+
+### DR-47 The daily run: the seven publication dates before today, skipping what has landed
+- **Decision:** `ingest.yml` runs at 05:17 UTC every day. It fetches the seven publication dates before today (`ted-daily --recent 7 --skip-landed`) and the ECB's last 10 days, then uploads with `python -m ingest upload`: `fs mkdir` for each folder, then each file with `fs cp --overwrite`, the manifest last. A date counts as landed when its manifest is in the Volume, unless its check failed or it is a weekday that landed without an OJ S issue; those dates are fetched again. A failed check (exit 3) is uploaded, then fails the run. A package not out yet (exit 4) is a warning. A manual run takes `from`, `to` and `refetch`.
+- **Why:** Leaving today out means a run never races TED's publication: a search that has nothing yet for today would write a manifest with no issue and mark the date landed. A week's window heals missed runs and outages, and the Volume itself is the state, so nothing else keeps track. Copying the manifest last means a half-done upload counts as not landed. OJ S appears on weekdays only (January 2024 has 22 daily packages, one for each weekday except New Year's Day, 1.2b, 1.3c), so a weekday without an issue gets checked again, for two search requests. A failed check still uploads: one missing notice should not hold back hundreds. The notices come from the package, so a fetch repeated on the same package writes the same bytes and only the manifest changes.
+- **Rejected:** fetching today (a race with publication); a state file in the repository or a table (the Volume already holds the state); holding back folders whose check failed.
+- **Consequence for 1.5:** Auto Loader reads a file once, and by default (`cloudFiles.allowOverwrites` false) does not read it again when it is overwritten. If TED ever changes a package and a refetch rewrites `notices.jsonl.gz` with other bytes, the pipeline has to notice; the manifests' SHA-256 values show it.
+- **Evidence:** 1.3a to 1.3c. **Status:** Accepted, 3 December 2026.
+
+### DR-48 The workflow names the project in its User-Agent
+- **Decision:** `ingest.yml` sets `INGEST_USER_AGENT` to `tender-radar/0.1 (+<repository URL>)`, built from the workflow's own context. The code's default stays neutral (`python-urllib ingest/0.1`), so local runs send no project name.
+- **Why:** An automated client of a public API should say who it is, so TED or the ECB can see whose traffic it is and find the project if they need to. The repository is public, so this reveals nothing private.
+- **Status:** Accepted, 3 December 2026 (the owner agreed).
+
+### DR-50 The eForms parser: what it reads and how it settles unclear cases
+- **Decision:** `src/tender_radar/eforms.py` turns one notice's XML into plain records, standard library only (ElementTree), so the pipeline can call it from a Python UDF: the notice, its buyers, its lots (each with selection and award criteria, result, bid counts and winners), its CPV codes and its text sections. The parser settles these cases one way:
+  - **Codes** stay as eForms publishes them (notice type and form type, procedure, result, criterion and weight codes); gold maps them to labels.
+  - **Text** comes in the notice's language when an element is repeated in several; amounts are `Decimal` with their currency; deadlines are timezone-aware, built from the date and the time with its offset.
+  - **Placeholders are not values:** an estimate of zero or less and the award date 2000-01-01 become null.
+  - **Buyers** are the contracting parties that name an organisation, numbered from 0 in notice order (0 is the lead buyer). A contracting party with no organisation of its own is not a buyer: some 2024 notices add one that only wraps the TED eSender as a service provider (1.7f, added 4 December 2026).
+  - **Winners** of a lot are its own tenders that a signed contract names. With no contract, a lot whose result is `selec-w` falls back to its listed tenders ranked first or unranked.
+  - **Awarded value** is the sum of the winners' tender values, and only when every winning tender states one, in one currency; otherwise null, never a partial sum.
+  - **Change notices** name the changed notice by publication number or by notice UUID with a version suffix; the parser fills `changed_publication_number` or `changed_notice_uuid`, so silver can keep the latest version per procedure.
+  - **Sections** are the text `tenders_get` returns and search indexes, with fixed keys: `notice`, `notice_note`, `procedure`, `exclusion_grounds`, `justification`, `change`, `modification` for the notice, and `lot`, `lot_note`, `selection_criteria`, `award_criteria`, `contract_conditions`, `guarantee`, `options`, `payment_terms` for each lot. A lot's text that repeats the notice's own is not stored again (most single-lot notices); lots that share text each keep a copy.
+  - **Personal data** is left out: contact points are not read; an organisation marked as a natural person keeps only its city, region, country and size; e-mail addresses and phone numbers in free text become `[e-mail]` and `[phone]`. The TED link in every answer leads to the full notice.
+- **Why:** The plan asks for exact, deterministic parsing in silver (P1). Every rule above comes from the 596 notices of 2 December 2026 (1.4a):
+  - **Placeholders:** 121 of 786 lot estimates were 0, and 297 notices carried 2000-01-01, a value eSenders put in a mandatory field. Kept, they would pull averages down and date awards to 2000.
+  - **Winners:** a lot result can also list the tenders ranked after the winner (14 lots that day), and one contract can cover several lots (93), so neither list alone names the winners.
+  - **Awarded value:** a partial sum would understate spend without saying so.
+  - **Change notices:** 116 change notices named the earlier notice by publication number and 9 by UUID.
+  - **Personal data:** the text held 75 e-mail addresses and 17 phone numbers, and 13 of the addresses looked like a person's name. The agent needs neither, and the index and the model's context should not hold them.
+- **Rejected:** mapping codes to labels in the parser (labels belong to gold and the glossary); treating a lot result's listed tenders as the winners; keeping zero estimates as values; keeping contact details in the text.
+- **Evidence:** 1.4a; 36 test cases on eight redacted fixtures (`tests/fixtures/eforms/`). **Status:** Accepted, 3 December 2026. Since 1.4b the record classes and the rules both parsers follow are in `src/tender_radar/records.py` (DR-51).
+
+### DR-51 The old-schema parser: every 2014 standard form, with eForms codes
+- **Decision:** `src/tender_radar/ted_export.py` reads `TED_EXPORT` R2.0.9 notices into the same records as `eforms.py`. `records.py` holds the record classes and the rules both follow (placeholders, strict awarded value, masked contact details), and `notices.py` picks the parser by the root element, so silver calls one function. The parser covers every 2014 standard form, F01 to F22, not only F02 and F03; the defence forms (R2.0.8) and the `MOVE` form raise `ParseError` and go to quarantine. The parser settles these cases one way:
+  - **Codes** are eForms codes wherever the Publications Office's TED XML to eForms converter (`OP-TED/ted-xml-data-converter`) maps an old value: notice subtype, notice type and form type (per form, and for F01, F08, F13, F15, F20, F21 and F22 per legal basis or notice kind), buyer legal type and activity, procedure type, result, non-award reason, award criterion type and weight code. Where the converter has no mapping the field stays null and the text keeps the information: corrigenda (F14, which the converter refuses, so no subtype), F20 modification reasons, the kind of framework agreement, company size. New fields, filled by both parsers: `legacy_form` (`F03`; null for eForms), `framework` and `sme` (the old schema says only whether there is a framework agreement and whether a contractor is an SME), and `non_award_reason`.
+  - **Language:** the original form is read (`CATEGORY="ORIGINAL"`, in the notice's original language); translations are ignored.
+  - **Lots and awards:** lots are the `OBJECT_DESCR` items. An award goes to a lot by its lot number, else by the numbers in it (`Część 2`, `II`, `1,2`, `1-3`; Roman numerals only as whole words and only with no Arabic digit, since `i` is Polish for "and"), else by a lot named in its title, else by an identical title, else by order when no award gives a lot number and there are as many awards as lots. A notice with one lot takes all its awards. An award naming several lots goes to each, and those lots' awarded value stays null because it cannot be split. An award that matches no lot becomes a lot of its own (its lot number, or `award <n>`), so no result is lost; a lot number given twice makes a second lot `<number> (item <n>)`.
+  - **Values:** a lot's estimate is `VAL_OBJECT`, else the initial estimate in its award (V.2.3). The awarded value follows DR-50: every contract of the lot states a value, in one currency. A range (`VAL_RANGE_TOTAL`) fills the lowest and highest tender, not the awarded value.
+  - **Weights:** `40%` and `40/100` are percentages (`per-exa`), `40 pkt` points (`poi-exa`); bare numbers are percentages when a lot's weights add up to 100 and plain numbers (`dec-exa`) otherwise, as the converter does. A weight that is not a number (`ocena punktowa`) keeps no weight and its text becomes the criterion's description.
+  - **Deadlines:** the old schema gives a date and a local time with no offset; every buyer here is Polish, so both are read in Europe/Warsaw. The time is read as `10:00` or `10.00`, seconds optional, and anything else gives midnight; a pattern reads it because `time.fromisoformat` accepts `10.00` up to Python 3.13 and rejects it from 3.14, which made a test pass locally and fail in CI on 4 December 2026 (the backfill's 243 old-schema deadlines all read `HH:MM`). Open procedures fill the submission deadline; restricted, negotiated with a call, competitive dialogue and innovation partnership fill the participation deadline.
+  - **Notice-level parts:** selection criteria, contract performance conditions and the tender guarantee belong to the notice in the 2014 forms, so each is one section without a lot, and every lot lists the selection criteria.
+  - **Personal data** as in DR-50, except that the old schema does not mark natural persons, so contractor names stay as TED publishes them.
+- **Why:** January 2024 holds 4,153 old-schema Polish notices (1.4b). F02 and F03 are 3,090 of them; F20 (418 contract modifications), F06 (374 utilities awards), F14 (158 corrigenda) and seven smaller forms are another 1,030, mostly results that analytics needs. The converter's mappings are the Publications Office's own, so silver stays one set of tables with codes nobody here invented. Award notices name their lots loosely: of the F03 awards, 15,980 by the exact lot number, 2,290 by none (1,537 of them in single-lot notices) and 658 by another spelling (`I` against `1`, `1,2`). With the rules above, 601 of 19,943 lots in award notices (F03, F06, F21, F22) have no award, and 80 awards that match no lot (24 notices) become lots of their own.
+- **Rejected:** F02 and F03 only (D7 as first written: a quarter of the notices lost, among them every modification and utilities award); an eForms subtype for F14 (the converter has none); guessing natural persons from names; the converter's ordinal weight of 1 for a weight that is not a number (it would invent an equal weighting); splitting a shared award's value between its lots.
+- **Evidence:** 1.4b; 79 test cases on fourteen redacted fixtures (`tests/fixtures/ted_export/`). **Status:** Accepted, 3 December 2026 (the owner chose all 2014 forms; widens DR-13 and D7).
+
+### DR-52 The pipeline: parse once, unpack, quarantine; parsers as a hashed wheel
+- **Decision:** One serverless pipeline, `tender-radar` (`resources/pipeline.yml`, source in `src/pipeline/`), bronze and gold in SQL, silver in Python. The job `tender-radar-daily` runs it, and `ingest.yml` starts that job after the upload.
+  - **Bronze:** `ted.notices_raw` reads `ted/landing/*/notices.jsonl.gz` with Auto Loader and a fixed schema: one row per notice with its XML, the landing folder's date, the file and the ingest time. `fx.rates_raw` reads the ECB CSV files as text and types the columns it keeps. `cloudFiles.allowOverwrites` stays false, so a file is read once (DR-47).
+  - **Silver:** each notice is parsed once, by `tender_radar.rows.parse_row` in a row-at-a-time Python UDF, into the private streaming table `notices_parsed`. The UDF's return type is built from the record classes (`rows.PARSED_DDL`): money and durations `DECIMAL(20,2)`, weights `DECIMAL(9,4)`, and a value too large for its column becomes null. The published streaming tables unpack it: `notices`, `buyers`, `lots`, `selection_criteria`, `award_criteria`, `winners`, `cpv_codes` and `sections`. `quarantine` takes, with the reason, what the parsers refuse (`refused`: defence and `MOVE` forms, malformed XML), any parser exception (`crash`) and a notice with no publication date (`invalid`). The expectations (a title, a main CPV code, publication date equal to the landing date, a buyer name, a lot id) warn and count; they do not drop.
+  - **Gold:** the private view `current_notices` keeps the notices that no later notice changes, by publication number or by UUID. `fx_rates` holds one rate per currency and calendar day: the latest copy of each ECB rate, weekends and holidays at the last published rate, EUR as a row of its own and a PLN rate through the euro. `open_tenders` holds the lots of competition notices with the deadline ahead and no result notice for the procedure, with values in EUR and PLN at the publication date's rate. `buyer_spend` holds won lots (`selec-w`) of result notices per lead buyer and month; the buyer key is the digits of the registration number, else the name in lower case. Every gold column has a comment.
+  - **The parsers reach the pipeline as a wheel** that the bundle builds (`artifacts`, `uv build --wheel --clear`) and uploads, and the pipeline's environment installs it. Its version is 0.1.0 plus a hash of the package's source (`scripts/wheel_version.py`), so the wheel's path changes when the parsers change, and only then.
+  - **The job** runs as `tender-radar-ci` (D12) with one pipeline task, one run at a time (later runs queue), and grants `tender-radar-ingest` `CAN_MANAGE_RUN` (D14). `ingest.yml` finds it by name and waits for it (60 minutes at most), so a failed update fails the workflow.
+- **Why:** The medallion table in the plan. Parsing is the costly step (one notice of 2 December has 309 lots) and eight tables read its output, so it runs once. A quarantine instead of a failed update means one odd notice cannot stop a day. A notice that misses an expectation is still a real tender, so it is counted, not dropped. Getting the parsers in took three tries (1.5a):
+  1. The CLI's pipeline template uses `--editable ${workspace.file_path}`. The pipeline installed it, but `import tender_radar` failed. The pipeline runs `%pip install` inside a Python that is already running, and an editable install works through a `.pth` file, which Python reads only at startup.
+  2. An `-e` entry for the `src` folder fails in pip: that folder has no `pyproject.toml`.
+  3. A wheel goes into site-packages, so the driver and the UDF's workers both import it. The bundle uploads a wheel named in a pipeline's environment and rewrites its path.
+
+  The bundle's `dynamic_version` patches a copy of the wheel, but the pipeline is handed the unpatched one. The pipeline also keeps its environment between updates. So the version carries the source hash instead.
+- **Rejected:**
+  - the template's editable install, and `-e` on the `src` folder (see Why);
+  - `dynamic_version` (CLI v1.29.0 gives the pipeline the unpatched wheel);
+  - putting `src` on `sys.path`, through the pipeline's root folder or `sys.path.append`, which the driver would see but the UDF's workers might not;
+  - an Arrow or pandas UDF (the return type is a deep nested struct, and a day is about 600 notices);
+  - parsing once per silver table;
+  - dropping rows on a failed expectation.
+- **Evidence:** 1.5a to 1.5c. **Status:** Accepted, 4 December 2026.
+
+### DR-54 TED's checks leave out business registration notices; issue folders may carry the year
+- **Decision:** Two fixes to the fetcher (DR-44), found in the backfill:
+  - **Issue folders with the year.** A package member may be named `<date>_<year><issue>/<number>_<year>.xml` (`20240221_2024037/00108796_2024.xml`) as well as `<date>_<issue>/...`. The reader accepts the year before a three-digit issue when it is the year of the date, and skips the member otherwise ("bad issue in member name").
+  - **Business registration notices out of the checks.** The day and month queries end with `AND NOT notice-type IN (brin-ecs brin-eeig)`. Those notices register a European company (SE) or a European economic interest grouping (EEIG). They name no buyer (root `BusinessRegistrationInformationNotice`, no contracting party), so the filter drops them, but search counts them under `buyer-country=POL`.
+- **Why:** The first monthly run failed the check for four 2024 months. For 21 February and 23 September 2024 the reader skipped every member of the package (3,204 and 3,332, all "unexpected member name") and wrote no notices: those two daily packages name their folder with the year. For 7 June and 25 July 2024, search listed 1 and 3 notices more than the packages held, and each was a `brin-ecs` or `brin-eeig` notice; the package did hold the first one, which the filter rightly dropped. With both fixes the four months pass, and the 50 dates that passed before give byte-identical files.
+- **Rejected:** keeping business registration notices (they are not procurement and have no buyer to file them under); a tolerance in the check (it would hide a lost package like 21 February); any `issue` pattern wider than the year of the date.
+- **Evidence:** 1.7b, 1.7c. **Status:** Accepted, 4 December 2026 (amends DR-44).
+
+### DR-55 The backfill: once, from a workstation, as the upload identity, in batches
+- **Decision:** The backfill (D5) ran once, on 4 December 2026, from the owner's workstation, because Free Edition compute cannot reach TED (DR-11). It fetched `ted-monthly` for January 2024 to November 2026, `ted-daily` for 1 and 3 December 2026 (2 December had landed in 1.3), and `ecb --from 2024-01-01`.
+  - **Identity:** `tender-radar-ingest`, the identity that writes the landing Volumes (D14), with a second OAuth secret that lived one day, kept only in a local profile and deleted with the profile afterwards (D16). The secret was never printed.
+  - **Batches:** three uploads, each followed by the job `tender-radar-daily`: January 2024; February to December 2024; January 2025 to 3 December 2026. Before the next batch, each run's silver counts were checked against the parsers run locally on the same files.
+  - **Only passed checks land:** a month whose search check failed was fetched again with the fixed fetcher (DR-54), and only folders whose check passed were uploaded.
+- **Why:** The upload stays with the identity whose rights are only the landing Volumes, and no secret outlives the job. Batches kept each pipeline update far below the job's 60-minute timeout, and each was checked before the next went up. January alone first measured how long an update takes on a month (9,303 notices).
+- **Rejected:**
+  - `tender-radar-ci`'s local profile: no new secret, but an admin would write the landing files, outside D14's split.
+  - `ingest.yml` by hand after the merge: daily packages only (about 700 downloads, 12 GB), several runs within its 90-minute limit, and nothing would land before the merge.
+  - One upload and one pipeline run for the whole range.
+- **Evidence:** 1.7a, 1.7d. **Status:** Accepted, 4 December 2026 (the owner chose the temporary secret, D16).
+
+## Document intelligence
+
+### DR-15 AI Functions for parsing and extraction
+- **Decision:** `ai_parse_document` version 2.0 on procurement documents only; `ai_extract` version 2.1 with `enableCitations`, `enableConfidenceScores`, `mode` = `precision` and Polish-procurement `instructions`; low-confidence values go to a `review` schema.
+- **Why:** Typed output with page citations and confidence, in SQL, with no endpoint to run.
+- **Rejected:** `ai_query` with a hand-written prompt (the fallback, not needed).
+- **Evidence:** 0.3. **Status:** Accepted, 3 December 2026.
+
+### DR-16 Chunking with `ai_prep_search`, pinned
+- **Decision:** Chunk parsed documents with `ai_prep_search` (Beta, version pinned); embed `chunk_to_embed`, return `chunk_to_retrieve`.
+- **Why:** Semantic chunks with title and section context; runs in the serverless pipeline.
+- **Rejected:** fixed-size chunking in SQL (kept as the fallback). Known limit: table-heavy DOCX chunks run long (up to 18,900 characters).
+- **Evidence:** 0.3, 0.4. **Status:** Accepted, 3 December 2026.
+
+### DR-17 Streaming tables with a reset guard for AI work
+- **Decision:** AI Function tables are streaming tables with `pipelines.reset.allowed = false`, so each document is paid for once.
+- **Why:** A full refresh would otherwise re-run every AI call. In practice a full refresh is accepted but leaves these tables as they are, which is the outcome wanted.
+- **Rejected:** a job with a processed-files table (the fallback, not needed).
+- **Evidence:** 0.5. **Status:** Accepted, 3 December 2026.
+
+### DR-41 A daily cap of 10 procurement documents, to start
+- **Decision:** The pipeline sends at most 10 new procurement documents a day to `ai_parse_document` and `ai_extract`, chosen in SQL before any AI call. Notices are not capped: their XML is parsed without AI Functions.
+- **Why:** A document costs about 0.4 to 0.8 DBU when parsed and extracted once (0.6), so 10 cost at most about 8 DBU, roughly what the SQL warehouse used on 3 December. That day came to about 48 DBU with no quota stop, but Free Edition does not publish its quota in DBU, and a stop would take the agent and Genie down for the rest of the day too. Repeated calls cost far more than single ones (12.3 DBU of test parsing on 3 December), which the reset guard (DR-17) prevents.
+- **Rejected:** no cap (one large batch could stop compute for the day).
+- **Next:** check billing after the first week of Phase 2 and raise the cap if days stay well clear of a stop.
+- **Evidence:** 0.6. **Status:** Accepted, 3 December 2026 (set from the measurement, as the build plan asked).
+
+### DR-18 Fit scoring as an incremental job
+- **Decision:** A job step scores open notices that have no score yet with `ai_query` and a fixed prompt and MERGEs the result; a manual "rescore all" exists.
+- **Why:** An `ai_query` inside a materialized view could recompute everything.
+- **Evidence:** design. **Status:** Accepted, 2 December 2026 (D4).
+
+## Semantics
+
+### DR-19 Metric views are the single source of truth for numbers
+- **Decision:** Every measure goes through a metric view (YAML 1.1 with synonyms, display names and formats) and `MEASURE()`; no `SELECT *`; no LLM adds numbers up. A job SQL task applies the views. No window measures in v1.
+- **Why:** One definition per number for all doors. Window measures need YAML 0.1, while synonyms and formats need 1.1. Metric views are not a bundle resource type.
+- **Evidence:** 0.7 (totals match a plain `SUM` exactly; a SQL table function can query the view). **Status:** Accepted, 2 December 2026 (decision 6, D1).
+
+### DR-20 Certification, a Domain and a Page, by script
+- **Decision:** Certify the metric views and gold tables (`system.certification_status` tag), create the Domain "Public procurement" (after its governed tag) and the glossary Page, from a setup script after each deploy. `deploy.yml` runs it as `tender-radar-ci`; Domains and Pages as a principal are untested, and the owner runs the script if they are refused.
+- **Why:** They turn the definitions into modeled knowledge for Genie Ontology; none of them is a bundle resource.
+- **Rejected:** comments and synonyms only (the fallback, not needed).
+- **Evidence:** 0.8 (Genie One then found the certified view and cited the Page with no table named). **Status:** Accepted, 3 December 2026.
+
+### DR-56 Awarded values that are publisher errors: flag, never change, review the large ones
+- **Decision:** silver keeps every awarded value as published; gold and the metric views decide what a sum may include.
+  - Gold gives each won lot a value status: `ok`, `implausible` (with the rule that fired) or `unreviewed` (over 1 billion PLN until a person has looked). The rules: worth more than the notice's total (same currency, 1% margin), more than 10 times the lot's own estimate, or more than 10 times the lot's lowest tender.
+  - A review file in the repo holds a verdict per lot over 1 billion PLN, plausible or not, with a short reason: 160 lots now, about 5 a month from the daily run. Claude makes a first pass from the title against the amount; the owner spot-checks it.
+  - The metric views, and `buyer_spend`, sum `ok` values and those reviewed as plausible, give the count of lots left out alongside, and put medians and counts beside every sum. The agent and Genie say how many lots a sum leaves out.
+- **Why:** measured on 4 December 2026 over the 455,509 won lots with a value (1.7e):
+  - Raw, the three years sum to 264,770 billion PLN, almost all of it one notice (235172-2026, rail grinding, lots of up to 101 trillion PLN) whose own notice total repeats the error. Smaller errors are common: apples at 11.3 billion PLN (a lost decimal point), potatoes for an army depot at 4.6 billion, one street in Leszno at 36.9 billion.
+  - The three rules flag 6,147 lots but miss the worst ones: the estimate is there for 21% of lots and the lowest tender for 27%, and an extreme value usually comes with a wrong notice total. Hence the review above 1 billion PLN.
+  - Real contracts over 1 billion PLN exist (expressway sections, rolling stock, power plants), so a plain ceiling would drop them.
+  - With the flagged lots out and the 160 lots over 1 billion PLN held back, the sums are 220, 266 and 336 billion PLN for 2024, 2025 and 2026 (to 3 December); the median lot is 107,779, 112,961 and 129,600 PLN.
+- **Rejected:** rules alone (they miss the worst); a plain ceiling (it drops real contracts); medians alone (they do not answer "how much"); changing or dropping values in silver.
+- **Evidence:** 1.7e. **Status:** Accepted, 4 December 2026 (the owner chose the recommendation, D17); built with the metric views (2.5).
+
+## Search
+
+### DR-21 One AI Search endpoint, one hybrid index
+- **Decision:** A STANDARD endpoint and a Delta Sync `HYBRID` index with Databricks-managed `databricks-qwen3-embedding-0-6b` embeddings, declared in the bundle, created in Phase 2. No `columns_to_sync`.
+- **Why:** Free Edition allows one endpoint. Qwen3 is the only served multilingual embedding model and ranked Polish and cross-language queries correctly. With `columns_to_sync`, CLI v1.29.0 plans to recreate the index on every redeploy.
+- **Rejected:** a storage-optimized endpoint (no continuous sync or column selection); the English-only embedding models.
+- **Evidence:** the embedding test in spike-results, Other facts; B8, 0.17b. **Status:** Accepted, 2 and 3 December 2026 (decisions 8 and 10).
+
+### DR-22 The agent's search tool is a local tool over the query API
+- **Decision:** `tenders_search_text` is a small tool in `agent/tools/` that calls the index query API with `query_type = HYBRID`, metadata filters and a low `num_results`.
+- **Why:** The managed AI Search MCP tool takes a query string only, no filters.
+- **Rejected:** the managed MCP search tool.
+- **Evidence:** A2b, B8. **Status:** Accepted, 2 December 2026 (decision 4).
+
+## Agent
+
+### DR-23 One agent, four retrieval tools, no raw SQL
+- **Decision:** One LangGraph agent with `tenders_find` and `tenders_get` (`uc_function` bindings, app auth), `tenders_analytics` (`genie_agent` binding, user auth) and `tenders_search_text` (local). No raw SQL tool.
+- **Why:** Few, consolidated tools (P5); analytics through curated semantics instead of model-written SQL (P4); prompt injection inside a PDF cannot reach other tables.
+- **Rejected:** multi-agent designs; a generic SQL tool; the `system.ai.dbsql` MCP for the agent.
+- **Evidence:** B6, B7, B8. **Status:** Accepted, 2 December 2026 (decision 4). A fifth tool for memory, `memory_update`, was added on 3 December (DR-27).
+
+### DR-24 Agent Bricks default template, LangGraph
+- **Decision:** The agent is the Agent Bricks default template (`DurableAgentServer`, LangGraph); `agent.toml` declares tools, tracing and prompts; the CLI (pinned 0.11.0, runtime library pinned too) scaffolds, binds, runs locally and inspects.
+- **Why:** The current Databricks path for code agents, required by the owner, with request-user auth and a chat UI included.
+- **Rejected:** the custom server template (refuses `agent.toml` bindings, ships no chat UI); Model Serving agents (legacy).
+- **Evidence:** A7, B5 to B9. **Status:** Accepted, 2 December 2026 (decision 3).
+
+### DR-25 Runtime Store on the project's Lakebase
+- **Decision:** The bundle gives the app the project's Lakebase database as a `postgres` resource (`CAN_CONNECT_AND_CREATE`) and sets `DATABRICKS_AGENTBRICKS_RUNTIME_STORE_LAKEBASE_ENDPOINT` and `..._SCHEMA`.
+- **Why:** The in-process store drops runs on an app restart; the managed Runtime Store cannot be created here (it needs scale-to-zero, which this tier does not give it).
+- **Evidence:** 0.15 (invocations and events kept across a stop and start). **Status:** Accepted, 3 December 2026.
+
+### DR-26 Conversation state in a Postgres checkpointer on Lakebase
+- **Decision:** LangGraph `AsyncPostgresSaver` on the app's Postgres resource, in its own schema, with a fresh token from `generate_database_credential` for each new connection.
+- **Why:** The template's checkpointer is in-process unless the managed Session Store exists, which Free Edition lacks. The app's role cannot create tables in `public`.
+- **Evidence:** 0.10c (a conversation resumed after an app stop and start). **Status:** Accepted, 3 December 2026.
+
+### DR-27 Long-term memory in a Postgres store on Lakebase
+- **Decision:** LangGraph `AsyncPostgresStore`, one namespace per actor (the signed-in user). The user's memories are loaded into the context up front with the company profile, so reading needs no tool; one tool, `memory_update`, remembers or forgets a fact (five tools in all).
+- **Why:** Agent Memory Sessions is off on Free Edition, and the template's four memory tools talk only to the managed memory store.
+- **Rejected:** the template's memory tools (they need the managed store); four custom memory tools (eight tools in all, against P5).
+- **Guardrail:** `memory_update` is the agent's only write tool. It writes the signed-in user's own namespace in Lakebase, nothing in Unity Catalog, and stores only what the user said, never text from tool results. Every write needs the user's approval in the chat (DR-39), and the evaluation set includes a tender document with injected instructions to test it.
+- **Evidence:** the template's `memory.py`; not yet run here (build step 4.4). **Status:** Accepted, 3 December 2026 (D10).
+
+### DR-39 Memory writes need the user's approval
+- **Decision:** `memory_update` is on the template's approval list (`REQUIRE_APPROVAL` in `agent.py`, LangChain's `HumanInTheLoopMiddleware`), restricted to approve and reject. When the agent wants to remember or forget something, the run pauses, the chat UI shows the exact tool call under "Approval required", and nothing is written until the signed-in user clicks Approve; Reject drops it. The pending call waits in the conversation checkpointer on Lakebase, and only the same signed-in user can resume it. The evaluation job answers approvals from code: it approves where a row expects a memory write and rejects otherwise, and a scorer counts unexpected write proposals, such as one after the tender document with injected instructions.
+- **Why:** Text from a tender document then cannot become a memory unless the user accepts it, whatever the model is told. It is the template's own mechanism, so the project writes almost no code, keeps D10's five tools and follows current Agent Bricks practice. The memory can be a clean one-line summary, because the user sees it before it is saved.
+- **Fallback:** if approval does not work in the bundle-deployed app (not yet tried there; build step 4.4 checks it), a quote check in code: `memory_update` takes an exact quote from a message the user typed in the current conversation, and the code stores that quote and refuses one it cannot find there.
+- **Rejected:** the system prompt rule alone (a request, not a control); the quote check as the main control (memories keep the user's raw wording, and the model must pick the right quote); memory written outside the agent by a separate step that reads only the user's messages (an extra model call per turn on the quota, and it changes D10); fixed preference fields (a planted value can still be valid); switching the tool off once tool output is in the conversation (after the first search no memory could be saved in that session); a second model judging each write (it can be fooled the same way, and costs quota); the Unity Gateway Jailbreak guardrail (not available here, below).
+- **Unity Gateway guardrails: not available here.** The owner found no Policies tab in the Unity Gateway UI (3 December 2026), so service policies are off, and Free Edition has no Previews page to switch them on. As documented: built-in Unsafe Content, Jailbreak (`system.ai.block_jailbreak`, "detects jailbreak and prompt-injection content", model input only), Hallucination (output only) and Sensitive Data Detection, plus custom LLM-judge, SQL-function and external guardrails. Service policies are Beta, and a workspace admin enables "Unity Gateway Service Policies" on the Previews page (on by default for accounts enrolled in Enhanced Unity Gateway, which this one evidently is not). They are attached in the UI only: the CLI v1.29.0 and the bundle's `model_services` resource have no guardrail fields, and the CLI's `policies` commands are ABAC grant, deny, row filter and column mask policies. Even where available, the guardrail judges everything sent to the model, so it cannot tell the user's words from document text, and a DENY ends the turn.
+- **Evidence:** the template's `agent.py`, `runtime/adapter.py` and `ui/app.js` (scaffolded in round 1) and `AGENTKIT_CONTRACT.md` ("Interactive approval with user authentication"); Databricks docs, [Guardrails for AI services](https://docs.databricks.com/aws/en/data-governance/unity-catalog/service-policies/) and [built-in guardrails](https://docs.databricks.com/aws/en/data-governance/unity-catalog/service-policies/built-in-guardrails); no Policies tab in the UI (owner). **Status:** Accepted, 3 December 2026 (D13).
+
+### DR-28 Model calls through a UC model service with a fallback
+- **Decision:** The bundle declares a model service (`model_services`, in `tender_radar_gold.ai`) with a `system.ai` primary model, a fallback and a per-user rate limit; the app reads it from `AGENT_MODEL_SERVICE_AGENT`, which `agentbricks experimental models bind` and `status` also show. The model is chosen by evaluation.
+- **Why:** Swapping or upgrading the model needs no code change; the fallback and rate limit protect the quota. The runtime reads only the environment variable.
+- **Rejected:** a model name hard-coded in the graph.
+- **Evidence:** 0.16a, 0.16. **Status:** Accepted, 3 December 2026 (decision 7).
+
+### DR-29 The system prompt in the Prompt Registry, loaded by the agent
+- **Decision:** The prompt lives in the UC Prompt Registry (`tender_radar_gold.ai`), is bound in `agent.toml` with `agentbricks experimental prompts bind`, and the agent loads it at the `production` alias. The bundle or setup script grants the app `USE CATALOG` and `USE SCHEMA`, `EXECUTE`, `CREATE FUNCTION`, `MANAGE` on the prompt schema.
+- **Why:** Versioned prompts that evaluation can compare and promote. The runtime does not read the binding itself.
+- **Rejected:** the prompt in code (the fallback, not needed).
+- **Evidence:** 0.16. **Status:** Accepted, 3 December 2026.
+
+### DR-30 Smoke evaluation per deploy, full evaluation weekly
+- **Decision:** Deploys run about 10 questions that need only app-auth tools; the full set and all variants run weekly; variant C is scored in process in a serverless job that runs as the owner (DR-38).
+- **Why:** Free Edition quotas; user-auth tools run as whoever calls the endpoint, so a CI caller would see Genie as its own identity; span data uploads from a job but not from the app.
+- **Evidence:** B7, B10, 0.18. **Status:** Accepted, 2 December 2026 (D3).
+
+## Genie doors
+
+### DR-31 The Genie Agent from the bundle
+- **Decision:** Declare the Genie Agent with the bundle's `genie_spaces` resource from an exported `.geniespace.json`, with `tenders_find` and `tenders_get` as SQL functions next to the metric views and extracted tables.
+- **Why:** The newer `genie_agents` resource calls an endpoint that returns 404 here. Genie picks a table function from its comment by itself.
+- **Evidence:** B12. **Status:** Accepted, 2 December 2026 (decision 5).
+
+### DR-32 Document questions in Genie: tables in Chat mode, MCP search in Agent mode
+- **Decision:** In Chat mode, and in Genie One, document questions are answered from the extracted tables, which carry the source page of each value. In Agent mode the Genie Agent also searches document text: `system.ai.dbsql` in `data_sources.mcp_connections`, with guidance to call one governed table function, `tender_radar_gold.genie.search_documents` (over `vector_search()`, with filters), kept in its own schema.
+- **Why:** `vector_search()` gets 403 inside Genie's own SQL, so Chat mode cannot search. Through the dbsql MCP the SQL runs with the user's own permissions and works; it stores no credential and supports filters. Costs: one approval per conversation, Beta, Agent mode only, no service principals.
+- **Rejected:** a keyword-search function (Genie ignored it in Chat mode, used it in Agent mode, but it has no ranking or stemming); the managed AI Search MCP registered as an MCP service in Unity Gateway (works, but stores a token, takes no filters and is documented as unsupported; kept on file).
+- **Evidence:** 0.17, 0.17c to 0.17g. **Status:** Accepted, 3 December 2026 (D9, D9b).
+
+### DR-33 Genie One through the ontology, no documents in Genie
+- **Decision:** Genie One answers from Genie Ontology: certified metric views, the Domain, the Page and the tables. No Volume on the Genie Agent.
+- **Why:** Workspace-wide door with no curation of its own; attaching a Volume is refused here.
+- **Evidence:** B4, B13, 0.8. **Status:** Accepted, 2 December 2026.
+
+### DR-58 One AI/BI dashboard over the metric views, from the bundle
+- **Decision:** Step 5.5 builds one AI/BI dashboard over `mv_tenders` and `mv_awards`: spend of plausible awarded values with the number of lots left out, open tenders and their fit. Every number goes through `MEASURE()`. The bundle declares it with the `dashboards` resource from a `.lvdash.json` file in `src/semantics/`, on the project's SQL warehouse.
+- **Why:** The reference architecture shows dashboards in part 7, but no step built them (found while writing the part documents). A dashboard on the metric views gives the same numbers as Genie and the agent (DR-19), and the bundle declares it like every other resource (DR-08). It comes in Phase 5 because it needs the metric views (2.5) and adds nothing the evaluation measures.
+- **Rejected:** taking dashboards out of the diagram (part 7 would lose its third consumer of the metric views); a dashboard built by hand in the UI (outside the code; kept as the fallback if the resource fails here).
+- **Evidence:** the `dashboards` resource is in the v1.29.0 bundle schema (`file_path`, `warehouse_id`, `dataset_catalog`); not yet deployed in this workspace. **Status:** Accepted, 4 December 2026 (D19).
+
+## Quality
+
+### DR-34 MLflow 3 end to end, evaluation in a serverless job
+- **Decision:** Tracing to the bundle's experiment; `mlflow.genai.evaluate()` with built-in judges, a custom judge and code scorers in a serverless job; the frozen set as a UC evaluation dataset; a LoggedModel per deploy linked to traces; labeling sessions for expert review; the Prompt Registry.
+- **Why:** One quality loop for every door; the MLflow 2 evaluation API is legacy. Spans upload from a job, not from the app.
+- **Evidence:** B10, 0.18. **Status:** Accepted, 2 and 3 December 2026 (decision 12).
+
+### DR-35 Judge model and quota
+- **Decision:** Judges run on a `system.ai` model through `databricks:/system.ai.<model>`; the full set runs weekly, never per commit.
+- **Why:** No Claude model is served here; Free Edition stops compute for the day when the quota runs out.
+- **Evidence:** 0.18 (`make_judge` on `gpt-oss-120b`). **Status:** Accepted, 3 December 2026.
+
+## Paths not taken
+
+### DR-36 Legacy and out-of-reach paths avoided
+- **Decision:** No Model Serving agents, Knowledge Assistant, Supervisor Agent or MLflow 2 Agent Evaluation; no Genie Search, external knowledge sources or OIDC federation (account admin needed); no Agent Memory Sessions (off).
+- **Why:** Legacy, or not available on Free Edition.
+- **Status:** Accepted, 1 December 2026.
+
+### DR-37 `agentbricks deploy` not used
+- **Decision:** The bundle deploys the Agent Bricks project; `agentbricks deploy` is not used.
+- **Why:** CLI 0.11.0 always creates a managed Runtime Store, which fails with "Scale-to-zero must be enabled for this workspace tier". If a later CLI supports Free Edition, it can take over without changes to the graph or tools.
+- **Evidence:** A7. **Status:** Accepted, 2 December 2026.
+
+## Documentation
+
+### DR-40 The reference architecture lives in the repo as code
+- **Decision:** The diagram's source is `docs/architecture/reference-architecture.html`, with its 27 icons in `docs/architecture/icons/`. `scripts/render_architecture.sh` renders `docs/reference-architecture.png` with headless Chromium at 2560 x 1508. The diagram is changed there; the Claude canvas it was drawn on is retired.
+- **Why:** The README pointed readers of a public repo at a private canvas, and the PNG had fallen behind it (it still showed the text of 2 December). With the source in the repo, a design change and its diagram go into the same commit and review, and anyone can rebuild the image.
+- **Rejected:** keeping the canvas as the source with a hand-exported PNG (the image drifts and the source stays out of reach); redrawing in Mermaid or another tool (loses the layout and icons for no gain).
+- **Evidence:** the 27 icons match the canvas assets byte for byte (sha256), and the rendered image shows the canvas text of 3 December 2026. **Status:** Accepted, 3 December 2026 (the owner's choice).
+
+### DR-57 Documentation: an overview, a document per architecture part, one fact in one place
+- **Decision:** `plan.md` is the overview: goals, principles, Free Edition constraints, governance, repo layout, the delivery plan, open questions and sources, with one line and a link per part. The design of each numbered part of the reference architecture is in its own document in `docs/architecture/` (`1-ingest.md`, `2-lakehouse.md`, `3-document-intelligence.md`, `4-context-services.md`, `5-agent-and-chat-app.md` for parts 5 and 6, `7-genie-and-dashboards.md`, `8-quality-and-delivery.md`), each with the same six sections: where it sits (a Mermaid diagram with its neighbours in grey), how it runs (sequence or flow diagrams), design, why this way (choice, what it replaced, the decision record), limits and open items, status and code. `docs/architecture/README.md` explains the picture: the parts with their key choices, actors and use cases, how the parts connect, who runs what, what the first version got wrong, and how to render the diagram. `flows.md` and `architecture-legend.md` are merged into these and removed. A part document changes in the same commit as its code. `scripts/check_docs.py` (standard library only) checks every relative link and heading anchor in the repo's Markdown files, and `ci.yml` runs it. The root `README.md` is the map of the documents. The design doc mirrors only the overview, with links to the part documents on GitHub.
+- **Why:** The plan had grown to about 600 lines that mixed cross-cutting rules with the design of every part, and three files described the same parts at three levels (plan, flows, legend), so the diagram and the legend had drifted from the build: they did not show the upload starting the pipeline job, the backfill, pull-request CI with no secret, or the value status of awarded values. One document per part, in the diagram's numbering, gives a reader who looks at a box in the picture one place to read, with the reasons and the evidence one link away, and keeps the number of documents small (eight in `architecture/`, five beside them). Links between documents break silently when a heading changes, so CI checks them.
+- **Rejected:** one document per component or per decision (dozens of files); keeping `plan.md` whole and adding part documents beside it (the same facts twice); arc42 or C4 in full, with a section or a diagram level per template slot (most slots would be empty or repeat the overview); a separate `docs/README.md` index (the root README already lists the documents); an external link checker in CI (a dependency where a short script does).
+- **Evidence:** the drift listed under Why, found on 4 December 2026 against the build. **Status:** Accepted, 4 December 2026 (the owner asked for part documents and accepted the recommendation, D18).

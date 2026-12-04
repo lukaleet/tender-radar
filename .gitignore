@@ -6,3 +6,8 @@ __pycache__/
 *.tfvars
 .DS_Store
 .claude/settings.local.json
+.ruff_cache/
+.pytest_cache/
+
+# Fetcher output (python -m ingest), uploaded by the workflow, never committed
+build/

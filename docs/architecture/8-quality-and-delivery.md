@@ -1,0 +1,207 @@
+# Part 8: quality and delivery with MLflow 3
+
+Four variants answer the same fixed question set and are scored with MLflow 3 on quality, latency and cost; the winner ships, and the same scorers then monitor production traffic. Two of the variants are the Genie doors, so the evaluation also tells users which door to use. One bundle with one target deploys everything, signed in as the workspace service principal `tender-radar-ci`; pull-request checks use no secret. [Back to the architecture](README.md)
+
+## Where it sits
+
+```mermaid
+flowchart LR
+    DEV(["Owner"])
+
+    subgraph P8["8 Quality and delivery"]
+        GH["GitHub Actions<br/>ci.yml, deploy.yml, eval.yml"]
+        BUN["One bundle, one target<br/>deployed as tender-radar-ci"]
+        EJ["Evaluation job, serverless<br/>run_as the owner"]
+        DS[("UC evaluation dataset<br/>gold eval")]
+        EXP[("MLflow experiment<br/>runs, traces, LoggedModels,<br/>labeling sessions, feedback")]
+        PRG[("Prompt Registry<br/>gold ai")]
+    end
+
+    PARTS["Parts 2 to 7<br/>every bundle resource"]
+    VAR["Variants: A Genie Agent, B RAG chain,<br/>C the agent graph, D Genie One"]
+    APP["5 and 6 Agent app<br/>trace records, feedback"]
+
+    DEV -->|"pull request, merge"| GH
+    GH --> BUN -->|"deploy"| PARTS
+    GH -->|"weekly"| EJ
+    DS --> EJ
+    EJ --> VAR
+    EJ --> EXP
+    APP --> EXP
+    PRG --> APP
+
+    classDef neighbour fill:#f2f2f2,stroke:#b0b0b0,color:#707070
+    class PARTS,VAR,APP neighbour
+```
+
+## How it runs
+
+**The quality loop.** Full evaluation runs weekly in a serverless job, as the owner, so spans upload and user-auth tools run as a user (DR-30, DR-34). CI deploys the job with the owner as `run_as`, which works because `tender-radar-ci` is a workspace admin (D12, DR-38); the job approves Genie's MCP tool per session from code (0.19h). Deploys run a smoke subset.
+
+```mermaid
+flowchart TD
+    W["eval.yml, weekly<br/>GitHub Actions"] --> J["Serverless evaluation job<br/>run_as the owner (D12)"]
+    DS[("UC evaluation dataset<br/>about 80 frozen questions")] --> J
+    J --> A["A: Genie Agent<br/>Chat mode and Agent mode,<br/>approvals answered per session"]
+    J --> B["B: classic RAG chain"]
+    J --> C["C: the agent graph, in process"]
+    J --> D["D: Genie One MCP"]
+    A --> E["mlflow.genai.evaluate<br/>Correctness, Guidelines, citation check,<br/>make_judge on a system.ai model"]
+    B --> E
+    C --> E
+    D --> E
+    E --> R[("MLflow experiment runs<br/>and gold eval tables")]
+    E --> LM["LoggedModel for the commit<br/>traces linked"]
+    R --> LS["Labeling session<br/>expert reviews failures"]
+    FB["Feedback from the chat app"] --> R
+    LS --> CH{"what to change"}
+    CH -->|"prompt"| PR["new prompt version in the Prompt Registry"]
+    CH -->|"model"| MU["agentbricks experimental models upgrade<br/>compares candidates on the set"]
+    CH -->|"tool or data"| CODE["code change, then deploy"]
+    PR --> E2["evaluate again"]
+    MU --> E2
+    E2 -->|"better"| AL["move the production alias<br/>or the model service destination"]
+```
+
+**Build and deploy.** Deploys sign in as `tender-radar-ci` with OAuth M2M (DR-10), so it owns what it deploys; until `deploy.yml` exists (5.1) the owner deploys from a local profile of that principal. Pull-request CI uses no secret (DR-53). The principal is a workspace admin (D12), so it can set each job's `run_as`: the owner for the evaluation job, itself for the rest.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor DEV as Owner
+    participant GH as GitHub
+    participant CI as ci.yml and deploy.yml
+    participant WS as Databricks workspace
+    participant APP as Agent app
+
+    opt once, before the first deploy
+        DEV->>WS: scripts/bootstrap.sql as the owner: the three catalogs,<br/>USE CATALOG and CREATE SCHEMA for tender-radar-ci
+    end
+    DEV->>GH: pull request from a feature branch into develop
+    GH->>CI: ci.yml, no secret: ruff, pytest, the wheel, bundle and workflow files against their schemas, doc links
+    CI-->>GH: checks pass
+    DEV->>GH: merge, then release to main
+    GH->>CI: deploy.yml
+    CI->>WS: sign in as tender-radar-ci (OAuth M2M, secret from GitHub)
+    CI->>WS: databricks bundle validate, then deploy: schemas, Volumes, pipeline, jobs (run_as set on each),<br/>AI Search, Genie Agent, Lakebase, model service, app, dashboard
+    CI->>WS: setup script: certification tags, Domain, Page, prompt grants
+    CI->>APP: start the app if it is stopped
+    CI->>APP: smoke subset, about 10 app-auth questions
+    APP-->>CI: scores
+    alt scores dropped against the last release
+        CI-->>GH: fail the deploy
+    else scores held
+        CI->>WS: LoggedModel for the commit
+        CI-->>GH: deploy passed
+    end
+```
+
+## Design
+
+### Evaluation
+
+The MLflow 2 Agent Evaluation API is legacy; the current entry point is `mlflow.genai.evaluate()` ([migration guide](https://docs.databricks.com/aws/en/mlflow3/genai/agent-eval-migration)).
+
+**MLflow 3 practices** (all through `mlflow.genai`):
+
+| Practice | How | Status |
+| --- | --- | --- |
+| Tracing | Agent Bricks tracing to the experiment the bundle declares; evaluation runs traced in their job | Trace records verified; span upload from the app fails (B10), from a serverless job it works (0.18) |
+| Evaluation | `mlflow.genai.evaluate()` with built-in judges and code scorers, one run per variant | Verified in a serverless job with Correctness, Guidelines, a `make_judge` and a code scorer (0.18); one run per variant in Phase 3 |
+| Evaluation dataset | The frozen set as an MLflow evaluation dataset backed by a table in `tender_radar_gold.eval` | Verified (0.18) |
+| Prompt Registry | The system prompt and judge guidelines versioned in Unity Catalog; the agent's prompt bound in `agent.toml` | Verified (0.16) |
+| Version tracking | Each deploy recorded as an MLflow LoggedModel for its git commit, so traces and scores link to code | Verified: `create_external_model` and `set_active_model` linked traces (0.18) |
+| Human feedback | MLflow feedback on traces from the chat app; expert review through labeling sessions | Labeling session verified (0.18); feedback from the chat app in Phase 4 |
+| Monitoring | Registered scorers on sampled production traces | Waits for span upload from the app |
+| Judge alignment, prompt optimization | MemAlign; `optimize_prompts()` | Optional, after Phase 4 |
+
+**The experiment:**
+
+| Variant | How it works | What it tests |
+| --- | --- | --- |
+| A. Genie only | Genie Agent on the gold tables and metric views | How far curated semantics go with no code |
+| B. Classic RAG | Fixed chain: one hybrid search, top-k chunks into the prompt, one answer | The pre-inference retrieval baseline |
+| C. Just-in-time agent | The agent of [parts 5 and 6](5-agent-and-chat-app.md) | Whether tool-driven narrowing beats B, and at what cost |
+| D. Genie One over the ontology | The same questions sent to the Genie One MCP server | Whether workspace-wide ontology context matches a curated Genie Agent |
+
+If D scores close to A, the ontology work (certified metric views, the Domain and the glossary Page) carries the answers without a curated Genie Agent; if not, the curated Genie Agent earns its place. Either result is worth reporting. Variant B is a deliberate deterministic chain, the classic RAG baseline. Comparing it with C on the same data is the most useful finding the project can produce.
+
+### Evaluation set
+
+About 80 questions, written before building variant C:
+
+- Field lookups: "What is the bid deposit for tender X?"
+- Filtered discovery: "Open IT tenders in Silesia over 500,000 PLN closing in January."
+- Cross-document comparison: "Which of these three tenders has the lightest experience requirements?"
+- Analytics: "Total value of hospital imaging tenders in Poland in 2026."
+- Unanswerable: questions the data cannot answer, where the right answer is to say so.
+
+Each row carries `expectations` (expected facts and, where relevant, expected tool calls). Expected facts for field lookups come from the hand-labelled documents, not from gold, so extraction errors count against the system; expected numbers for analytics come from the metric views. A separate set of about 30 questions tunes the Genie Agent, so the frozen set stays held out (P7). One case tests prompt injection into memory ([plan.md](../plan.md#governance-and-security)).
+
+**Scorers** ([built-in judges](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/concepts/judges/)):
+
+| Scorer | Kind | Why |
+| --- | --- | --- |
+| `Correctness` | Built-in judge, needs expectations | Did it get the facts right |
+| `RetrievalGroundedness` | Built-in judge | Is the answer supported by retrieved context (hallucination check) |
+| `RetrievalRelevance` | Built-in judge | Did retrieval return relevant content |
+| `ToolCallCorrectness`, `ToolCallEfficiency` | Built-in judges | Right tools, right arguments, no wasted calls (variant C) |
+| `Guidelines` | Built-in judge | "Every claim cites a tender ID and section", "answers in the user's language" |
+| Citation check | Code-based scorer | Cited tender IDs exist and contain the cited field |
+| Tokens, latency, cost | From traces | The just-in-time trade-off made visible |
+
+Multi-turn judges (such as `ConversationCompleteness`) score whole sessions once the agent is conversational. Judges run on a `system.ai` model (`databricks:/system.ai.gpt-oss-120b` worked, 0.18), as no Claude model is served here.
+
+### Where variant C is scored
+
+User-auth tools run as whoever calls the endpoint: called with the owner's OAuth token, the Genie tool ran as the owner. CI calling the endpoint would run it as CI's service principal (untested), and trace span data does not upload from the app, so CI does not score C through the endpoint. C is scored in process: a serverless evaluation job calls the graph directly with the owner's credentials, so its traces come from job compute (spans upload from there, 0.18). CI deploys that job with `run_as` set to the owner, which needs `tender-radar-ci` to be a workspace admin (D12); a job deployed that way reached Genie's MCP tools as the owner (0.19h), while the same job run as the principal got none (0.19i). Deploys run a smoke subset of about 10 questions that need only app-auth tools; the full set and all variants run weekly, as the quota rules require.
+
+### Observability
+
+**Loop:** trace everything (to the MLflow experiment the bundle declares for the app), read failing traces, fix prompt, tools or data, rerun the set. Anthropic's tool-design guidance recommends exactly this: realistic multi-step tasks with verifiable outcomes, tracking accuracy, tool calls, tokens and errors, with a held-out set against overfitting.
+
+**Production monitoring:** the same scorers run on a sample of live traces once span data uploads from the app; until then, monitoring reads trace records (latency, status) only. Feedback from the chat app is logged as MLflow feedback and reviewed weekly; useful cases join the evaluation set.
+
+### Continuous delivery
+
+**Why one bundle for everything.** Bundles declare schemas, Volumes, pipelines, jobs, AI Search endpoints and indexes, Genie Agents (`genie_spaces`), Lakebase projects, model services and apps (checked against the v1.29.0 bundle schema; all deployed in the spike), and AI/BI dashboards (in the schema, first deployed in 5.5). Catalogs are the exception: the `catalogs` resource fails here, so `scripts/bootstrap.sql` creates them once before the first deploy. Certification tags, the Domain and the Page are not bundle resources either; a setup script applies them after deploy. The agent was meant to be the exception, deployed by `agentbricks deploy`, but that fails on Free Edition, so the bundle deploys the same Agent Bricks project: `agent.toml` declares the tools, tracing and prompts, and the bundle declares the app's identity, grants, user scopes and environment.
+
+**Workflows:**
+
+| Workflow | Trigger | Steps |
+| --- | --- | --- |
+| `ingest.yml` | Daily schedule, as `tender-radar-ingest` | Fetch, upload and run the job `tender-radar-daily` ([part 1](1-ingest.md#how-it-runs)) |
+| `ci.yml` | Pull request, push to `develop` and `main` | ruff, unit tests (parsers, tool functions), the parsers' wheel, the bundle files against the CLI's JSON schema, the workflow files against GitHub's, and the documentation's links and anchors (`scripts/check_docs.py`); no secret, as the full `databricks bundle validate` needs a sign-in and runs before each deploy (DR-53) |
+| `deploy.yml` | Merge to main | `databricks bundle deploy`, the setup script, start the agent app if it is stopped, then the smoke evaluation; fail if scores drop below the last release |
+| `eval.yml` | Weekly schedule | Runs the evaluation job (`run_as` the owner, D12): all variants, C scored in process |
+
+`deploy.yml` and `eval.yml` sign in as `tender-radar-ci`; `ingest.yml` signs in as `tender-radar-ingest` (D14); `ci.yml` signs in to nothing (D15).
+
+**CI authentication.** Free Edition has no account console or account-level APIs, and GitHub OIDC federation needs a service principal in the account with a federation policy, so secretless CI is not possible here. CI uses a workspace service principal with an OAuth secret instead. Phase 0 round 5 settled it (D11, 0.19): the owner, a workspace admin, created the service principal `tender-radar-ci` with `databricks service-principals create` and an OAuth secret with `service-principal-secrets-proxy create --lifetime`; with OAuth M2M it uploaded to a Volume, deployed a bundle, ran a serverless job and ran SQL. GitHub stores the secret; it is rotated before it expires. A non-admin principal can set a job's `run_as` only to itself, and as itself it gets none of Genie's MCP tools (0.19e, 0.19i). The weekly evaluation needs the owner's identity, so the principal is a workspace admin and the evaluation job runs as the owner; from there it reached Genie's MCP tool and approved it from code (D12, 0.19g, 0.19h). The principal then holds the owner's power, so its secret is short-lived and sits in a GitHub environment only the deploy and evaluation workflows use, from when the first of them is built; until then deploys run from the owner's local profile of the principal, and pull-request CI uses no secret (D15, DR-53). The daily upload needs none of that power, so it signs in as a second workspace service principal, `tender-radar-ingest` ([part 1](1-ingest.md)). Whether the principal also exists at account level cannot be seen without an account console. The write-up can contrast this with the secretless setup a full account allows.
+
+## Why this way
+
+| Choice | Instead of | Decision |
+| --- | --- | --- |
+| Four variants on one frozen set | Variant A+ with the PDF Volume (refused) | [DR-05](../decisions.md#dr-05-four-variants-measured) |
+| A smoke subset per deploy, the full set weekly; C scored in process | The full set on every deploy (Free Edition quotas); scoring C through the endpoint, where a CI caller sees Genie as itself | [DR-30](../decisions.md#dr-30-smoke-evaluation-per-deploy-full-evaluation-weekly) |
+| MLflow 3 end to end, evaluation in a serverless job | The MLflow 2 evaluation API (legacy); evaluation in the app, where spans do not upload | [DR-34](../decisions.md#dr-34-mlflow-3-end-to-end-evaluation-in-a-serverless-job) |
+| Judges on a `system.ai` model; the full set weekly, never per commit | A Claude judge (not served here) | [DR-35](../decisions.md#dr-35-judge-model-and-quota) |
+| `tender-radar-ci` a workspace admin, so the evaluation job runs as the owner | Scoring the user-identity parts from runs the owner starts by hand | [DR-38](../decisions.md#dr-38-jobs-that-need-a-user-identity-when-ci-deploys) |
+| One bundle deploys everything, the agent app included | `agentbricks deploy`; clicking resources together in the UI | [DR-08](../decisions.md#dr-08-one-bundle-deploys-everything-the-agent-app-included) |
+| A workspace service principal with a short-lived OAuth secret | The owner's personal access token; OIDC federation (not available) | [DR-10](../decisions.md#dr-10-how-ci-authenticates) |
+| Pull-request CI with no secret | The admin secret on pull requests behind a reviewer; a third principal for validate | [DR-53](../decisions.md#dr-53-pull-request-ci-with-no-secret-the-admin-secret-in-github-only-when-a-workflow-reads-it) |
+
+## Limits and open items
+
+- Trace span data does not upload from the app, and Unity Catalog trace storage is Private Preview (and not offered in this workspace's region), so production monitoring reads trace records only until spans upload.
+- No Claude model is served, so judges run on a `system.ai` model.
+- Secretless CI needs account-level OIDC federation, which Free Edition lacks; the local `tender-radar-ci` secret expires on 2 January 2027 and is renewed before then.
+- Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources and running the setup script; whether the principal also exists at account level.
+- Genie questions are the largest quota item, so variants A and D run only in the weekly evaluation.
+
+## Status and code
+
+- Built: pull-request CI (1.6) in [build-plan.md](../build-plan.md#phase-1-data-foundation). To build: the evaluation set, scorers and variants (3.1 to 3.5) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines), variant C scored in process (4.8) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c), `deploy.yml`, the weekly evaluation, monitoring and the write-up (5.1 to 5.4) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up).
+- Code: `.github/workflows/ci.yml`; `scripts/check_docs.py`; from Phase 3, `eval/` (the set, labels, scorers, `run_eval.py`, `variants/`), `eval.yml` and `deploy.yml`.
+- Evidence: B10 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.16 and 0.18 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.19a to 0.19j in [round 5](../spike-results.md#round-5-a-service-principal-for-ci-3-december-2026); 1.6a in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026).

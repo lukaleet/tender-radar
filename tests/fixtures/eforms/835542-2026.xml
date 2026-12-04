@@ -1,0 +1,1301 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><ContractNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractNotice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1" xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1" xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+   <ext:UBLExtensions>
+      <ext:UBLExtension>
+         <ext:ExtensionContent>
+            <efext:EformsExtension>
+               <efac:Changes>
+                  <efbc:ChangedNoticeIdentifier>800763-2026</efbc:ChangedNoticeIdentifier>
+                  <efac:ChangeReason>
+                     <cbc:ReasonCode listName="change-corrig-justification">update-add</cbc:ReasonCode>
+                     <efbc:ReasonDescription languageID="POL">Zmiana warunków dostawy:
+b)	Lokalizacja stacji paliw dostępna dla Zamawiającego co najmniej w dni nie będące dniami ustawowo wolnymi od pracy w godz. co najmniej od 7.00 do 15.00:
+Zadanie nr 1 – w odległości do max 8 km od siedziby Obwodu Drogowego w Biłgoraj ul. Krzeszowska 71, 23-400 Biłgoraj;
+Zadanie nr 2 – w odległości do max 8 km od siedziby Obwodu Drogowego w Józefowie ul. Batalionów Chłopskich 29, 23-460 Józefów;
+Zadanie nr 3 – w odległości do max 8 km od siedziby Rejonu Dróg Wojewódzkich w Zamościu i Obwód Drogowy w Zamościu
+Zmiana treści Specyfikacji Warunków Zamówienia wynika z małego zainteresowania Dostawców, co jest spowodowane koniecznością zwiększenia konkurencyjności 
+Wobec powyższego Zamawiający przedłuża termin składania ofert, aby inni dostawcy mieli czas na zapoznanie się z dokumentami postępowania. 
+</efbc:ReasonDescription>
+                  </efac:ChangeReason>
+               </efac:Changes>
+               <efac:NoticeSubType>
+                  <cbc:SubTypeCode listName="notice-subtype">16</cbc:SubTypeCode>
+               </efac:NoticeSubType>
+               <efac:Organizations>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cbc:WebsiteURI>www.zdw.bip.lubelskie.pl</cbc:WebsiteURI>
+                        <cbc:EndpointID>https://zdw-lublin.logintrade.net/rejestracja/ustawowe.html</cbc:EndpointID>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Zarząd Dróg Wojewódzkich w Lublinie, Rejon Dróg Wojewódzkich w Zamościu</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>ul. Stefana Batorego 2</cbc:StreetName>
+                           <cbc:Department>Zamawiający</cbc:Department>
+                           <cbc:CityName>Zamość</cbc:CityName>
+                           <cbc:PostalZone>22-400</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">PL814</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>NIP 7122904545</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cbc:WebsiteURI>https://zdw-lublin.logintrade.net</cbc:WebsiteURI>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Platforma</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>ul. Legnicka 57D lok. B/J</cbc:StreetName>
+                           <cbc:CityName>Wrocław</cbc:CityName>
+                           <cbc:PostalZone>54-203</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">PL514</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>8942953589</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Krajowa Izba Odwoławcza</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>ul. Postępu 17a</cbc:StreetName>
+                           <cbc:Department>Organ odwoławczy,  Organizacja udzielająca dodatkowych informacji na temat procedur odwoławczych, Organ mediacyjny</cbc:Department>
+                           <cbc:CityName>Warszawa</cbc:CityName>
+                           <cbc:PostalZone>02-676</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">PL911</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>NIP 5262239325</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cbc:WebsiteURI>https://op.europa.eu</cbc:WebsiteURI>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0000</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Publications Office of the European Union</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:CityName>Luxembourg</cbc:CityName>
+                           <cbc:PostalZone>2417</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">LU000</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">LUX</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>PUBL</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+               </efac:Organizations>
+            <efac:Publication><efbc:NoticePublicationID schemeName="ojs-notice-id">00835542-2026</efbc:NoticePublicationID><efbc:GazetteID schemeName="ojs-id">234/2026</efbc:GazetteID><efbc:PublicationDate>2026-12-02+01:00</efbc:PublicationDate></efac:Publication></efext:EformsExtension>
+         </ext:ExtensionContent>
+      </ext:UBLExtension>
+   </ext:UBLExtensions>
+   <cbc:UBLVersionID>2.3</cbc:UBLVersionID>
+   <cbc:CustomizationID>eforms-sdk-1.16</cbc:CustomizationID>
+   <cbc:ID schemeName="notice-id">5bc98178-6740-4fa6-8b9b-e237bbee8708</cbc:ID>
+   <cbc:ContractFolderID>bc6a944d-da7e-4eee-92b9-136313bc26d7</cbc:ContractFolderID>
+   <cbc:IssueDate>2026-12-01Z</cbc:IssueDate>
+   <cbc:IssueTime>13:18:36Z</cbc:IssueTime>
+   <cbc:VersionID>01</cbc:VersionID>
+   <cbc:RegulatoryDomain>32014L0024</cbc:RegulatoryDomain>
+   <cbc:NoticeTypeCode listName="competition">cn-standard</cbc:NoticeTypeCode>
+   <cbc:NoticeLanguageCode>POL</cbc:NoticeLanguageCode>
+   <cac:ContractingParty>
+      <cbc:BuyerProfileURI>www.zdw-lublin.logintrade.net</cbc:BuyerProfileURI>
+      <cac:ContractingPartyType>
+         <cbc:PartyTypeCode listName="buyer-legal-type">body-pl</cbc:PartyTypeCode>
+      </cac:ContractingPartyType>
+      <cac:ContractingActivity>
+         <cbc:ActivityTypeCode listName="authority-activity">gen-pub</cbc:ActivityTypeCode>
+      </cac:ContractingActivity>
+      <cac:Party>
+         <cac:PartyIdentification>
+            <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+         </cac:PartyIdentification>
+         <cac:ServiceProviderParty>
+            <cbc:ServiceTypeCode listName="organisation-role">ted-esen</cbc:ServiceTypeCode>
+            <cac:Party>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0000</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:Party>
+         </cac:ServiceProviderParty>
+         <cac:ServiceProviderParty>
+            <cbc:ServiceTypeCode listName="organisation-role">serv-prov</cbc:ServiceTypeCode>
+            <cac:Party>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:Party>
+         </cac:ServiceProviderParty>
+      </cac:Party>
+   </cac:ContractingParty>
+   <cac:TenderingTerms>
+      <cac:ProcurementLegislationDocumentReference>
+         <cbc:ID>LocalLegalBasis</cbc:ID>
+         <cbc:DocumentDescription languageID="POL">art. 132 ustawy PZP</cbc:DocumentDescription>
+      </cac:ProcurementLegislationDocumentReference>
+      <cac:TendererQualificationRequest>
+         <cac:SpecificTendererRequirement>
+            <cbc:TendererRequirementTypeCode listName="exclusion-grounds-source">epo-notice</cbc:TendererRequirementTypeCode>
+         </cac:SpecificTendererRequirement>
+      </cac:TendererQualificationRequest>
+      <cac:TendererQualificationRequest>
+         <cac:SpecificTendererRequirement>
+            <cbc:TendererRequirementTypeCode listName="exclusion-ground">exg-natl-bre-nat-law</cbc:TendererRequirementTypeCode>
+            <cbc:Description languageID="POL">krajowym: Naruszenie obowiązków określonych w podstawach wykluczenia o charakterze wyłącznie krajowym: 1. Na podstawie art. 108 ust. 1 ustawy Pzp z postępowania o udzielenie zamówienia wyklucza się wykonawcę: 1) będącego osobą fizyczną, którego prawomocnie skazano za przestępstwo: a) udziału w zorganizowanej grupie przestępczej albo związku mającym na celu popełnienie przestępstwa lub przestępstwa skarbowego, o którym mowa w art. 258 Kodeksu karnego, b) handlu ludźmi, o którym mowa w art. 189a Kodeksu karnego, c) o którym mowa w art. 228-230a, art. 250a Kodeksu karnego w art. 46-48 ustawy z dnia 25 czerwca 2010 r. o sporcie, (Dz.U. z 2026 r. poz. 95) lub w art. 54 ust. 1-4 ustawy z dnia 12 maja 2011 r. o refundacji leków, środków spożywczych specjalnego przeznaczenia żywieniowego oraz wyrobów medycznych (Dz.U. z 2025 r. poz. 907), d) finansowania przestępstwa o charakterze terrorystycznym, o którym mowa w art. 165a Kodeksu karnego, lub przestępstwo udaremniania lub utrudniania stwierdzenia przestępnego pochodzenia pieniędzy lub ukrywania ich pochodzenia, o którym mowa w art. 299 Kodeksu karnego, e) o charakterze terrorystycznym, o którym mowa w art. 115 § 20 Kodeksu karnego, lub mające na celu popełnienie tego przestępstwa, f) powierzenia wykonywania pracy małoletniemu cudzoziemcowi, o którym mowa w art. 9 ust. 2 ustawy z dnia 15 czerwca 2012 r. o skutkach powierzania wykonywania pracy cudzoziemcom przebywającym wbrew przepisom na terytorium Rzeczypospolitej Polskiej (Dz.U. 2025 poz. 1567), g) przeciwko obrotowi gospodarczemu, o których mowa w art. 296-307 Kodeksu karnego, przestępstwo oszustwa, o którym mowa w art. 286 Kodeksu karnego, przestępstwo przeciwko wiarygodności dokumentów, o których mowa w art. 270-277d Kodeksu karnego, lub przestępstwo skarbowe, h) o którym mowa w art. 9 ust. 1 i 3 lub art. 10 ustawy z dnia 15 czerwca 2012 r. o skutkach powierzania wykonywania pracy cudzoziemcom przebywającym wbrew przepisom na terytorium Rzeczypospolitej Polskiej - lub za odpowiedni czyn zabroniony określony w przepisach prawa obcego; 2) jeżeli urzędującego członka jego organu zarządzającego lub nadzorczego, wspólnika spółki w spółce jawnej lub partnerskiej albo komplementariusza w spółce komandytowej lub komandytowo-akcyjnej lub prokurenta prawomocnie skazano za przestępstwo, o którym mowa w pkt 1; 3) wobec którego wydano prawomocny wyrok sądu lub ostateczną decyzję administracyjną o zaleganiu z uiszczeniem podatków, opłat lub składek na ubezpieczenie społeczne lub zdrowotne, chyba że wykonawca odpowiednio przed upływem terminu do składania wniosków o dopuszczenie do udziału w postępowaniu albo przed upływem terminu składania ofert dokonał płatności należnych podatków, opłat lub składek na ubezpieczenie społeczne lub zdrowotne wraz z odsetkami lub grzywnami lub zawarł wiążące porozumienie w sprawie spłaty tych należności; 4) wobec którego prawomocnie orzeczono zakaz ubiegania się o zamówienia publiczne; 5) jeżeli zamawiający może stwierdzić, na podstawie wiarygodnych przesłanek, że wykonawca zawarł z innymi wykonawcami porozumienie mające na celu zakłócenie konkurencji, w szczególności jeżeli należąc do tej samej grupy kapitałowej w rozumieniu ustawy z dnia 16 lutego 2007 r. o ochronie konkurencji i konsumentów, złożyli odrębne oferty, oferty częściowe lub wnioski o dopuszczenie do udziału w postępowaniu, chyba że wykażą, że przygotowali te oferty lub wnioski niezależnie od siebie; 6) jeżeli, w przypadkach, o których mowa w art. 85 ust. 1, doszło do zakłócenia konkurencji wynikającego z wcześniejszego zaangażowania tego wykonawcy lub podmiotu, który należy z wykonawcą do tej samej grupy kapitałowej w rozumieniu ustawy z dnia 16 lutego 2007r. o ochronie konkurencji i konsumentów, chyba że spowodowane tym zakłócenie konkurencji może być wyeliminowane w inny sposób niż przez wykluczenie wykonawcy z udziału w postępowaniu o udzielenie zamówienia. 1a. Na podstawie art. 7 ust. 1 Ustawy z dnia 13 kwietnia 2022 r. „O szczególnych rozwiązaniach w zakresie przeciwdziałania wspieraniu agresji na Ukrainę oraz służących ochronie bezpieczeństwa narodowego” (Dz.U. 2025 r., poz. 514) z postępowania o udzielenie zamówienia wyklucza się: 1) wykonawcę oraz uczestnika konkursu wymienionego w wykazach określonych w rozporządzeniu 765/2006 i rozporządzeniu 269/2014 albo wpisanego na listę na podstawie decyzji w sprawie wpisu na listę rozstrzygającej o zastosowaniu środka, o którym mowa w art. 1 pkt 3; 2) wykonawcę oraz uczestnika konkursu, którego beneficjentem rzeczywistym w rozumieniu ustawy z dnia 1 marca 2018 r. o przeciwdziałaniu praniu pieniędzy oraz finansowaniu terroryzmu (Dz.U. z 2025 r. poz. 644) jest osoba wymieniona w wykazach określonych w rozporządzeniu 765/2006 i rozporządzeniu 269/2014 albo wpisana na listę lub będąca takim beneficjentem rzeczywistym od dnia 24 lutego 2022 r., o ile została wpisana na listę na podstawie decyzji w sprawie wpisu na listę rozstrzygającej o zastosowaniu środka, o którym mowa w art. 1 pkt 3; 3) wykonawcę oraz uczestnika konkursu, którego jednostką dominującą w rozumieniu art. 3 ust. 1 pkt 37 ustawy z dnia 29 września 1994 r. o rachunkowości (Dz.U. z 2023 r. poz. 120 z późn. zm.) jest podmiot wymieniony w wykazach określonych w rozporządzeniu 765/2006 i rozporządzeniu 269/2014 albo wpisany na listę lub będący taką jednostką dominującą od dnia 24 lutego 2022 r., o ile został wpisany na listę na podstawie decyzji w sprawie wpisu na listę rozstrzygającej o zastosowaniu środka, o którym mowa w art. 1 pkt 3. 1.b. Zgodnie z Rozporządzeniem 833/2014 dotyczącym środków ograniczających w związku z działaniami Rosji destabilizującymi sytuację na Ukrainie, należy wykluczyć Wykonawcę, który należy do którejkolwiek z kategorii podmiotów wymienionych w art. 5k ust. 1 rozporządzenia.</cbc:Description>
+         </cac:SpecificTendererRequirement>
+      </cac:TendererQualificationRequest>
+      <cac:LotDistribution>
+         <cbc:MaximumLotsSubmittedNumeric>3</cbc:MaximumLotsSubmittedNumeric>
+      </cac:LotDistribution>
+   </cac:TenderingTerms>
+   <cac:TenderingProcess>
+      <cbc:Description languageID="POL">Zamówienie publiczne w trybie przetargu nieograniczonego o którym mowa w art. 132 ustawy z dnia 11.09.2019r. Prawo Zamówień Publicznych (tj. Dz. U. 2026 poz. 793) zwanej dalej ustawą PZP.</cbc:Description>
+      <cbc:ProcedureCode listName="procurement-procedure-type">open</cbc:ProcedureCode>
+      <cac:NoticeDocumentReference>
+         <cbc:ID schemeName="ojs-notice-id">99661-2026</cbc:ID>
+      </cac:NoticeDocumentReference>
+      <cac:ProcessJustification>
+         <cbc:ProcessReasonCode listName="accelerated-procedure">true</cbc:ProcessReasonCode>
+         <cbc:ProcessReason languageID="POL">Ogłoszenie wstępne.</cbc:ProcessReason>
+      </cac:ProcessJustification>
+   </cac:TenderingProcess>
+   <cac:ProcurementProject>
+      <cbc:ID schemeName="InternalID">R8.ST.372.26.2026.eb</cbc:ID>
+      <cbc:Name languageID="POL">RDW w Zamościu: Dostawa paliw w 2027 r.</cbc:Name>
+      <cbc:Description languageID="POL">1.	Przedmiotem zamówienia jest: Dostawa paliw płynnych oraz materiałów eksploatacyjnych do pojazdów i sprzętu służbowego.
+2.	Zgodnie z art. 91 ust. 1 ustawy Pzp dokonano podziału zamówienia na części z uwagi na fakt, że obwody drogowe leżą w oddaleniu od siebie (chodzi o jak najkrótszy czas dojazdu danego pojazdu do stacji paliw). Zamawiający dopuszcza możliwość składania ofert częściowych, Wykonawca może złożyć ofertę na jedno lub kilka zadań, spośród wybranych przez siebie zadań:
+Zadanie nr 1 - Obwód Drogowy w Biłgoraju,
+Zadanie nr 2 – Obwód Drogowy w Józefowie,
+Zadanie nr 3 – Rejon Dróg Wojewódzkich w Zamościu i Obwód Drogowy w Zamościu.
+Niniejszy Opis Przedmiotu Zamówienia nie uwzględnia wymagań w zakresie dostępności dla osób niepełnosprawnych, z uwagi na fakt, że zakres przedmiotu zamówienia dotyczy dostawy. Charakter zamówienia nie ma zatem żadnego wpływu na dostępność dla osób niepełnosprawnych. 
+3.	Przedmiot zamówienia został opisany w sposób określony w art. 101 ust. 1 pkt 2 oraz ust. 3, ustawy PZP. Zamawiający dopuszcza rozwiązania równoważne opisywanym pod warunkiem, że Wykonawca udowodni w ofercie, w szczególności za pomocą przedmiotowych środków dowodowych, o których mowa w art. 104-107, że proponowane rozwiązania w równoważnym stopniu spełniają wymagania określone w opisie przedmiotu zamówienia.
+4.	Istnieje możliwość unieważnienia postępowania w następstwie nieprzyznania środków na sfinansowanie zamówienia. Zgodnie z art. 257 ustawy Pzp Zamawiający może unieważnić postępowanie o udzielenie zamówienia, jeżeli środki Publiczne, które zamawiający zamierzał przeznaczyć na sfinansowanie całości lub części zamówienia, nie zostały mu przyznane, a możliwość unieważnienia postępowania na tej podstawie została przewidziana w ogłoszeniu zamówienia.
+Termin wykonania zamówienia
+5.	Termin wykonania zamówienia: od 01.01.2027r. do 31.12.2027r.
+6.	Zamawiający, zgodnie z art. 139 ust. 1 ustawy Pzp najpierw dokona badania i oceny ofert (dla każdej części oddzielnie), a następnie dokona kwalifikacji podmiotowej wykonawcy, którego oferta została najwyżej oceniona, w zakresie braku podstaw wykluczenia oraz spełnienia warunków udziału w postępowaniu. 
+Termin związania ofertą
+7.	Wykonawca jest związany ofertą do dnia 07.03.2027 r. 
+</cbc:Description>
+      <cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+      <cbc:Note languageID="POL">7.	Zamawiający przed wyborem najkorzystniejszej oferty, wezwie wykonawcę, którego oferta została najwyżej oceniona, do złożenia w wyznaczonym terminie, nie krótszym niż 10 dni, aktualnych na dzień złożenia podmiotowych środków dowodowych, o których mowa w pkt 7.1);
+1)	W celu potwierdzenia spełniania przez Wykonawcę warunków udziału w postępowaniu Zamawiający będzie żądał złożenia w formie elektronicznej poprzez Platformę Zamówień Publicznych następujące dokumenty:
+a) Ważna koncesja na obrót paliwami płynnymi, o których mowa w pkt. VIII 2. SWZ.
+2)	W celu potwierdzenia braku podstaw wykluczenia wykonawcy z udziału w postępowaniu zamawiający będzie żądał następujących podmiotowych środków dowodowych:
+a)	informacji z Krajowego Rejestru Karnego, sporządzonej nie wcześniej niż 6 miesięcy przed jej złożeniem, w zakresie:
+	art. 108 ust. 1 pkt. 1 i 2 ustawy Pzp,
+	art. 108 ust. 1 pkt. 4 ustawy Pzp, dotyczącej orzeczenia zakazu ubiegania się o zamówienie publiczne tytułem środka karnego,
+b)	oświadczenia wykonawcy, w zakresie art. 108 ust. 1 pkt 5 ustawy Pzp, o braku przynależności do tej samej grupy kapitałowej w rozumieniu ustawy z dnia 16 lutego 2007r. o ochronie konkurencji i konsumentów (Dz.U. 2025 r. poz. 1714) z innym wykonawcą, który złożył odrębną ofertę albo oświadczenie o przynależności do tej samej grupy kapitałowej wraz z dokumentami lub informacjami potwierdzającymi przygotowanie oferty, niezależnie od innego wykonawcy należącego do tej samej grupy kapitałowej (wzór załącznik E do SWZ);
+UWAGA!
+Zgodnie z art. 108 ust. 1 pkt 5 Pzp z postępowania o udzielenie zamówienia wyklucza się wykonawców, którzy należąc do tej samej grupy kapitałowej, w rozumieniu ustawy z dnia 16 lutego 2007 r. o ochronie konkurencji i konsumentów (Dz.U. 2025 poz. 1714), złożyli odrębne oferty, oferty częściowe lub wnioski o dopuszczenie do udziału w postępowaniu, chyba że wykażą, że przygotowywali te oferty niezależnie od siebie. 
+Każdy z Wykonawców zobowiązany jest złożyć jedno oświadczenie, które powinno wskazywać na przynależność albo brak przynależności do tej samej grupy kapitałowej z wykonawcami składającymi oferty na poszczególne części.
+c)	oświadczenia wykonawcy o aktualności informacji zawartych w oświadczeniu (wzór załącznik F do SWZ), o którym mowa w art. 125 ust. 1 ustawy, oraz oświadczeniu o braku podstaw wykluczenia z „ustawy sankcyjnej” i „rozporządzenia sankcyjnego” w zakresie podstawy wykluczenia z postępowania wskazanych przez zamawiającego, o których mowa w:
+	art. 108 ust. 1 pkt 3 ustawy Pzp; 
+	art. 108 ust. 1 pkt 4 ustawy Pzp, dotyczących orzeczenia zakazu ubiegania się o zamówienie publiczne tytułem środka zapobiegawczego,
+	art. 108 ust. 1 pkt 5 ustawy Pzp, dotyczących zawarcia z innymi wykonawcami porozumienia mającego na celu zakłócenie konkurencji,
+	art. 108 ust. 1 pkt 6 ustawy Pzp
+	art. 7 ust. 1 Ustawy z dnia 13 kwietnia 2022 r. „O szczególnych rozwiązaniach w zakresie przeciwdziałania wspieraniu agresji na Ukrainę oraz służących ochronie bezpieczeństwa narodowego” (Dz.U. 2025r., poz.514) 
+	art. 5 k ust. 1 Rozporządzeniem 833/2014 w aktualnym brzmieniu.
+
+Informacja dla wykonawców polegających na zasobach innych podmiotów, na zasadach określonych w art. 118 ustawy Pzp oraz zamierzających powierzyć wykonanie części zamówienia podwykonawcom.
+1.	Wykonawca może w celu potwierdzenia spełniania warunków udziału w postępowaniu w stosownych sytuacjach oraz w odniesieniu do konkretnego zamówienia, lub jego części, polegać na zdolnościach technicznych lub zawodowych podmiotów udostępniających zasoby, niezależnie od charakteru prawnego łączących go z nimi stosunków prawnych. 
+2.	W odniesieniu do warunków dotyczących doświadczenia wykonawcy mogą polegać na zdolnościach podmiotów udostępniających zasoby, jeśli podmioty te wykonają dostawę z instalacjąi, do realizacji których te zdolności są wymagane.
+3.	Wykonawca nie może, po upływie terminu składania ofert, powoływać się na zdolności podmiotów udostępniających zasoby, jeżeli na etapie składania ofert nie polegał on w danym zakresie na zdolnościach podmiotów udostępniających zasoby.
+XI. Informacje dla wykonawców wspólnie ubiegających się o udzielenie zamówienia
+
+1.	Wykonawcy mogą wspólnie ubiegać się o udzielenie zamówienia. W takim przypadku, wykonawcy ustanawiają pełnomocnika do reprezentowania ich w postępowaniu o udzielenie zamówienia albo do reprezentowania w postępowaniu i zawarcia umowy w sprawie zamówienia publicznego.
+2.	W przypadku Wykonawców wspólnie ubiegających się o udzielenie zamówienia
+1.	oświadczenie (JEDZ) o którym mowa w pkt. IX 2 SWZ oraz oświadczenie o braku podstaw wykluczenia z ustawy i rozporządzenia sankcyjnego (wzór – załącznik G) składa z ofertą każdy z Wykonawców wspólnie ubiegających się o zamówienie. Oświadczenia te potwierdzają brak podstaw wykluczenia oraz spełnianie warunków udziału w postępowaniu w zakresie, w jakim każdy z wykonawców wykazuje spełnianie warunków udziału w postępowaniu.
+2.	w przypadku, o którym mowa w pkt VIII 4 SWZ Wykonawcy wspólnie ubiegający się o udzielenie zamówienia dołączają do oferty oświadczenie,  z którego wynika, które usługi wykonają poszczególni Wykonawcy. Oświadczenie należy złożyć wg wymogów Załącznika D do SWZ. Oświadczenie to jest podmiotowym środkiem dowodowym.
+3.	zobowiązani są oni na wezwanie Zamawiającego, złożyć podmiotowe środki dowodowe, o których mowa w pkt. IX.7 SWZ, przy czym podmiotowe środki dowodowe, o których mowa:         
+- w pkt. IX 7.2) SWZ składa każdy z Wykonawców wspólnie ubiegających się o udzielenie zamówienia.
+3.	Jeżeli została wybrana oferta wykonawców wspólnie ubiegających się o udzielenie zamówienia, zamawiający będzie żądać przed zawarciem umowy w sprawie zamówienia publicznego kopii umowy regulującej współpracę tych wykonawców.
+Informacje o środkach komunikacji elektronicznej oraz wymaganiach technicznych i organizacyjnych sporządzania, wysyłania i odbierania korespondencji elektronicznej
+
+1.	Postępowanie prowadzone jest w języku polskim przy użyciu środków komunikacji elektronicznej w rozumieniu art. 2 pkt 5) ustawy z dnia 18 lipca 2002 r. o świadczeniu usług drogą elektroniczną (t. j. Dz. z 2024, poz. 1513 ze zm.), tj. 
+a) elektronicznej Platformy Zamówień Publicznych Zarządu Dróg Wojewódzkich w Lublinie pod adresem: https://zdw-lublin.logintrade.net (dalej zwana: „Platformą”), do której dostęp możliwy jest również poprzez stronę internetową Zamawiającego wskazaną w pkt I SWZ. 
+
+Podstawy wykluczenia, o których mowa w art. 108 ust. 1 ustawy PZP, w Ustawie z dnia 13 kwietnia 2022 r. „O szczególnych rozwiązaniach w zakresie przeciwdziałania wspieraniu agresji na Ukrainę oraz służących ochronie bezpieczeństwa narodowego” (Dz.U. 2025r., poz.514) oraz w art. 5k rozporządzenia nr 833/2014 dotyczącego środków ograniczających w związku z działaniami Rosji destabilizującymi sytuację na Ukrainie w aktualnym brzmieniu.</cbc:Note>
+      <cac:MainCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">09134100</cbc:ItemClassificationCode>
+      </cac:MainCommodityClassification>
+      <cac:AdditionalCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">09132100</cbc:ItemClassificationCode>
+      </cac:AdditionalCommodityClassification>
+      <cac:AdditionalCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">09211000</cbc:ItemClassificationCode>
+      </cac:AdditionalCommodityClassification>
+      <cac:AdditionalCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">24960000</cbc:ItemClassificationCode>
+      </cac:AdditionalCommodityClassification>
+      <cac:AdditionalCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">09211100</cbc:ItemClassificationCode>
+      </cac:AdditionalCommodityClassification>
+      <cac:RealizedLocation>
+         <cbc:Description languageID="POL">Drogi Wojewódzkie</cbc:Description>
+         <cac:Address>
+            <cbc:StreetName>Zarząd Dróg Wojewódzkich w Lublinie, Rejon Dróg Wojewódzkich w Zamościu</cbc:StreetName>
+            <cbc:AdditionalStreetName>ul. Stefana Batorego 2</cbc:AdditionalStreetName>
+            <cbc:CityName>Zamość</cbc:CityName>
+            <cbc:PostalZone>22-400</cbc:PostalZone>
+            <cbc:CountrySubentityCode listName="nuts">PL814</cbc:CountrySubentityCode>
+            <cac:Country>
+               <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+            </cac:Country>
+         </cac:Address>
+      </cac:RealizedLocation>
+   </cac:ProcurementProject>
+   <cac:ProcurementProjectLot>
+      <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+      <cac:TenderingTerms>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efac:SelectionCriteria>
+                        <cbc:TendererRequirementTypeCode listName="selection-criterion">slc-suit-auth-mbrshp</cbc:TendererRequirementTypeCode>
+                        <cbc:Description languageID="POL">1.	O udzielenie zamówienia mogą ubiegać się Wykonawcy, którzy spełniają warunki udziału w postępowaniu dotyczące:
+1)	Kompetencji lub uprawnień do prowadzenia określonej działalności zawodowej.
+2.	Opis sposobu dokonywania oceny, spełniania warunków udziału dla Zadanie nr 1, Zadania nr 2, Zadania nr 3.:
+Zamawiający dokona oceny spełniania warunku udziału dotyczącego wymaganych uprawnień do prowadzenia określonej działalności gospodarczej lub zawodowej w oparciu o przedłożone dokumenty. Warunek zostanie uznany za spełniony, gdy Wykonawca wykaże, że posiada ważną koncesję na obrót paliwami płynnymi, wydaną zgodnie z ustawą z dnia 06.04.1920 r. Prawo energetyczne (Dz. U. 2026 r. poz. 900 z póź. zm.)
+     
+      Uwaga: Wykonawca w części IV JEDZ – Kryteria Kwalifikacji zobowiązany jest uzupełnić w sekcji A Kompetencje podsekcję: „W przypadku zamówień na usługi: konieczne posiadanie określonego zezwolenia”. Zamawiający nie wymaga wypełnienia żadnych pozostałych sekcji części IV.”
+</cbc:Description>
+                     </efac:SelectionCriteria>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+         <cac:RequiredFinancialGuarantee>
+            <cbc:GuaranteeTypeCode listName="tender-guarantee-required">false</cbc:GuaranteeTypeCode>
+         </cac:RequiredFinancialGuarantee>
+         <cac:CallForTendersDocumentReference>
+            <ext:UBLExtensions>
+               <ext:UBLExtension>
+                  <ext:ExtensionContent>
+                     <efext:EformsExtension>
+                        <efac:OfficialLanguages>
+                           <cac:Language>
+                              <cbc:ID>POL</cbc:ID>
+                           </cac:Language>
+                        </efac:OfficialLanguages>
+                     </efext:EformsExtension>
+                  </ext:ExtensionContent>
+               </ext:UBLExtension>
+            </ext:UBLExtensions>
+            <cbc:ID>procurement_document_id</cbc:ID>
+            <cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+            <cac:Attachment>
+               <cac:ExternalReference>
+                  <cbc:URI>https://zdw-lublin.logintrade.net/zapytania_email,245427,b5f4e5cc2bd99a393f79f8d1374f3c73.html</cbc:URI>
+               </cac:ExternalReference>
+            </cac:Attachment>
+         </cac:CallForTendersDocumentReference>
+         <cac:PaymentTerms>
+            <cbc:Note languageID="POL">Zgodnie z wzorem umowy.</cbc:Note>
+         </cac:PaymentTerms>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="selection-criteria-source">epo-notice</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="reserved-procurement">none</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="reserved-execution">no</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="conditions">performance</cbc:ExecutionRequirementCode>
+            <cbc:Description languageID="POL">Zgodnie z wzorem Umowy, Opisu Przedmiotu Zamówienia</cbc:Description>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="einvoicing">required</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="ecatalog-submission">not-allowed</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="esignature-submission">true</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:AwardingTerms>
+            <cac:AwardingCriterion>
+               <cac:SubordinateAwardingCriterion>
+                  <ext:UBLExtensions>
+                     <ext:UBLExtension>
+                        <ext:ExtensionContent>
+                           <efext:EformsExtension>
+                              <efac:AwardCriterionParameter>
+                                 <efbc:ParameterCode listName="number-weight">per-exa</efbc:ParameterCode>
+                                 <efbc:ParameterNumeric>40</efbc:ParameterNumeric>
+                              </efac:AwardCriterionParameter>
+                           </efext:EformsExtension>
+                        </ext:ExtensionContent>
+                     </ext:UBLExtension>
+                  </ext:UBLExtensions>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">price</cbc:AwardingCriterionTypeCode>
+                  <cbc:Name languageID="POL">Wielkość upustu</cbc:Name>
+                  <cbc:Description languageID="POL">Oferty będą oceniane dla każdego Zadania oddzielnie.
+Kryteria oceny ofert dla Zadania 1, Zadania 2, Zadania 3,
+
+I – kryterium - znaczenie 40% - wielkość upustu (wyrażona w %)
+3.	Każda oferta będzie oceniona (punktowana) według następującego wzoru:
+Kryterium I
+        
+P1 = (Upust oferty ocenianej/ Najkorzystniejszy oferowany upust) x 10 (P1= ilość punktów w kryterium I)
+Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą ilość punktów obliczoną według wzoru:
+
+P = P1 x 40 % + P2 x 60 % 
+4.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+5.	Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą  liczbę punktów dla danej części.
+3.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+4.	Wykonawcy może być przyznane zamówienie w zakresie jednego lub kilku zadań spośród wskazanych w złożonej ofercie.
+5.	Jeżeli nie można dokonać wyboru najkorzystniejszej oferty z uwagi na to, że dwie lub więcej ofert przedstawia taką samą cenę, Zamawiający wzywa Wykonawców, którzy złożyli oferty, do złożenia w terminie określonym przez zamawiającego ofert dodatkowych.
+</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+               <cac:SubordinateAwardingCriterion>
+                  <ext:UBLExtensions>
+                     <ext:UBLExtension>
+                        <ext:ExtensionContent>
+                           <efext:EformsExtension>
+                              <efac:AwardCriterionParameter>
+                                 <efbc:ParameterCode listName="number-weight">per-exa</efbc:ParameterCode>
+                                 <efbc:ParameterNumeric>60</efbc:ParameterNumeric>
+                              </efac:AwardCriterionParameter>
+                           </efext:EformsExtension>
+                        </ext:ExtensionContent>
+                     </ext:UBLExtension>
+                  </ext:UBLExtensions>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">quality</cbc:AwardingCriterionTypeCode>
+                  <cbc:Name languageID="POL">średnia cena detaliczna brutto oleju napędowego w miesiącu październiku 2026 r.</cbc:Name>
+                  <cbc:Description languageID="POL">Oferty będą oceniane dla każdego Zadania oddzielnie.
+Kryteria oceny ofert dla Zadania 1, Zadania 2, Zadania 3,
+
+II – kryterium - znaczenie 60% - średnia cena detaliczna brutto oleju napędowego w miesiącu październiku 2026 r.
+3.	Każda oferta będzie oceniona (punktowana) według następującego wzoru:
+Kryterium II
+
+P2 = (Najniższa średnia cena za 1 litr oleju napędowego w miesiącu październiku 2026 r. / Średnia cena za 1 litr oleju napędowego oferty ocenianej w miesiącu październiku 2026 r.) x 10 (P2 = ilość punktów w kryterium II)
+
+Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą ilość punktów obliczoną według wzoru:
+
+P = P1 x 40 % + P2 x 60 % 
+4.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+5.	Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą  liczbę punktów dla danej części.
+3.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+4.	Wykonawcy może być przyznane zamówienie w zakresie jednego lub kilku zadań spośród wskazanych w złożonej ofercie.
+5.	Jeżeli nie można dokonać wyboru najkorzystniejszej oferty z uwagi na to, że dwie lub więcej ofert przedstawia taką samą cenę, Zamawiający wzywa Wykonawców, którzy złożyli oferty, do złożenia w terminie określonym przez zamawiającego ofert dodatkowych.
+</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+            </cac:AwardingCriterion>
+         </cac:AwardingTerms>
+         <cac:AdditionalInformationParty>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:AdditionalInformationParty>
+         <cac:TenderRecipientParty>
+            <cbc:EndpointID>https://zdw-lublin.logintrade.net/zapytania_email,245427,b5f4e5cc2bd99a393f79f8d1374f3c73.html</cbc:EndpointID>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:TenderRecipientParty>
+         <cac:TenderEvaluationParty>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:TenderEvaluationParty>
+         <cac:TenderValidityPeriod>
+            <cbc:DurationMeasure unitCode="DAY">90</cbc:DurationMeasure>
+         </cac:TenderValidityPeriod>
+         <cac:AppealTerms>
+            <cac:PresentationPeriod>
+               <cbc:Description languageID="POL">6.	Terminy wnoszenia odwołań:
+1)	Odwołanie wnosi się w terminie:
+a)	10 dni od dnia przekazania informacji o czynności zamawiającego stanowiącej podstawę jego wniesienia, jeżeli informacja została przekazana przy użyciu środków komunikacji elektronicznej,
+b)	15 dni od dnia przekazania informacji o czynności zamawiającego stanowiącej podstawę jego wniesienia, jeżeli informacja została przekazana w sposób inny niż określony w lit. a.
+2)	Odwołanie wobec treści ogłoszenia wszczynającego postępowanie o udzielenie zamówienia lub konkurs lub wobec treści dokumentów zamówienia wnosi się w terminie 10 dni od dnia publikacji ogłoszenia w Dzienniku Urzędowym Unii Europejskiej lub zamieszczenia dokumentów zamówienia na stronie internetowej.
+3)	Odwołanie w przypadkach innych niż określone w pkt 6.1) i 6.2) wnosi się w terminie 10 dni od dnia, w którym powzięto lub przy zachowaniu należytej staranności można było powziąć wiadomość o okolicznościach stanowiących podstawę jego wniesienia.
+4)	Jeżeli zamawiający nie opublikował ogłoszenia o zamiarze zawarcia umowy lub mimo takiego obowiązku nie przesłał wykonawcy zawiadomienia o wyborze najkorzystniejszej oferty, odwołanie wnosi się nie później niż w terminie:
+a)	30 dni od dnia publikacji w Dzienniku Urzędowym Unii Europejskiej ogłoszenia o udzieleniu zamówienia,
+b)	6 miesięcy od dnia zawarcia umowy, jeżeli zamawiający:
+- nie opublikował w Dzienniku Urzędowym Unii Europejskiej ogłoszenia o udzieleniu zamówieniu albo
+</cbc:Description>
+            </cac:PresentationPeriod>
+            <cac:AppealInformationParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealInformationParty>
+            <cac:AppealReceiverParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealReceiverParty>
+            <cac:MediationParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:MediationParty>
+         </cac:AppealTerms>
+         <cac:Language>
+            <cbc:ID>POL</cbc:ID>
+         </cac:Language>
+         <cac:PostAwardProcess>
+            <cbc:ElectronicOrderUsageIndicator>true</cbc:ElectronicOrderUsageIndicator>
+            <cbc:ElectronicPaymentUsageIndicator>true</cbc:ElectronicPaymentUsageIndicator>
+         </cac:PostAwardProcess>
+      </cac:TenderingTerms>
+      <cac:TenderingProcess>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efbc:AccessToolName>Platforma zakupowa Logintrade</efbc:AccessToolName>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:SubmissionMethodCode listName="esubmission">required</cbc:SubmissionMethodCode>
+         <cbc:GovernmentAgreementConstraintIndicator>true</cbc:GovernmentAgreementConstraintIndicator>
+         <cbc:AccessToolsURI>www.zdw.lublin.pl</cbc:AccessToolsURI>
+         <cac:TenderSubmissionDeadlinePeriod>
+            <cbc:EndDate>2026-12-08+01:00</cbc:EndDate>
+            <cbc:EndTime>09:30:00+01:00</cbc:EndTime>
+         </cac:TenderSubmissionDeadlinePeriod>
+         <cac:NoticeDocumentReference>
+            <cbc:ID>99661-2026</cbc:ID>
+            <cbc:ReferencedDocumentInternalAddress>LOT-0008</cbc:ReferencedDocumentInternalAddress>
+         </cac:NoticeDocumentReference>
+         <cac:OpenTenderEvent>
+            <cbc:OccurrenceDate>2026-12-08+01:00</cbc:OccurrenceDate>
+            <cbc:OccurrenceTime>10:00:00+01:00</cbc:OccurrenceTime>
+            <cbc:Description languageID="POL">1.	Wykonawca składa ofertę za pośrednictwem Platformy do dnia 08.12.2026 r. do godz.09:30
+2.	Zamawiający zgodnie z art. 222 ust. 4 ustawy Pzp, najpóźniej przed otwarciem ofert, udostępni na stronie internetowej prowadzonego postępowania informację o kwocie, jaką zamierza przeznaczyć na sfinansowanie zamówienia.
+3.	Otwarcie ofert nastąpi w dniu 08.12.2026 r. o godz. 10:00 na Platformie poprzez odszyfrowanie i otwarcie ofert.
+
+</cbc:Description>
+            <cac:OccurenceLocation>
+               <cbc:Description languageID="POL">Zarząd Dróg Wojewódzkich w Lublinie, Rejon Dróg Wojewódzkich w Zamościu,
+22 - 400 Zamość, ul. Stefana Batorego 2</cbc:Description>
+            </cac:OccurenceLocation>
+         </cac:OpenTenderEvent>
+         <cac:AuctionTerms>
+            <cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+         </cac:AuctionTerms>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+      </cac:TenderingProcess>
+      <cac:ProcurementProject>
+         <cbc:ID schemeName="InternalID">R8.ST.372.26.2026.eb Zadanie 1</cbc:ID>
+         <cbc:Name languageID="POL">Zadanie nr 1 - Obwód Drogowy w Biłgoraju</cbc:Name>
+         <cbc:Description languageID="POL">1.	Przedmiotem zamówienia jest: Dostawa paliw płynnych oraz materiałów eksploatacyjnych do pojazdów i sprzętu służbowego.
+2.	Zakres zamówienia obejmuje: 
+1)	Zadanie nr 1 - Obwód Drogowy w Biłgoraju
+Dostawy polegać będą na:
+a)	tankowaniu benzyny bezołowiowej  Pb-95, Pb-98 w ilości do 300 litrów
+b)	tankowaniu oleju napędowego w ilości do 8 500 litrów
+c)	zakupie materiałów eksploatacyjnych bezpośrednio związanych z zabezpieczeniem sprawności technicznej samochodu (w szczególności płyn do chłodnic, płyn do spryskiwaczy szyb, ADBLUE, żarówki, rękawice ochronne, ściereczki, itp.) – wg potrzeb
+3.	Warunki dostawy:
+a)	Tankowanie pojazdów i zakup materiałów eksploatacyjnych - bezgotówkowe w stacji paliw Wykonawcy.
+b)	Lokalizacja stacji paliw dostępna dla Zamawiającego co najmniej w dni nie będące dniami ustawowo wolnymi od pracy w godz. co najmniej od 7.00 do 15.00:
+Zadanie nr 1 – w odległości do max 8 km od siedziby Obwodu Drogowego w Biłgoraj ul. Krzeszowska 71, 23-400 Biłgoraj;
+c)	Wydawanie kierowcy po każdym tankowaniu dokumentu potwierdzającego fakt pobrania paliw do samochodu służbowego lub sprzętu oraz materiałów eksploatacyjnych, zawierającego: Nr karty paliwowej, godzinę, datę wykonania ww. z potwierdzeniem wykonania tankowania bądź zakupu w karcie drogowej / raporcie dziennym. 
+d)	Zamawiający dopuszcza ewidencjonowanie i rozliczanie pobranych paliw i materiałów eksploatacyjnych przy wykorzystaniu kart paliwowych mikro-procesorowych, o ile korzystanie z nich będzie zgodne z zapisami umowy oraz, że Zamawiający nie będzie ponosił dodatkowych kosztów związanych z tytułu ich wydania i eksploatacji.
+e)	Zamawiający, dopuszczając możliwość rozliczania dostaw przy użyciu kart paliwowych mikro-procesowych zaakceptuje, aby karty paliwowe wydane zostały w ciągu 15 dni roboczych od przedłożenia wniosku / zamówienia na karty przez Zamawiającego po podpisaniu umowy lub przedłożenia wniosku / zamówienia w przypadku blokady danej karty (utrata, zmiana danych, itp.) lub zamówienia nowej karty.
+f)	Zamawiający nie wyraża zgody na ponoszenie jakichkolwiek opłat z tytułu wydania i użytkowania kart. Koszty te powinny być wkalkulowane w cenę ofertową (np. ewentualny upust).
+g)	Zapewnienie, że fakturowana cena paliwa i ceny za pozostałe zakupione materiały eksploatacyjne będą zgodne z cenami obowiązującymi u Wykonawcy w momencie dokonywania zakupu z uwzględnieniem zaoferowanego upustu.
+h)	Wystawianie zbiorczych faktur VAT, regulujących należności za zakup paliw i materiałów eksploatacyjnych nie częściej niż 2 razy w miesiącu, tj. od 1 do 15 dnia danego miesiąca i od 16 do ostatniego dnia danego miesiąca. Za datę sprzedaży uznaje się ostatni dzień danego okresu rozliczeniowego.
+i)	W przypadkach szczególnych, takich jak awaria, remont, modernizacja, czy czasowe wyłączenie stacji Zamawiający dopuszcza możliwość korzystania z innych stacji należących do Wykonawcy.
+j)	Zamawiający zastrzega sobie możliwość zmiany asortymentu dostawy jednego paliwa na drugie w ramach maksymalnej wartości całego zamówienia.
+k)	Zamawiający zastrzega sobie prawo zmniejszenia zamawianych ilości paliw odpowiednio dla potrzeb RDW.
+l)	Paliwa muszą spełniać wymagania określone w Rozporządzeniu Ministra Klimatu i Środowiska z dnia 26 czerwca 2024 r. w sprawie wymagań jakościowych dla paliw ciekłych (Dz.U.2024 poz. 1018 z 27.07.2024r.). Zamawiający dopuszcza dostawy paliw płynnych spełniających wymagania według innych norm niż wskazane w Rozporządzeniu Ministra Klimatu i Środowiska z dnia 26 czerwca 2024r. (Dz.U.2024 poz. 1018 z 27.07.2024r.), przy czym parametry w nich zawarte muszą spełniać co najmniej wymagania określone zawarte w Rozporządzeniu.   
+4.	Wykonawca otrzyma wynagrodzenie za faktyczne ilości wykonanej dostawy.
+5.	Zamawiający zastrzega sobie możliwość zmiany asortymentu dostawy jednego paliwa na drugie w ramach maksymalnej wartości całego zamówienia.
+6.	Zamawiający przekaże Wykonawcy „Wykaz pojazdów służbowych i osób upoważnionych do odbioru paliw i materiałów eksploatacyjnych”. Zmiana wykazu środków transportu oraz wykazu kierowców nie wymaga zmiany niniejszej umowy, wystarczającym jest przedłożenie zmienionego wykazu upoważnionemu pracownikowi Wykonawcy, za potwierdzeniem odbioru.
+7.	Zakupu paliwa i materiałów eksploatacyjnych dla Zamawiającego dokonywać będą upoważnieni kierowcy Zamawiającego.
+8.	Zamówienie należy wykonać zgodnie z opisem przedmiotu zamówienia.
+</cbc:Description>
+         <cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+         <cbc:Note languageID="POL">5.	Wykonawca obowiązany jest dołączyć do oferty:
+1)	ofertę przetargową (z ceną brutto, netto i z podatkiem VAT), wraz z arkuszem kalkulacyjnym załącznik A1, A2, A3.
+2)	dowód wniesienia wadium – jeśli jest wymagane jego wpłacenie przez Zamawiającego;
+3)	oświadczenie, o którym mowa w pkt IX. 2. SWZ (JEDZ) wraz z oświadczeniem o braku podstaw wykluczenia z ustawy i rozporządzenia sankcyjnego (wzór - Załącznik G) oraz oświadczeniem o braku podstaw wykluczenia z ustawy i rozporządzenia sankcyjnego dla podmiotu trzeciego (wzór - Załącznik H – jeżeli dotyczy);
+4)	zobowiązanie lub inne dokumenty, o których mowa w pkt X. 4 SWZ (jeżeli dotyczy) oraz oświadczenie „Wykonawców wspólnie ubiegających się o udzielenie zamówienia” - załącznik D (jeżeli dotyczy).
+5)	potwierdzenie umocowania do działania w imieniu wykonawcy lub podmiotu udostępniającego zasoby: 
+a)	wykonawca lub podmiot udostępniający zasoby w celu potwierdzenia, że osoba działająca w imieniu wykonawcy lub podmiotu udostępniającego zasoby jest umocowana do jego reprezentowania, składa wraz z ofertą odpis lub informację z Krajowego Rejestru Sądowego, Centralnej Ewidencji i Informacji o Działalności Gospodarczej lub innego właściwego rejestru;
+b)	wykonawca lub podmiot udostępniający zasoby nie jest zobowiązany do złożenia dokumentów, o których mowa w lit a), jeżeli zamawiający może je uzyskać za pomocą bezpłatnych i ogólnodostępnych baz danych, o ile wykonawca wskazał dane umożliwiające dostęp do tych dokumentów.
+c)	jeżeli w imieniu wykonawcy lub podmiotu udostępniającego zasoby działa osoba, której umocowanie do jego reprezentowania nie wynika z dokumentów, o których mowa w lit a), zamawiający żąda od wykonawcy lub podmiotu udostępniającego zasoby złożenia wraz z ofertą pełnomocnictwa lub innego dokumentu potwierdzającego umocowanie do reprezentowania wykonawcy lub podmiotu udostępniającego zasoby. 
+6)	Pełnomocnictwo do reprezentowania wykonawców wspólnie ubiegających się o udzielenie zamówienia w postępowaniu o udzielenie zamówienia albo do reprezentowania ich w postępowaniu i zawarcia umowy w sprawie zamówienia publicznego (jeżeli dotyczy).
+6.	Pełnomocnictwo o którym mowa w pkt XVII. Pkt. 5 ppkt 5) lit c) i ppkt 6) SWZ składa się, pod rygorem nieważności w postaci elektronicznej opatrzonej kwalifikowanym podpisem elektronicznym. 
+4.	Ofertę składa się, pod rygorem nieważności, w formie elektronicznej (tj. opatrzoną kwalifikowanym podpisem elektronicznym) w formatach danych określonych w przepisach wydanych na podstawie art. 18 ustawy z dnia 17 lutego 2005 r. o informatyzacji działalności podmiotów realizujących zadania publiczne (Dz. U. z 2025 r. poz. 1703 z późn. zm.), z uwzględnieniem rodzaju przekazywanych danych. Zamawiający rekomenduje podpisywanie oferty, oświadczeń oraz innych dokumentów tzw. podpisem wewnętrznym, znajdującym się wewnątrz pliku podpisywanego (np. podpis w formacie PAdES, używany do podpisywania plików w PDF). To oznacza, że tak podpisany dokument jest przekazywany Zamawiającemu jako jeden plik.
+Zgodnie z art. 13 ust. 1 i 2 rozporządzenia Parlamentu Europejskiego i Rady (UE) 2016/679 z dnia 27 kwietnia 2016 r. w sprawie ochrony osób fizycznych w związku z przetwarzaniem danych osobowych i w sprawie swobodnego przepływu takich danych oraz uchylenia dyrektywy 95/46/WE (ogólne rozporządzenie o ochronie danych) (Dz. Urz. UE L 119 z 04.05.2016, str. 1), dalej „RODO”, informuję, że: 
+	administratorem Pani/Pana danych osobowych jest Dyrektor ZDW w Lublinie, ul. Bohdana Dobrzańskiego 3, 20-262 Lublin.
+	z inspektorem danych osobowych Zarządu Dróg Wojewódzkich w Lublinie można skontaktować się za pomocą e-maila: redacted@example.invalid*
+</cbc:Note>
+         <cbc:SMESuitableIndicator>true</cbc:SMESuitableIndicator>
+         <cac:RequestedTenderTotal>
+            <cbc:EstimatedOverallContractAmount currencyID="PLN">0</cbc:EstimatedOverallContractAmount>
+         </cac:RequestedTenderTotal>
+         <cac:MainCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09134100</cbc:ItemClassificationCode>
+         </cac:MainCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09132100</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09211000</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">24960000</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">39831500</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09211100</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:RealizedLocation>
+            <cbc:Description languageID="POL">Drogi Wojewódzkie</cbc:Description>
+            <cac:Address>
+               <cbc:StreetName>ul. Krzeszowska 71</cbc:StreetName>
+               <cbc:CityName>Biłgoraj</cbc:CityName>
+               <cbc:PostalZone>23-400</cbc:PostalZone>
+               <cbc:CountrySubentityCode listName="nuts">PL814</cbc:CountrySubentityCode>
+               <cac:Country>
+                  <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+               </cac:Country>
+            </cac:Address>
+         </cac:RealizedLocation>
+         <cac:PlannedPeriod>
+            <cbc:StartDate>2027-01-01+01:00</cbc:StartDate>
+            <cbc:EndDate>2027-12-31+01:00</cbc:EndDate>
+         </cac:PlannedPeriod>
+      </cac:ProcurementProject>
+   </cac:ProcurementProjectLot>
+   <cac:ProcurementProjectLot>
+      <cbc:ID schemeName="Lot">LOT-0002</cbc:ID>
+      <cac:TenderingTerms>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efac:SelectionCriteria>
+                        <cbc:TendererRequirementTypeCode listName="selection-criterion">slc-suit-auth-mbrshp</cbc:TendererRequirementTypeCode>
+                        <cbc:Description languageID="POL">1.	O udzielenie zamówienia mogą ubiegać się Wykonawcy, którzy spełniają warunki udziału w postępowaniu dotyczące:
+1)	Kompetencji lub uprawnień do prowadzenia określonej działalności zawodowej.
+2.	Opis sposobu dokonywania oceny, spełniania warunków udziału dla Zadanie nr 1, Zadania nr 2, Zadania nr 3.:
+Zamawiający dokona oceny spełniania warunku udziału dotyczącego wymaganych uprawnień do prowadzenia określonej działalności gospodarczej lub zawodowej w oparciu o przedłożone dokumenty. Warunek zostanie uznany za spełniony, gdy Wykonawca wykaże, że posiada ważną koncesję na obrót paliwami płynnymi, wydaną zgodnie z ustawą z dnia 06.04.1920 r. Prawo energetyczne (Dz. U. 2026 r. poz. 900 z póź. zm.)
+     
+      Uwaga: Wykonawca w części IV JEDZ – Kryteria Kwalifikacji zobowiązany jest uzupełnić w sekcji A Kompetencje podsekcję: „W przypadku zamówień na usługi: konieczne posiadanie określonego zezwolenia”. Zamawiający nie wymaga wypełnienia żadnych pozostałych sekcji części IV.”
+</cbc:Description>
+                     </efac:SelectionCriteria>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+         <cbc:MultipleTendersCode listName="permission">allowed</cbc:MultipleTendersCode>
+         <cac:RequiredFinancialGuarantee>
+            <cbc:GuaranteeTypeCode listName="tender-guarantee-required">false</cbc:GuaranteeTypeCode>
+         </cac:RequiredFinancialGuarantee>
+         <cac:CallForTendersDocumentReference>
+            <ext:UBLExtensions>
+               <ext:UBLExtension>
+                  <ext:ExtensionContent>
+                     <efext:EformsExtension>
+                        <efac:OfficialLanguages>
+                           <cac:Language>
+                              <cbc:ID>POL</cbc:ID>
+                           </cac:Language>
+                        </efac:OfficialLanguages>
+                     </efext:EformsExtension>
+                  </ext:ExtensionContent>
+               </ext:UBLExtension>
+            </ext:UBLExtensions>
+            <cbc:ID>procurement_document_id</cbc:ID>
+            <cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+            <cac:Attachment>
+               <cac:ExternalReference>
+                  <cbc:URI>https://zdw-lublin.logintrade.net/zapytania_email,245427,b5f4e5cc2bd99a393f79f8d1374f3c73.html</cbc:URI>
+               </cac:ExternalReference>
+            </cac:Attachment>
+         </cac:CallForTendersDocumentReference>
+         <cac:PaymentTerms>
+            <cbc:Note languageID="POL">Zgodnie z wzorem umowy.</cbc:Note>
+         </cac:PaymentTerms>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="selection-criteria-source">epo-notice</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="reserved-procurement">none</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="reserved-execution">no</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="conditions">performance</cbc:ExecutionRequirementCode>
+            <cbc:Description languageID="POL">Zgodnie z wzorem Umowy, Opisu Przedmiotu Zamówienia</cbc:Description>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="einvoicing">required</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="ecatalog-submission">not-allowed</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="esignature-submission">true</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:AwardingTerms>
+            <cac:AwardingCriterion>
+               <cac:SubordinateAwardingCriterion>
+                  <ext:UBLExtensions>
+                     <ext:UBLExtension>
+                        <ext:ExtensionContent>
+                           <efext:EformsExtension>
+                              <efac:AwardCriterionParameter>
+                                 <efbc:ParameterCode listName="number-weight">per-exa</efbc:ParameterCode>
+                                 <efbc:ParameterNumeric>40</efbc:ParameterNumeric>
+                              </efac:AwardCriterionParameter>
+                           </efext:EformsExtension>
+                        </ext:ExtensionContent>
+                     </ext:UBLExtension>
+                  </ext:UBLExtensions>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">price</cbc:AwardingCriterionTypeCode>
+                  <cbc:Name languageID="POL">Wielkość upustu</cbc:Name>
+                  <cbc:Description languageID="POL">Oferty będą oceniane dla każdego Zadania oddzielnie.
+Kryteria oceny ofert dla Zadania 1, Zadania 2, Zadania 3,
+
+I – kryterium - znaczenie 40% - wielkość upustu (wyrażona w %)
+3.	Każda oferta będzie oceniona (punktowana) według następującego wzoru:
+Kryterium I
+        
+P1 = (Upust oferty ocenianej/ Najkorzystniejszy oferowany upust) x 10 (P1= ilość punktów w kryterium I)
+Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą ilość punktów obliczoną według wzoru:
+
+P = P1 x 40 % + P2 x 60 % 
+4.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+5.	Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą  liczbę punktów dla danej części.
+3.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+4.	Wykonawcy może być przyznane zamówienie w zakresie jednego lub kilku zadań spośród wskazanych w złożonej ofercie.
+5.	Jeżeli nie można dokonać wyboru najkorzystniejszej oferty z uwagi na to, że dwie lub więcej ofert przedstawia taką samą cenę, Zamawiający wzywa Wykonawców, którzy złożyli oferty, do złożenia w terminie określonym przez zamawiającego ofert dodatkowych.
+</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+               <cac:SubordinateAwardingCriterion>
+                  <ext:UBLExtensions>
+                     <ext:UBLExtension>
+                        <ext:ExtensionContent>
+                           <efext:EformsExtension>
+                              <efac:AwardCriterionParameter>
+                                 <efbc:ParameterCode listName="number-weight">per-exa</efbc:ParameterCode>
+                                 <efbc:ParameterNumeric>60</efbc:ParameterNumeric>
+                              </efac:AwardCriterionParameter>
+                           </efext:EformsExtension>
+                        </ext:ExtensionContent>
+                     </ext:UBLExtension>
+                  </ext:UBLExtensions>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">quality</cbc:AwardingCriterionTypeCode>
+                  <cbc:Name languageID="POL">średnia cena detaliczna brutto oleju napędowego w miesiącu październiku 2026 r.</cbc:Name>
+                  <cbc:Description languageID="POL">Oferty będą oceniane dla każdego Zadania oddzielnie.
+Kryteria oceny ofert dla Zadania 1, Zadania 2, Zadania 3,
+
+II – kryterium - znaczenie 60% - średnia cena detaliczna brutto oleju napędowego w miesiącu październiku 2026 r.
+3.	Każda oferta będzie oceniona (punktowana) według następującego wzoru:
+Kryterium II
+
+P2 = (Najniższa średnia cena za 1 litr oleju napędowego w miesiącu październiku 2026 r. / Średnia cena za 1 litr oleju napędowego oferty ocenianej w miesiącu październiku 2026 r.) x 10 (P2 = ilość punktów w kryterium II)
+
+Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą ilość punktów obliczoną według wzoru:
+
+P = P1 x 40 % + P2 x 60 % 
+4.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+5.	Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą  liczbę punktów dla danej części.
+3.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+4.	Wykonawcy może być przyznane zamówienie w zakresie jednego lub kilku zadań spośród wskazanych w złożonej ofercie.
+5.	Jeżeli nie można dokonać wyboru najkorzystniejszej oferty z uwagi na to, że dwie lub więcej ofert przedstawia taką samą cenę, Zamawiający wzywa Wykonawców, którzy złożyli oferty, do złożenia w terminie określonym przez zamawiającego ofert dodatkowych.
+</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+            </cac:AwardingCriterion>
+         </cac:AwardingTerms>
+         <cac:AdditionalInformationParty>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:AdditionalInformationParty>
+         <cac:TenderRecipientParty>
+            <cbc:EndpointID>https://zdw-lublin.logintrade.net/zapytania_email,245427,b5f4e5cc2bd99a393f79f8d1374f3c73.html</cbc:EndpointID>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:TenderRecipientParty>
+         <cac:TenderEvaluationParty>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:TenderEvaluationParty>
+         <cac:TenderValidityPeriod>
+            <cbc:DurationMeasure unitCode="DAY">90</cbc:DurationMeasure>
+         </cac:TenderValidityPeriod>
+         <cac:AppealTerms>
+            <cac:PresentationPeriod>
+               <cbc:Description languageID="POL">6.	Terminy wnoszenia odwołań:
+1)	Odwołanie wnosi się w terminie:
+a)	10 dni od dnia przekazania informacji o czynności zamawiającego stanowiącej podstawę jego wniesienia, jeżeli informacja została przekazana przy użyciu środków komunikacji elektronicznej,
+b)	15 dni od dnia przekazania informacji o czynności zamawiającego stanowiącej podstawę jego wniesienia, jeżeli informacja została przekazana w sposób inny niż określony w lit. a.
+2)	Odwołanie wobec treści ogłoszenia wszczynającego postępowanie o udzielenie zamówienia lub konkurs lub wobec treści dokumentów zamówienia wnosi się w terminie 10 dni od dnia publikacji ogłoszenia w Dzienniku Urzędowym Unii Europejskiej lub zamieszczenia dokumentów zamówienia na stronie internetowej.
+3)	Odwołanie w przypadkach innych niż określone w pkt 6.1) i 6.2) wnosi się w terminie 10 dni od dnia, w którym powzięto lub przy zachowaniu należytej staranności można było powziąć wiadomość o okolicznościach stanowiących podstawę jego wniesienia.
+4)	Jeżeli zamawiający nie opublikował ogłoszenia o zamiarze zawarcia umowy lub mimo takiego obowiązku nie przesłał wykonawcy zawiadomienia o wyborze najkorzystniejszej oferty, odwołanie wnosi się nie później niż w terminie:
+a)	30 dni od dnia publikacji w Dzienniku Urzędowym Unii Europejskiej ogłoszenia o udzieleniu zamówienia,
+b)	6 miesięcy od dnia zawarcia umowy, jeżeli zamawiający:
+- nie opublikował w Dzienniku Urzędowym Unii Europejskiej ogłoszenia o udzieleniu zamówieniu albo
+</cbc:Description>
+            </cac:PresentationPeriod>
+            <cac:AppealInformationParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealInformationParty>
+            <cac:AppealReceiverParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealReceiverParty>
+            <cac:MediationParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:MediationParty>
+         </cac:AppealTerms>
+         <cac:Language>
+            <cbc:ID>POL</cbc:ID>
+         </cac:Language>
+         <cac:PostAwardProcess>
+            <cbc:ElectronicOrderUsageIndicator>true</cbc:ElectronicOrderUsageIndicator>
+            <cbc:ElectronicPaymentUsageIndicator>true</cbc:ElectronicPaymentUsageIndicator>
+         </cac:PostAwardProcess>
+      </cac:TenderingTerms>
+      <cac:TenderingProcess>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efbc:AccessToolName>Platforma zakupowa Logintrade</efbc:AccessToolName>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:SubmissionMethodCode listName="esubmission">required</cbc:SubmissionMethodCode>
+         <cbc:GovernmentAgreementConstraintIndicator>true</cbc:GovernmentAgreementConstraintIndicator>
+         <cbc:AccessToolsURI>www.zdw.lublin.pl</cbc:AccessToolsURI>
+         <cac:TenderSubmissionDeadlinePeriod>
+            <cbc:EndDate>2026-12-08+01:00</cbc:EndDate>
+            <cbc:EndTime>09:30:00+01:00</cbc:EndTime>
+         </cac:TenderSubmissionDeadlinePeriod>
+         <cac:NoticeDocumentReference>
+            <cbc:ID>99661-2026</cbc:ID>
+            <cbc:ReferencedDocumentInternalAddress>LOT-0008</cbc:ReferencedDocumentInternalAddress>
+         </cac:NoticeDocumentReference>
+         <cac:OpenTenderEvent>
+            <cbc:OccurrenceDate>2026-12-08+01:00</cbc:OccurrenceDate>
+            <cbc:OccurrenceTime>10:00:00+01:00</cbc:OccurrenceTime>
+            <cbc:Description languageID="POL">1.	Wykonawca składa ofertę za pośrednictwem Platformy do dnia 03.12.2026 r. do godz.09:30
+2.	Zamawiający zgodnie z art. 222 ust. 4 ustawy Pzp, najpóźniej przed otwarciem ofert, udostępni na stronie internetowej prowadzonego postępowania informację o kwocie, jaką zamierza przeznaczyć na sfinansowanie zamówienia.
+3.	Otwarcie ofert nastąpi w dniu 03.12.2026 r. o godz. 10:00 na Platformie poprzez odszyfrowanie i otwarcie ofert.
+</cbc:Description>
+            <cac:OccurenceLocation>
+               <cbc:Description languageID="POL">Zarząd Dróg Wojewódzkich w Lublinie, Rejon Dróg Wojewódzkich w Zamościu,
+22 - 400 Zamość, ul. Stefana Batorego 2</cbc:Description>
+            </cac:OccurenceLocation>
+         </cac:OpenTenderEvent>
+         <cac:AuctionTerms>
+            <cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+         </cac:AuctionTerms>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+      </cac:TenderingProcess>
+      <cac:ProcurementProject>
+         <cbc:ID schemeName="InternalID">R8.ST.372.26.2026.eb Zadanie 2</cbc:ID>
+         <cbc:Name languageID="POL">Zadanie nr 2 - Obwód Drogowy w Józefowie</cbc:Name>
+         <cbc:Description languageID="POL">1.	Przedmiotem zamówienia jest: Dostawa paliw płynnych oraz materiałów eksploatacyjnych do pojazdów i sprzętu służbowego.
+2.	Zakres zamówienia obejmuje: 
+2)	Zadanie nr 2 - Obwód Drogowy w Józefowie
+Dostawy polegać będą na:
+a)	tankowaniu benzyny bezołowiowej Pb-95, Pb-98 w ilości do 300 litrów.
+b)	tankowaniu oleju napędowego w ilości do 8 500 litrów.
+c)	zakupie materiałów eksploatacyjnych bezpośrednio związanych z zabezpieczeniem sprawności technicznej samochodu (w szczególności płyn do chłodnic, płyn do spryskiwaczy szyb, ADBLUE, żarówki, rękawice ochronne, ściereczki, itp.) – wg potrzeb
+3.	Warunki dostawy:
+a)	Tankowanie pojazdów i zakup materiałów eksploatacyjnych - bezgotówkowe w stacji paliw Wykonawcy.
+b)	Lokalizacja stacji paliw dostępna dla Zamawiającego co najmniej w dni nie będące dniami ustawowo wolnymi od pracy w godz. co najmniej od 7.00 do 15.00:
+Zadanie nr 2 – w odległości do max 8 km od siedziby Obwodu Drogowego w Józefowie ul. Batalionów Chłopskich 29, 23-460 Józefów;
+c)	Wydawanie kierowcy po każdym tankowaniu dokumentu potwierdzającego fakt pobrania paliw do samochodu służbowego lub sprzętu oraz materiałów eksploatacyjnych, zawierającego: Nr karty paliwowej, godzinę, datę wykonania ww. z potwierdzeniem wykonania tankowania bądź zakupu w karcie drogowej / raporcie dziennym. 
+d)	Zamawiający dopuszcza ewidencjonowanie i rozliczanie pobranych paliw i materiałów eksploatacyjnych przy wykorzystaniu kart paliwowych mikro-procesorowych, o ile korzystanie z nich będzie zgodne z zapisami umowy oraz, że Zamawiający nie będzie ponosił dodatkowych kosztów związanych z tytułu ich wydania i eksploatacji.
+e)	Zamawiający, dopuszczając możliwość rozliczania dostaw przy użyciu kart paliwowych mikro-procesowych zaakceptuje, aby karty paliwowe wydane zostały w ciągu 15 dni roboczych od przedłożenia wniosku / zamówienia na karty przez Zamawiającego po podpisaniu umowy lub przedłożenia wniosku / zamówienia w przypadku blokady danej karty (utrata, zmiana danych, itp.) lub zamówienia nowej karty.
+f)	Zamawiający nie wyraża zgody na ponoszenie jakichkolwiek opłat z tytułu wydania i użytkowania kart. Koszty te powinny być wkalkulowane w cenę ofertową (np. ewentualny upust).
+g)	Zapewnienie, że fakturowana cena paliwa i ceny za pozostałe zakupione materiały eksploatacyjne będą zgodne z cenami obowiązującymi u Wykonawcy w momencie dokonywania zakupu z uwzględnieniem zaoferowanego upustu.
+h)	Wystawianie zbiorczych faktur VAT, regulujących należności za zakup paliw i materiałów eksploatacyjnych nie częściej niż 2 razy w miesiącu, tj. od 1 do 15 dnia danego miesiąca i od 16 do ostatniego dnia danego miesiąca. Za datę sprzedaży uznaje się ostatni dzień danego okresu rozliczeniowego.
+i)	W przypadkach szczególnych, takich jak awaria, remont, modernizacja, czy czasowe wyłączenie stacji Zamawiający dopuszcza możliwość korzystania z innych stacji należących do Wykonawcy.
+j)	Zamawiający zastrzega sobie możliwość zmiany asortymentu dostawy jednego paliwa na drugie w ramach maksymalnej wartości całego zamówienia.
+k)	Zamawiający zastrzega sobie prawo zmniejszenia zamawianych ilości paliw odpowiednio dla potrzeb RDW.
+l)	Paliwa muszą spełniać wymagania określone w Rozporządzeniu Ministra Klimatu i Środowiska z dnia 26 czerwca 2024 r. w sprawie wymagań jakościowych dla paliw ciekłych (Dz.U.2024 poz. 1018 z 27.07.2024r.). Zamawiający dopuszcza dostawy paliw płynnych spełniających wymagania według innych norm niż wskazane w Rozporządzeniu Ministra Klimatu i Środowiska z dnia 26 czerwca 2024r. (Dz.U.2024 poz. 1018 z 27.07.2024r.), przy czym parametry w nich zawarte muszą spełniać co najmniej wymagania określone zawarte w Rozporządzeniu.   
+4.	Wykonawca otrzyma wynagrodzenie za faktyczne ilości wykonanej dostawy.
+5.	Zamawiający zastrzega sobie możliwość zmiany asortymentu dostawy jednego paliwa na drugie w ramach maksymalnej wartości całego zamówienia.
+6.	Zamawiający przekaże Wykonawcy „Wykaz pojazdów służbowych i osób upoważnionych do odbioru paliw i materiałów eksploatacyjnych”. Zmiana wykazu środków transportu oraz wykazu kierowców nie wymaga zmiany niniejszej umowy, wystarczającym jest przedłożenie zmienionego wykazu upoważnionemu pracownikowi Wykonawcy, za potwierdzeniem odbioru.
+7.	Zakupu paliwa i materiałów eksploatacyjnych dla Zamawiającego dokonywać będą upoważnieni kierowcy Zamawiającego.
+8.	Zamówienie należy wykonać zgodnie z opisem przedmiotu zamówienia.
+</cbc:Description>
+         <cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+         <cbc:Note languageID="POL">5.	Wykonawca obowiązany jest dołączyć do oferty:
+1)	ofertę przetargową (z ceną brutto, netto i z podatkiem VAT), wraz z arkuszem kalkulacyjnym załącznik A1, A2, A3.
+2)	dowód wniesienia wadium – jeśli jest wymagane jego wpłacenie przez Zamawiającego;
+3)	oświadczenie, o którym mowa w pkt IX. 2. SWZ (JEDZ) wraz z oświadczeniem o braku podstaw wykluczenia z ustawy i rozporządzenia sankcyjnego (wzór - Załącznik G) oraz oświadczeniem o braku podstaw wykluczenia z ustawy i rozporządzenia sankcyjnego dla podmiotu trzeciego (wzór - Załącznik H – jeżeli dotyczy);
+4)	zobowiązanie lub inne dokumenty, o których mowa w pkt X. 4 SWZ (jeżeli dotyczy) oraz oświadczenie „Wykonawców wspólnie ubiegających się o udzielenie zamówienia” - załącznik D (jeżeli dotyczy).
+5)	potwierdzenie umocowania do działania w imieniu wykonawcy lub podmiotu udostępniającego zasoby: 
+a)	wykonawca lub podmiot udostępniający zasoby w celu potwierdzenia, że osoba działająca w imieniu wykonawcy lub podmiotu udostępniającego zasoby jest umocowana do jego reprezentowania, składa wraz z ofertą odpis lub informację z Krajowego Rejestru Sądowego, Centralnej Ewidencji i Informacji o Działalności Gospodarczej lub innego właściwego rejestru;
+b)	wykonawca lub podmiot udostępniający zasoby nie jest zobowiązany do złożenia dokumentów, o których mowa w lit a), jeżeli zamawiający może je uzyskać za pomocą bezpłatnych i ogólnodostępnych baz danych, o ile wykonawca wskazał dane umożliwiające dostęp do tych dokumentów.
+c)	jeżeli w imieniu wykonawcy lub podmiotu udostępniającego zasoby działa osoba, której umocowanie do jego reprezentowania nie wynika z dokumentów, o których mowa w lit a), zamawiający żąda od wykonawcy lub podmiotu udostępniającego zasoby złożenia wraz z ofertą pełnomocnictwa lub innego dokumentu potwierdzającego umocowanie do reprezentowania wykonawcy lub podmiotu udostępniającego zasoby. 
+6)	Pełnomocnictwo do reprezentowania wykonawców wspólnie ubiegających się o udzielenie zamówienia w postępowaniu o udzielenie zamówienia albo do reprezentowania ich w postępowaniu i zawarcia umowy w sprawie zamówienia publicznego (jeżeli dotyczy).
+6.	Pełnomocnictwo o którym mowa w pkt XVII. Pkt. 5 ppkt 5) lit c) i ppkt 6) SWZ składa się, pod rygorem nieważności w postaci elektronicznej opatrzonej kwalifikowanym podpisem elektronicznym. 
+4.	Ofertę składa się, pod rygorem nieważności, w formie elektronicznej (tj. opatrzoną kwalifikowanym podpisem elektronicznym) w formatach danych określonych w przepisach wydanych na podstawie art. 18 ustawy z dnia 17 lutego 2005 r. o informatyzacji działalności podmiotów realizujących zadania publiczne (Dz. U. z 2025 r. poz. 1703 z późn. zm.), z uwzględnieniem rodzaju przekazywanych danych. Zamawiający rekomenduje podpisywanie oferty, oświadczeń oraz innych dokumentów tzw. podpisem wewnętrznym, znajdującym się wewnątrz pliku podpisywanego (np. podpis w formacie PAdES, używany do podpisywania plików w PDF). To oznacza, że tak podpisany dokument jest przekazywany Zamawiającemu jako jeden plik.
+Zgodnie z art. 13 ust. 1 i 2 rozporządzenia Parlamentu Europejskiego i Rady (UE) 2016/679 z dnia 27 kwietnia 2016 r. w sprawie ochrony osób fizycznych w związku z przetwarzaniem danych osobowych i w sprawie swobodnego przepływu takich danych oraz uchylenia dyrektywy 95/46/WE (ogólne rozporządzenie o ochronie danych) (Dz. Urz. UE L 119 z 04.05.2016, str. 1), dalej „RODO”, informuję, że: 
+	administratorem Pani/Pana danych osobowych jest Dyrektor ZDW w Lublinie, ul. Bohdana Dobrzańskiego 3, 20-262 Lublin.
+	z inspektorem danych osobowych Zarządu Dróg Wojewódzkich w Lublinie można skontaktować się za pomocą e-maila: redacted@example.invalid*
+</cbc:Note>
+         <cbc:SMESuitableIndicator>true</cbc:SMESuitableIndicator>
+         <cac:RequestedTenderTotal>
+            <cbc:EstimatedOverallContractAmount currencyID="PLN">0</cbc:EstimatedOverallContractAmount>
+         </cac:RequestedTenderTotal>
+         <cac:MainCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09134100</cbc:ItemClassificationCode>
+         </cac:MainCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09132100</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09211000</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">24960000</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">39831500</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09211100</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:RealizedLocation>
+            <cbc:Description languageID="POL">Drogi Wojewódzkie</cbc:Description>
+            <cac:Address>
+               <cbc:StreetName>ul. Batalionów Chłopskich 29</cbc:StreetName>
+               <cbc:CityName>Józefów</cbc:CityName>
+               <cbc:PostalZone>23-460</cbc:PostalZone>
+               <cbc:CountrySubentityCode listName="nuts">PL814</cbc:CountrySubentityCode>
+               <cac:Country>
+                  <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+               </cac:Country>
+            </cac:Address>
+         </cac:RealizedLocation>
+         <cac:PlannedPeriod>
+            <cbc:StartDate>2027-01-01+01:00</cbc:StartDate>
+            <cbc:EndDate>2027-12-31+01:00</cbc:EndDate>
+         </cac:PlannedPeriod>
+      </cac:ProcurementProject>
+   </cac:ProcurementProjectLot>
+   <cac:ProcurementProjectLot>
+      <cbc:ID schemeName="Lot">LOT-0003</cbc:ID>
+      <cac:TenderingTerms>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efac:SelectionCriteria>
+                        <cbc:TendererRequirementTypeCode listName="selection-criterion">slc-suit-auth-mbrshp</cbc:TendererRequirementTypeCode>
+                        <cbc:Description languageID="POL">1.	O udzielenie zamówienia mogą ubiegać się Wykonawcy, którzy spełniają warunki udziału w postępowaniu dotyczące:
+1)	Kompetencji lub uprawnień do prowadzenia określonej działalności zawodowej.
+2.	Opis sposobu dokonywania oceny, spełniania warunków udziału dla Zadanie nr 1, Zadania nr 2, Zadania nr 3.:
+Zamawiający dokona oceny spełniania warunku udziału dotyczącego wymaganych uprawnień do prowadzenia określonej działalności gospodarczej lub zawodowej w oparciu o przedłożone dokumenty. Warunek zostanie uznany za spełniony, gdy Wykonawca wykaże, że posiada ważną koncesję na obrót paliwami płynnymi, wydaną zgodnie z ustawą z dnia 06.04.1920 r. Prawo energetyczne (Dz. U. 2026 r. poz. 900 z póź. zm.)
+     
+      Uwaga: Wykonawca w części IV JEDZ – Kryteria Kwalifikacji zobowiązany jest uzupełnić w sekcji A Kompetencje podsekcję: „W przypadku zamówień na usługi: konieczne posiadanie określonego zezwolenia”. Zamawiający nie wymaga wypełnienia żadnych pozostałych sekcji części IV.”
+</cbc:Description>
+                     </efac:SelectionCriteria>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+         <cbc:RecurringProcurementIndicator>true</cbc:RecurringProcurementIndicator>
+         <cbc:MultipleTendersCode listName="permission">allowed</cbc:MultipleTendersCode>
+         <cac:RequiredFinancialGuarantee>
+            <cbc:GuaranteeTypeCode listName="tender-guarantee-required">false</cbc:GuaranteeTypeCode>
+         </cac:RequiredFinancialGuarantee>
+         <cac:CallForTendersDocumentReference>
+            <ext:UBLExtensions>
+               <ext:UBLExtension>
+                  <ext:ExtensionContent>
+                     <efext:EformsExtension>
+                        <efac:OfficialLanguages>
+                           <cac:Language>
+                              <cbc:ID>POL</cbc:ID>
+                           </cac:Language>
+                        </efac:OfficialLanguages>
+                     </efext:EformsExtension>
+                  </ext:ExtensionContent>
+               </ext:UBLExtension>
+            </ext:UBLExtensions>
+            <cbc:ID>procurement_document_id</cbc:ID>
+            <cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+            <cac:Attachment>
+               <cac:ExternalReference>
+                  <cbc:URI>https://zdw-lublin.logintrade.net/zapytania_email,245427,b5f4e5cc2bd99a393f79f8d1374f3c73.html</cbc:URI>
+               </cac:ExternalReference>
+            </cac:Attachment>
+         </cac:CallForTendersDocumentReference>
+         <cac:PaymentTerms>
+            <cbc:Note languageID="POL">Zgodnie z wzorem umowy.</cbc:Note>
+         </cac:PaymentTerms>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="selection-criteria-source">epo-notice</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="reserved-procurement">none</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="reserved-execution">no</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="conditions">performance</cbc:ExecutionRequirementCode>
+            <cbc:Description languageID="POL">Zgodnie z wzorem Umowy, Opisu Przedmiotu Zamówienia</cbc:Description>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="einvoicing">required</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="ecatalog-submission">not-allowed</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="esignature-submission">true</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:AwardingTerms>
+            <cac:AwardingCriterion>
+               <cac:SubordinateAwardingCriterion>
+                  <ext:UBLExtensions>
+                     <ext:UBLExtension>
+                        <ext:ExtensionContent>
+                           <efext:EformsExtension>
+                              <efac:AwardCriterionParameter>
+                                 <efbc:ParameterCode listName="number-weight">per-exa</efbc:ParameterCode>
+                                 <efbc:ParameterNumeric>40</efbc:ParameterNumeric>
+                              </efac:AwardCriterionParameter>
+                           </efext:EformsExtension>
+                        </ext:ExtensionContent>
+                     </ext:UBLExtension>
+                  </ext:UBLExtensions>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">price</cbc:AwardingCriterionTypeCode>
+                  <cbc:Name languageID="POL">Wielkość upustu</cbc:Name>
+                  <cbc:Description languageID="POL">Oferty będą oceniane dla każdego Zadania oddzielnie.
+Kryteria oceny ofert dla Zadania 1, Zadania 2, Zadania 3,
+
+I – kryterium - znaczenie 40% - wielkość upustu (wyrażona w %)
+3.	Każda oferta będzie oceniona (punktowana) według następującego wzoru:
+Kryterium I
+        
+P1 = (Upust oferty ocenianej/ Najkorzystniejszy oferowany upust) x 10 (P1= ilość punktów w kryterium I)
+Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą ilość punktów obliczoną według wzoru:
+
+P = P1 x 40 % + P2 x 60 % 
+4.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+5.	Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą  liczbę punktów dla danej części.
+3.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+4.	Wykonawcy może być przyznane zamówienie w zakresie jednego lub kilku zadań spośród wskazanych w złożonej ofercie.
+5.	Jeżeli nie można dokonać wyboru najkorzystniejszej oferty z uwagi na to, że dwie lub więcej ofert przedstawia taką samą cenę, Zamawiający wzywa Wykonawców, którzy złożyli oferty, do złożenia w terminie określonym przez zamawiającego ofert dodatkowych.
+</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+               <cac:SubordinateAwardingCriterion>
+                  <ext:UBLExtensions>
+                     <ext:UBLExtension>
+                        <ext:ExtensionContent>
+                           <efext:EformsExtension>
+                              <efac:AwardCriterionParameter>
+                                 <efbc:ParameterCode listName="number-weight">per-exa</efbc:ParameterCode>
+                                 <efbc:ParameterNumeric>60</efbc:ParameterNumeric>
+                              </efac:AwardCriterionParameter>
+                           </efext:EformsExtension>
+                        </ext:ExtensionContent>
+                     </ext:UBLExtension>
+                  </ext:UBLExtensions>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">quality</cbc:AwardingCriterionTypeCode>
+                  <cbc:Name languageID="POL">średnia cena detaliczna brutto oleju napędowego w miesiącu październiku 2026 r.</cbc:Name>
+                  <cbc:Description languageID="POL">Oferty będą oceniane dla każdego Zadania oddzielnie.
+Kryteria oceny ofert dla Zadania 1, Zadania 2, Zadania 3,
+
+II – kryterium - znaczenie 60% - średnia cena detaliczna brutto oleju napędowego w miesiącu październiku 2026 r.
+3.	Każda oferta będzie oceniona (punktowana) według następującego wzoru:
+Kryterium II
+
+P2 = (Najniższa średnia cena za 1 litr oleju napędowego w miesiącu październiku 2026 r. / Średnia cena za 1 litr oleju napędowego oferty ocenianej w miesiącu październiku 2026 r.) x 10 (P2 = ilość punktów w kryterium II)
+
+Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą ilość punktów obliczoną według wzoru:
+
+P = P1 x 40 % + P2 x 60 % 
+4.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+5.	Za najkorzystniejszą uznana będzie oferta, która uzyska najwyższą  liczbę punktów dla danej części.
+3.	Dla każdego zadania Wykonawca będzie wybierany oddzielnie.
+4.	Wykonawcy może być przyznane zamówienie w zakresie jednego lub kilku zadań spośród wskazanych w złożonej ofercie.
+5.	Jeżeli nie można dokonać wyboru najkorzystniejszej oferty z uwagi na to, że dwie lub więcej ofert przedstawia taką samą cenę, Zamawiający wzywa Wykonawców, którzy złożyli oferty, do złożenia w terminie określonym przez zamawiającego ofert dodatkowych.
+</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+            </cac:AwardingCriterion>
+         </cac:AwardingTerms>
+         <cac:AdditionalInformationParty>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:AdditionalInformationParty>
+         <cac:TenderRecipientParty>
+            <cbc:EndpointID>https://zdw-lublin.logintrade.net/zapytania_email,245427,b5f4e5cc2bd99a393f79f8d1374f3c73.html</cbc:EndpointID>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:TenderRecipientParty>
+         <cac:TenderEvaluationParty>
+            <cac:PartyIdentification>
+               <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:TenderEvaluationParty>
+         <cac:TenderValidityPeriod>
+            <cbc:DurationMeasure unitCode="DAY">90</cbc:DurationMeasure>
+         </cac:TenderValidityPeriod>
+         <cac:AppealTerms>
+            <cac:PresentationPeriod>
+               <cbc:Description languageID="POL">6.	Terminy wnoszenia odwołań:
+1)	Odwołanie wnosi się w terminie:
+a)	10 dni od dnia przekazania informacji o czynności zamawiającego stanowiącej podstawę jego wniesienia, jeżeli informacja została przekazana przy użyciu środków komunikacji elektronicznej,
+b)	15 dni od dnia przekazania informacji o czynności zamawiającego stanowiącej podstawę jego wniesienia, jeżeli informacja została przekazana w sposób inny niż określony w lit. a.
+2)	Odwołanie wobec treści ogłoszenia wszczynającego postępowanie o udzielenie zamówienia lub konkurs lub wobec treści dokumentów zamówienia wnosi się w terminie 10 dni od dnia publikacji ogłoszenia w Dzienniku Urzędowym Unii Europejskiej lub zamieszczenia dokumentów zamówienia na stronie internetowej.
+3)	Odwołanie w przypadkach innych niż określone w pkt 6.1) i 6.2) wnosi się w terminie 10 dni od dnia, w którym powzięto lub przy zachowaniu należytej staranności można było powziąć wiadomość o okolicznościach stanowiących podstawę jego wniesienia.
+4)	Jeżeli zamawiający nie opublikował ogłoszenia o zamiarze zawarcia umowy lub mimo takiego obowiązku nie przesłał wykonawcy zawiadomienia o wyborze najkorzystniejszej oferty, odwołanie wnosi się nie później niż w terminie:
+a)	30 dni od dnia publikacji w Dzienniku Urzędowym Unii Europejskiej ogłoszenia o udzieleniu zamówienia,
+b)	6 miesięcy od dnia zawarcia umowy, jeżeli zamawiający:
+- nie opublikował w Dzienniku Urzędowym Unii Europejskiej ogłoszenia o udzieleniu zamówieniu albo
+</cbc:Description>
+            </cac:PresentationPeriod>
+            <cac:AppealInformationParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealInformationParty>
+            <cac:AppealReceiverParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealReceiverParty>
+            <cac:MediationParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0005</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:MediationParty>
+         </cac:AppealTerms>
+         <cac:Language>
+            <cbc:ID>POL</cbc:ID>
+         </cac:Language>
+         <cac:PostAwardProcess>
+            <cbc:ElectronicOrderUsageIndicator>true</cbc:ElectronicOrderUsageIndicator>
+            <cbc:ElectronicPaymentUsageIndicator>true</cbc:ElectronicPaymentUsageIndicator>
+         </cac:PostAwardProcess>
+      </cac:TenderingTerms>
+      <cac:TenderingProcess>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efbc:AccessToolName>Platforma zakupowa Logintrade</efbc:AccessToolName>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:SubmissionMethodCode listName="esubmission">required</cbc:SubmissionMethodCode>
+         <cbc:GovernmentAgreementConstraintIndicator>true</cbc:GovernmentAgreementConstraintIndicator>
+         <cbc:AccessToolsURI>www.zdw.lublin.pl</cbc:AccessToolsURI>
+         <cac:TenderSubmissionDeadlinePeriod>
+            <cbc:EndDate>2026-12-08+01:00</cbc:EndDate>
+            <cbc:EndTime>09:30:00+01:00</cbc:EndTime>
+         </cac:TenderSubmissionDeadlinePeriod>
+         <cac:NoticeDocumentReference>
+            <cbc:ID>99661-2026</cbc:ID>
+            <cbc:ReferencedDocumentInternalAddress>LOT-0008</cbc:ReferencedDocumentInternalAddress>
+         </cac:NoticeDocumentReference>
+         <cac:OpenTenderEvent>
+            <cbc:OccurrenceDate>2026-12-08+01:00</cbc:OccurrenceDate>
+            <cbc:OccurrenceTime>10:00:00+01:00</cbc:OccurrenceTime>
+            <cbc:Description languageID="POL">1.	Wykonawca składa ofertę za pośrednictwem Platformy do dnia 08.12.2026 r. do godz.09:30
+2.	Zamawiający zgodnie z art. 222 ust. 4 ustawy Pzp, najpóźniej przed otwarciem ofert, udostępni na stronie internetowej prowadzonego postępowania informację o kwocie, jaką zamierza przeznaczyć na sfinansowanie zamówienia.
+3.	Otwarcie ofert nastąpi w dniu 08.12.2026 r. o godz. 10:00 na Platformie poprzez odszyfrowanie i otwarcie ofert.
+
+</cbc:Description>
+            <cac:OccurenceLocation>
+               <cbc:Description languageID="POL">Zarząd Dróg Wojewódzkich w Lublinie, Rejon Dróg Wojewódzkich w Zamościu,
+22 - 400 Zamość, ul. Stefana Batorego 2</cbc:Description>
+            </cac:OccurenceLocation>
+         </cac:OpenTenderEvent>
+         <cac:AuctionTerms>
+            <cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+         </cac:AuctionTerms>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+      </cac:TenderingProcess>
+      <cac:ProcurementProject>
+         <cbc:ID schemeName="InternalID">R8.ST.372.26.2026.eb Zadanie 3</cbc:ID>
+         <cbc:Name languageID="POL">Zadanie nr 3 - Rejon Dróg Wojewódzkich w Zamościu i Obwód Drogowy w Zamościu</cbc:Name>
+         <cbc:Description languageID="POL">1.	Przedmiotem zamówienia jest: Dostawa paliw płynnych oraz materiałów eksploatacyjnych do pojazdów i sprzętu służbowego.
+2.	Zakres zamówienia obejmuje: 
+3)	Zadanie nr 3 - Rejon Dróg Wojewódzkich w Zamościu i Obwód Drogowy w Zamościu
+Dostawy polegać będą na:
+a)	tankowaniu benzyny bezołowiowej Pb-95, Pb-98 w ilości do 300 litrów .
+b)	tankowaniu oleju napędowego w ilości do  8 500 litrów 
+c)	zakupie materiałów eksploatacyjnych bezpośrednio związanych z zabezpieczeniem sprawności technicznej samochodu (w szczególności płyn do chłodnic, płyn do spryskiwaczy szyb, ADBLUE, żarówki, rękawice ochronne, ściereczki, itp.) – wg potrzeb
+3.	Warunki dostawy:
+a)	Tankowanie pojazdów i zakup materiałów eksploatacyjnych - bezgotówkowe w stacji paliw Wykonawcy.
+b)	Lokalizacja stacji paliw dostępna dla Zamawiającego co najmniej w dni nie będące dniami ustawowo wolnymi od pracy w godz. co najmniej od 7.00 do 15.00:
+Zadanie nr 3 – w odległości do max 8 km od siedziby Rejonu Dróg Wojewódzkich w Zamościu i Obwód Drogowy w Zamościu
+c)	Wydawanie kierowcy po każdym tankowaniu dokumentu potwierdzającego fakt pobrania paliw do samochodu służbowego lub sprzętu oraz materiałów eksploatacyjnych, zawierającego: Nr karty paliwowej, godzinę, datę wykonania ww. z potwierdzeniem wykonania tankowania bądź zakupu w karcie drogowej / raporcie dziennym. 
+d)	Zamawiający dopuszcza ewidencjonowanie i rozliczanie pobranych paliw i materiałów eksploatacyjnych przy wykorzystaniu kart paliwowych mikro-procesorowych, o ile korzystanie z nich będzie zgodne z zapisami umowy oraz, że Zamawiający nie będzie ponosił dodatkowych kosztów związanych z tytułu ich wydania i eksploatacji.
+e)	Zamawiający, dopuszczając możliwość rozliczania dostaw przy użyciu kart paliwowych mikro-procesowych zaakceptuje, aby karty paliwowe wydane zostały w ciągu 15 dni roboczych od przedłożenia wniosku / zamówienia na karty przez Zamawiającego po podpisaniu umowy lub przedłożenia wniosku / zamówienia w przypadku blokady danej karty (utrata, zmiana danych, itp.) lub zamówienia nowej karty.
+f)	Zamawiający nie wyraża zgody na ponoszenie jakichkolwiek opłat z tytułu wydania i użytkowania kart. Koszty te powinny być wkalkulowane w cenę ofertową (np. ewentualny upust).
+g)	Zapewnienie, że fakturowana cena paliwa i ceny za pozostałe zakupione materiały eksploatacyjne będą zgodne z cenami obowiązującymi u Wykonawcy w momencie dokonywania zakupu z uwzględnieniem zaoferowanego upustu.
+h)	Wystawianie zbiorczych faktur VAT, regulujących należności za zakup paliw i materiałów eksploatacyjnych nie częściej niż 2 razy w miesiącu, tj. od 1 do 15 dnia danego miesiąca i od 16 do ostatniego dnia danego miesiąca. Za datę sprzedaży uznaje się ostatni dzień danego okresu rozliczeniowego.
+i)	W przypadkach szczególnych, takich jak awaria, remont, modernizacja, czy czasowe wyłączenie stacji Zamawiający dopuszcza możliwość korzystania z innych stacji należących do Wykonawcy.
+j)	Zamawiający zastrzega sobie możliwość zmiany asortymentu dostawy jednego paliwa na drugie w ramach maksymalnej wartości całego zamówienia.
+k)	Zamawiający zastrzega sobie prawo zmniejszenia zamawianych ilości paliw odpowiednio dla potrzeb RDW.
+l)	Paliwa muszą spełniać wymagania określone w Rozporządzeniu Ministra Klimatu i Środowiska z dnia 26 czerwca 2024 r. w sprawie wymagań jakościowych dla paliw ciekłych (Dz.U.2024 poz. 1018 z 27.07.2024r.). Zamawiający dopuszcza dostawy paliw płynnych spełniających wymagania według innych norm niż wskazane w Rozporządzeniu Ministra Klimatu i Środowiska z dnia 26 czerwca 2024r. (Dz.U.2024 poz. 1018 z 27.07.2024r.), przy czym parametry w nich zawarte muszą spełniać co najmniej wymagania określone zawarte w Rozporządzeniu.   
+4.	Wykonawca otrzyma wynagrodzenie za faktyczne ilości wykonanej dostawy.
+5.	Zamawiający zastrzega sobie możliwość zmiany asortymentu dostawy jednego paliwa na drugie w ramach maksymalnej wartości całego zamówienia.
+6.	Zamawiający przekaże Wykonawcy „Wykaz pojazdów służbowych i osób upoważnionych do odbioru paliw i materiałów eksploatacyjnych”. Zmiana wykazu środków transportu oraz wykazu kierowców nie wymaga zmiany niniejszej umowy, wystarczającym jest przedłożenie zmienionego wykazu upoważnionemu pracownikowi Wykonawcy, za potwierdzeniem odbioru.
+7.	Zakupu paliwa i materiałów eksploatacyjnych dla Zamawiającego dokonywać będą upoważnieni kierowcy Zamawiającego.
+8.	Zamówienie należy wykonać zgodnie z opisem przedmiotu zamówienia.
+</cbc:Description>
+         <cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+         <cbc:Note languageID="POL">5.	Wykonawca obowiązany jest dołączyć do oferty:
+1)	ofertę przetargową (z ceną brutto, netto i z podatkiem VAT), wraz z arkuszem kalkulacyjnym załącznik A1, A2, A3.
+2)	dowód wniesienia wadium – jeśli jest wymagane jego wpłacenie przez Zamawiającego;
+3)	oświadczenie, o którym mowa w pkt IX. 2. SWZ (JEDZ) wraz z oświadczeniem o braku podstaw wykluczenia z ustawy i rozporządzenia sankcyjnego (wzór - Załącznik G) oraz oświadczeniem o braku podstaw wykluczenia z ustawy i rozporządzenia sankcyjnego dla podmiotu trzeciego (wzór - Załącznik H – jeżeli dotyczy);
+4)	zobowiązanie lub inne dokumenty, o których mowa w pkt X. 4 SWZ (jeżeli dotyczy) oraz oświadczenie „Wykonawców wspólnie ubiegających się o udzielenie zamówienia” - załącznik D (jeżeli dotyczy).
+5)	potwierdzenie umocowania do działania w imieniu wykonawcy lub podmiotu udostępniającego zasoby: 
+a)	wykonawca lub podmiot udostępniający zasoby w celu potwierdzenia, że osoba działająca w imieniu wykonawcy lub podmiotu udostępniającego zasoby jest umocowana do jego reprezentowania, składa wraz z ofertą odpis lub informację z Krajowego Rejestru Sądowego, Centralnej Ewidencji i Informacji o Działalności Gospodarczej lub innego właściwego rejestru;
+b)	wykonawca lub podmiot udostępniający zasoby nie jest zobowiązany do złożenia dokumentów, o których mowa w lit a), jeżeli zamawiający może je uzyskać za pomocą bezpłatnych i ogólnodostępnych baz danych, o ile wykonawca wskazał dane umożliwiające dostęp do tych dokumentów.
+c)	jeżeli w imieniu wykonawcy lub podmiotu udostępniającego zasoby działa osoba, której umocowanie do jego reprezentowania nie wynika z dokumentów, o których mowa w lit a), zamawiający żąda od wykonawcy lub podmiotu udostępniającego zasoby złożenia wraz z ofertą pełnomocnictwa lub innego dokumentu potwierdzającego umocowanie do reprezentowania wykonawcy lub podmiotu udostępniającego zasoby. 
+6)	Pełnomocnictwo do reprezentowania wykonawców wspólnie ubiegających się o udzielenie zamówienia w postępowaniu o udzielenie zamówienia albo do reprezentowania ich w postępowaniu i zawarcia umowy w sprawie zamówienia publicznego (jeżeli dotyczy).
+6.	Pełnomocnictwo o którym mowa w pkt XVII. Pkt. 5 ppkt 5) lit c) i ppkt 6) SWZ składa się, pod rygorem nieważności w postaci elektronicznej opatrzonej kwalifikowanym podpisem elektronicznym. 
+4.	Ofertę składa się, pod rygorem nieważności, w formie elektronicznej (tj. opatrzoną kwalifikowanym podpisem elektronicznym) w formatach danych określonych w przepisach wydanych na podstawie art. 18 ustawy z dnia 17 lutego 2005 r. o informatyzacji działalności podmiotów realizujących zadania publiczne (Dz. U. z 2025 r. poz. 1703 z późn. zm.), z uwzględnieniem rodzaju przekazywanych danych. Zamawiający rekomenduje podpisywanie oferty, oświadczeń oraz innych dokumentów tzw. podpisem wewnętrznym, znajdującym się wewnątrz pliku podpisywanego (np. podpis w formacie PAdES, używany do podpisywania plików w PDF). To oznacza, że tak podpisany dokument jest przekazywany Zamawiającemu jako jeden plik.
+Zgodnie z art. 13 ust. 1 i 2 rozporządzenia Parlamentu Europejskiego i Rady (UE) 2016/679 z dnia 27 kwietnia 2016 r. w sprawie ochrony osób fizycznych w związku z przetwarzaniem danych osobowych i w sprawie swobodnego przepływu takich danych oraz uchylenia dyrektywy 95/46/WE (ogólne rozporządzenie o ochronie danych) (Dz. Urz. UE L 119 z 04.05.2016, str. 1), dalej „RODO”, informuję, że: 
+	administratorem Pani/Pana danych osobowych jest Dyrektor ZDW w Lublinie, ul. Bohdana Dobrzańskiego 3, 20-262 Lublin.
+	z inspektorem danych osobowych Zarządu Dróg Wojewódzkich w Lublinie można skontaktować się za pomocą e-maila: redacted@example.invalid*
+</cbc:Note>
+         <cbc:SMESuitableIndicator>true</cbc:SMESuitableIndicator>
+         <cac:RequestedTenderTotal>
+            <cbc:EstimatedOverallContractAmount currencyID="PLN">0</cbc:EstimatedOverallContractAmount>
+         </cac:RequestedTenderTotal>
+         <cac:MainCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09134100</cbc:ItemClassificationCode>
+         </cac:MainCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09132100</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09211000</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">24960000</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">39831500</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:AdditionalCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">09211100</cbc:ItemClassificationCode>
+         </cac:AdditionalCommodityClassification>
+         <cac:RealizedLocation>
+            <cbc:Description languageID="POL">Drogi Wojewódzkie</cbc:Description>
+            <cac:Address>
+               <cbc:StreetName>ul. Stefana Batorego 2</cbc:StreetName>
+               <cbc:CityName>Zamość</cbc:CityName>
+               <cbc:PostalZone>22-400</cbc:PostalZone>
+               <cbc:CountrySubentityCode listName="nuts">PL814</cbc:CountrySubentityCode>
+               <cac:Country>
+                  <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+               </cac:Country>
+            </cac:Address>
+         </cac:RealizedLocation>
+         <cac:PlannedPeriod>
+            <cbc:StartDate>2027-01-01+01:00</cbc:StartDate>
+            <cbc:EndDate>2027-12-31+01:00</cbc:EndDate>
+         </cac:PlannedPeriod>
+      </cac:ProcurementProject>
+   </cac:ProcurementProjectLot>
+</ContractNotice>

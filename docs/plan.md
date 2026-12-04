@@ -1,16 +1,17 @@
 # Tender Radar: GenAI & Context Engineering Architecture on Databricks Free Edition
 
-Lukasz · exported 2 December 2026 from the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky), which stays the living version
+Lukasz · updated 4 December 2026. This file is the overview and the source of truth for decisions: goals, principles, Free Edition constraints, governance, delivery and open questions. The design of each part of the system is in [architecture/](architecture/README.md), one document per numbered part of the reference architecture. Why each choice was made is in [decisions.md](decisions.md), and the evidence for every verified claim is in [spike-results.md](spike-results.md). The [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) mirrors this overview and links to the part documents (synced 4 December 2026).
 
 ## Summary
 
-Tender Radar is a single-domain GenAI system over EU public tenders from TED. It is built extract-first: deterministic parsing and AI Functions turn notices into governed tables, so most questions become SQL, not retrieval. One code-first agent then retrieves the rest just in time through a small set of tools. Every choice below uses current, non-legacy Databricks building blocks as of December 2026. Anything I could not confirm is marked as unverified and listed in Open questions.
+Tender Radar is a single-domain GenAI system over public tenders from TED, the EU's tender journal, starting with Polish buyers. It is built extract-first: deterministic parsing and AI Functions turn notices into governed tables, so most questions become SQL, not retrieval. One code-first agent then retrieves the rest just in time through a small set of tools. Every choice below uses current, non-legacy Databricks building blocks as of December 2026. Anything I could not confirm is marked as unverified and listed in Open questions.
 
 **What it does for a user (a small company bidding on tenders):**
 
 - Daily: scores every new notice against the company profile in batch, with no agent involved.
 - On demand: answers questions such as "which open IT tenders in Silesia fit us, and what experience do they require?" with citations to the notice text.
 - Analytics: answers questions such as "how much did Polish hospitals spend on imaging equipment this year?"
+- In Genie: the same questions can be asked of the Genie Agent or Genie One, with no app, because all three read the same governed context.
 
 **Headline decisions:**
 
@@ -20,9 +21,11 @@ Tender Radar is a single-domain GenAI system over EU public tenders from TED. It
 | 2 | Hybrid retrieval: a small context up front, the rest just in time through tools | Current context engineering guidance; tender text is long and fairly static |
 | 3 | One agent plus deterministic workflows, not multi-agent | One domain; Databricks and Anthropic both advise starting simple |
 | 4 | Genie Agent as the analytics tool, not an agent writing raw SQL | Grounds answers in curated semantics and keeps the main agent's context small |
-| 5 | Agent Bricks CLI on Agent Runtime, tools through managed MCP servers, sessions and memory on Lakebase | The current recommended path; Model Serving agents, Knowledge Assistant and Supervisor are legacy |
-| 6 | Measure five variants (Genie Agent, Genie Agent with documents, Genie One over the ontology, classic RAG, just-in-time agent) with MLflow 3 | Answers "RAG or just-in-time?" with evidence on this data |
-| 7 | Everything declared in code: bundles for data and search, agent.toml for the agent | Reproducible, reviewable, matches the platform's current tooling |
+| 5 | A LangGraph agent on the Agent Bricks default template, its tools, tracing and prompts declared in `agent.toml`, deployed as a Databricks App by the bundle; sessions and memory on Lakebase | Agent Bricks with MLflow 3 is the current Databricks path for code agents. `agentbricks deploy` cannot create its managed Runtime Store on Free Edition, but the template deployed by the bundle runs with its tool bindings, user auth and chat UI (spike B5 to B9). Model Serving agents, Knowledge Assistant and Supervisor are legacy |
+| 6 | Measure four variants (Genie Agent, Genie One over the ontology, classic RAG, just-in-time agent) with MLflow 3 | Answers "RAG or just-in-time?" with evidence on this data |
+| 7 | Everything declared in one bundle with one target, the agent app included | Reproducible and reviewable; Free Edition has one workspace, and the bundle grants the app what its `agent.toml` tools need |
+| 8 | Three doors to the same context: the agent's chat app, the Genie Agent and Genie One | The same UC functions, metric views and extracted tables serve all three, so users can ask in Genie without the app, and the evaluation compares the doors |
+| 9 | MLflow 3 end to end: tracing, `mlflow.genai.evaluate()` with judges, evaluation datasets, Prompt Registry, feedback and monitoring | One quality loop for every door; the MLflow 2 evaluation API is legacy |
 
 ## Design principles
 
@@ -34,7 +37,7 @@ Seven principles drive every later section. Each comes from a current Anthropic 
 | P2 | Context is a finite attention budget: give the model the smallest high-signal set of tokens | Short system prompt, few tools, concise tool outputs, no pre-stuffed chunks | Anthropic, Effective context engineering |
 | P3 | Hybrid retrieval: some context up front for speed, the rest explored just in time | Company profile up front; tenders found and read through tools | Anthropic, Effective context engineering; Databricks DAIS 2026 Agent Bricks post |
 | P4 | Structure first: semantics in Unity Catalog beat an agent guessing SQL over raw tables | Column comments, metric views and a curated Genie Agent | Databricks, managed MCP tool selection guidance; Unity Catalog semantics |
-| P5 | Few, consolidated, well-described tools that return meaningful, token-efficient results | 4 tools, human-readable IDs, a concise/detailed switch, paging | Anthropic, Writing effective tools for agents |
+| P5 | Few, consolidated, well-described tools that return meaningful, token-efficient results | 4 retrieval tools and 1 memory tool, human-readable IDs, a concise/detailed switch, paging | Anthropic, Writing effective tools for agents |
 | P6 | Isolate heavy work in clean contexts that return condensed results | Genie Agent answers analytics in its own context and returns a summary | Anthropic, Effective context engineering (sub-agents) |
 | P7 | Evaluation-driven development | Every change is scored on a fixed evaluation set before it ships | Anthropic, Building effective agents; Databricks MLflow 3 evaluation |
 
@@ -44,7 +47,7 @@ Just-in-time does not mean "no index". The AI Search index stays; the agent call
 
 ## Free Edition constraints
 
-The design fits the documented Free Edition limits, but several services it relies on are Beta or preview and Free Edition availability is not stated for them. Day one is a verification spike, not building.
+The design fits the documented Free Edition limits, but several services it relies on are Beta or preview and Free Edition availability is not stated for them. Phase 0 is a verification spike, not building; it ran in five rounds on 2 and 3 December 2026.
 
 **Documented limits and how the design respects them** ([Free Edition limitations](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)):
 
@@ -55,373 +58,153 @@ The design fits the documented Free Edition limits, but several services it reli
 | 5 concurrent job tasks | Job DAG has at most 5 tasks |
 | 1 active pipeline per pipeline type | One Lakeflow pipeline holds bronze, silver and gold |
 | 1 AI Search endpoint, 1 search unit; no Direct Vector Access | One Delta Sync index (two only if the endpoint allows, for the chunking experiment) |
-| Up to 3 apps, each stopped 24 h after start | The agent uses 1 slot (Agent Runtime runs on Apps); Genie Workbench uses 1 while tuning; 1 stays free |
-| 1 Lakebase project, scale-to-zero | Holds agent sessions and long-term memory; no separate app database |
-| Quota exceeded → compute off for the rest of the day | AI Functions process each document once (incremental) with a daily cap; start with Polish notices in a few CPV areas, filter with SQL before any LLM call, and run the full evaluation weekly |
+| Up to 3 apps, each stopped 24 h after start | The agent app uses 1 slot and is started before demos and smoke tests; Genie Workbench uses 1 while tuning; another project's app holds the third |
+| 1 Lakebase project; managed stores must have scale-to-zero | One project, declared in the bundle with scale-to-zero on, holds agent sessions and long-term memory. The Agent Bricks managed Runtime Store breaks this rule, so `agentbricks deploy` is not used; the template's Runtime Store runs on this project instead. Suspend timeout at least 300 s and minimum size 1 CU on this tier |
+| Quota exceeded → compute off for the rest of the day | AI Functions process each document once (incremental) with a daily cap; start with Polish notices in two CPV divisions (72 and 48, D6), filter with SQL before any LLM call, and run the full evaluation weekly |
 | Knowledge Assistant unsupported | Not needed: it is legacy anyway |
+| One workspace | One bundle target: no dev and prod copies of data, AI Function spend or apps |
 
-**Day-one checklist.** Each item gates a section of this design; the fallback keeps the project buildable if it fails.
+**Verification status (3 December 2026).** Five spike rounds checked the tooling, the agent's packaging, the data and document path, the semantics, the Genie doors, MLflow 3 and the CI identity; evidence is in [spike-results.md](spike-results.md). Only the cost per document (0.6) still waits for billing data.
 
-- [ ] `ai_parse_document`, `ai_extract` (v2.1) and `ai_prep_search` (Beta) run on a sample PDF. Fallback: `ai_query` with a hosted model for extraction, fixed-size chunking for search.
-- [ ] AI Search: create an endpoint and a Delta Sync index with managed embeddings; run a hybrid query. Fallback: none needed, it is a documented Free Edition feature.
-- [ ] Verified on (2 December 2026): **Managed MCP Servers**, the **Agent Bricks CLI**, **Genie Agent volumes**, **Genie Ontology** and the **Genie One MCP server**. **Agent Memory Sessions** is off, so sessions and memory use the Lakebase project.
-- [ ] `agentbricks init`, `dev` and `deploy` work and the deployment appears under Apps. Fallback: run the agent locally with agentbricks dev for evaluation and demos, and deploy once it works.
-- [ ] A Genie Agent can be created on the gold tables, and a metric view can be created, queried with MEASURE() and attached to it. Attaching a Volume is Public Preview; check it separately.
-- [ ] Check which foundation models the workspace exposes for the agent and for LLM judges, and whether Unity AI Gateway fronts them. Fallback: call the Foundation Model API endpoints directly.
+Verified in this workspace:
 
-**Avoided on purpose:** the other `system.ai` Beta MCPs (`dbsql`, `web_search`, `sandbox`). A raw SQL tool goes against P5, and the agent needs neither web search nor a code sandbox. The one `system.ai` server used is Genie One MCP, verified on.
+- Unity AI Gateway with 8 `system.ai` chat models and no Claude model. Embedding endpoints include `databricks-qwen3-embedding-0-6b`, which ranked Polish and cross-language queries correctly in a small test.
+- Managed MCP servers for UC functions, a Genie Agent and an AI Search index (query string only, no filters), and the Genie One MCP server.
+- AI Search from a bundle: a STANDARD endpoint and a Delta Sync `HYBRID` index with managed embeddings; filtered hybrid queries through the REST API.
+- Genie Agents from a bundle with the `genie_spaces` resource. Genie Agents were formerly called Genie spaces; the API paths (`/api/2.0/genie/spaces`), the `space_id` field, the CLI's `genie` commands and the bundle's `genie_spaces` resource keep the old name. The newer `genie_agents` resource calls `POST /api/2.0/genie/agents`, which returns 404 here and which the docs do not describe.
+- Agent Bricks CLI 0.11.0: under `agentbricks deploy` the default server fails with "Scale-to-zero must be enabled for this workspace tier". Deployed by a bundle, the same default template runs with its `agent.toml` tool bindings and its chat UI; this is the chosen setup. With the project's Lakebase database as an app resource, its Runtime Store and a LangGraph checkpointer keep runs and conversations across an app restart, and the bound prompt and model service load.
+- A bundle-deployed agent app: a UC function tool as the app, the Genie tool as the signed-in user (`user_api_scopes: [genie]`; the Genie message carries the caller's user ID), the filtered search tool as the app, and the default template's chat UI. Start after stop works from the CLI.
+- Genie doors: a Genie Agent called a UC table function by itself to answer a tender question, and Genie One answered the same question from the silver table.
+- One pipeline publishing to the three layer catalogs: default catalog for bronze, `catalog.schema.table` names for silver and gold.
+- Catalogs: `CREATE CATALOG` in SQL works (Default Storage). The bundle's `catalogs` resource and the catalogs API fail: "Metastore storage root URL does not exist". Schemas and Volumes deploy from the bundle.
+- ECB rates: the ECB Data API returns daily EUR/PLN as CSV from an ordinary machine (the GitHub Actions case).
+- Documents: `ai_parse_document` 2.0, `ai_extract` 2.1 with page citations and `ai_prep_search` on a real Polish SWZ, in a serverless pipeline; streaming tables with `pipelines.reset.allowed = false` process each new file once and keep their rows through a full refresh.
+- Semantics: a metric view (YAML 1.1, Polish synonyms) queried with `MEASURE()`, also from a SQL table function; a Domain, a Page and a certification, after which Genie One found the certified view by itself.
+- MLflow 3 in a serverless job: a UC evaluation dataset, `mlflow.genai.evaluate()` with built-in and custom judges, spans uploaded, a LoggedModel linked to its traces and a labeling session.
+- TED: 596 open Polish tenders in 30 days in the target divisions; search needs back-off on 429. The daily and monthly XML packages hold exactly the Polish notices that search lists, so the fetcher reads packages and checks them against search (1.2a, 1.2b).
+- Genie Agent mode through `POST /api/2.0/genie/agents/{space_id}/responses`, including MCP connections on a Genie Agent (`system.ai.dbsql`, and an MCP service registered in Unity Gateway) and tool approvals.
+- A workspace service principal for CI, created by the owner: OAuth M2M sign-in, upload to a Volume, bundle deploy, a serverless job and SQL; as a workspace admin it deploys a job that runs as the owner, and that job reaches Genie's MCP tools (0.19).
+- Refused here: attaching a Volume to a Genie Agent (`REQUIRED_MODEL_NOT_AVAILABLE`), so variant A+ is dropped. Refused too: `vector_search()` inside Genie's own SQL (403 on the index), so Genie Chat mode answers from the extracted tables; in Agent mode text search works through the `system.ai.dbsql` MCP. Open: trace span data does not upload from the app (`Connection refused` to the workspace storage host; it does from a serverless job), and storing traces in Unity Catalog needs a preview and a region this workspace does not have.
+- Not available either: Unity Gateway service policies (guardrails, including a Jailbreak check for prompt injection): no Policies tab in the UI; they are Beta and switched on from the Previews page.
+- The Previews page is not available.
 
-**Use everything new that is already on.** A Free Edition user has neither workspace admin nor account admin rights, so no Preview or Beta toggle can be switched on: a feature behind a toggle is usable only if it is already on in the workspace. Databricks' [release types](https://docs.databricks.com/aws/en/release-notes/release-types) page says Beta is on by default in Premium workspaces and off in Enterprise ones, and does not say which applies to Free Edition. So day one is a check of what works, and every feature on the critical path has a fallback that needs no toggle.
+Phase 0, third round (3 December 2026; evidence in `spike-results.md`):
+
+- [x] `ai_parse_document`, `ai_extract` (v2.1) and `ai_prep_search` (Beta) on sample documents. Cost per document: waiting for billing data.
+- [x] `pipelines.reset.allowed = false` on AI tables: a full refresh is not refused, but the guarded tables keep their rows and nothing is paid for again.
+- [x] A metric view (YAML 1.1) queried with `MEASURE()` and attached to the Genie Agent; a UC SQL function can query it.
+- [x] A Domain, a Page and a certification, by script.
+- [x] A Lakebase project from the bundle with scale-to-zero, reached from the bundle-deployed app with an OAuth token.
+- [x] Trace span data: uploads from evaluation jobs, not from the app.
+- [x] TED API sampling: Polish notices per CPV division and the share with usable requirement text (low: 22 of 50).
+- [x] Agent Bricks: the Runtime Store on the project's own Lakebase survives a restart; a prompt bound from the MLflow Prompt Registry and a model bound through a UC model service both load.
+- [x] Text search inside Genie: fails in Chat mode, so Genie answers from the extracted tables; works in Agent mode through an MCP connection (fourth round).
+- [x] MLflow 3 on Free Edition: an evaluation dataset in Unity Catalog, `mlflow.genai.evaluate()` in a serverless job with spans uploaded, a LoggedModel version, one labeling session.
+
+**Avoided on purpose for the agent:** the `system.ai` Beta MCPs `dbsql`, `web_search` and `sandbox`. A raw SQL tool goes against P5, and the agent needs neither web search nor a code sandbox. The Genie Agent is the exception for `dbsql`: in Agent mode it reaches document search through it (D9b). Its guidance steers Genie to `search_documents` but does not restrict it, so the tool can run any SQL the asking user may run; it widens nothing beyond that user's own grants, and Genie asks for approval once per conversation. Genie One MCP serves variant D and outside clients.
+
+**Use everything new that is already on.** The owner's user is in the workspace `admins` group, but the Previews page is not available to it and there is no account admin, so no Preview or Beta toggle can be switched on: a feature behind a toggle is usable only if it is already on in the workspace. Databricks' [release types](https://docs.databricks.com/aws/en/release-notes/release-types) page says Beta is on by default in Premium workspaces and off in Enterprise ones, and does not say which applies to Free Edition. So Phase 0 checks what works, and every feature on the critical path has a fallback that needs no toggle.
 
 | Feature | Release stage | In this workspace | Used for |
 | --- | --- | --- | --- |
-| Agent Bricks CLI and Agent Runtime | Beta | CLI verified on | The agent, deployed as an app |
-| Managed MCP Servers | Public Preview | Verified on | All four agent tools: AI Search, UC functions, Genie |
-| Genie Agent volumes | Beta | Verified on | Variant A+: Genie with the tender PDFs |
+| Agent Bricks CLI and default template | Beta (its help says experimental) | 0.11.0: `agentbricks deploy` fails on the managed Runtime Store; the template deployed by a bundle runs with its tool bindings, user auth, chat UI, a Runtime Store on the project's Lakebase and the prompt and model bindings | The agent's server, tool bindings, tracing, prompt and model bindings; scaffolding, local runs and inspection |
+| Managed MCP Servers | Public Preview | Verified: UC functions, Genie Agent, AI Search (query only) | `tenders_find` and `tenders_get` (the Agent Bricks UC function binding uses the UC functions server) |
+| Genie API (`/api/2.0/genie/spaces`) and the `genie_spaces` bundle resource | GA | Verified; the `genie_agents` resource returns 404 | The curated Genie Agent |
+| AI Search hybrid index (`index_subtype: HYBRID`) | Beta field | Verified | `tenders_search_text` |
+| Genie Agent volumes | Beta | Refused here: attaching a Volume to a Genie Agent fails with `REQUIRED_MODEL_NOT_AVAILABLE` | Not used; variant A+ dropped |
 | Genie Ontology | GA since 11 November 2026 | Available; empty until assets exist | Business context for Genie: certified metric views, a Domain and a glossary Page |
-| Genie One MCP server | Beta | Verified on | Variant D, and asking Tender Radar from Claude or ChatGPT |
-| Lakebase | Included in Free Edition, one project | Available | Agent sessions and long-term memory |
+| Genie Agent mode and MCP connections on a Genie Agent | Agent mode API enabled here; `system.ai.dbsql` is Beta | Verified: `system.ai.dbsql` and a Unity Gateway MCP service both reached the index (0.17e, 0.17f) | Document text search in the Genie Agent, Agent mode only (D9b) |
+| Genie One MCP server | Beta | Verified on; Genie One answered a tender question from the silver table | Variant D, the workspace-wide door, and asking Tender Radar from Claude or ChatGPT |
+| Lakebase | Included in Free Edition, one project | Verified from the bundle with scale-to-zero (suspend at least 300 s, minimum 1 CU) | The agent's run state, sessions and long-term memory |
 | Managed agent memory and agent sessions | Beta | Off, and a Free Edition user cannot switch it on | Replaced by the Lakebase project |
-| `ai_prep_search` | Beta | Check on day one | Context-enriched chunks; fallback: chunk by section header in SQL |
-| Metric views (query-time joins Beta) | Core feature | Available | Every number the system reports |
-| Document Intelligence: `ai_parse_document`, `ai_extract`, `ai_classify` | GA | Available | Extract-first pipeline |
-| Unity AI Gateway | GA in full workspaces | Check on day one | Governed model access; fallback: Foundation Model API endpoints directly |
+| `ai_prep_search` | Beta | Verified on a real SWZ and in the serverless pipeline (0.3, 0.4); table-heavy DOCX chunks run long, up to 18,900 characters | Context-enriched chunks, version pinned; fallback: chunk by section header in SQL |
+| Metric views (query-time joins Beta) | Core feature | Verified (0.7): YAML 1.1 with synonyms and formats, `MEASURE()`, also inside a SQL table function | Every number the system reports |
+| Document Intelligence: `ai_parse_document`, `ai_extract`, `ai_classify` | GA | Verified: `ai_parse_document` 2.0 and `ai_extract` 2.1 with citations on a real SWZ (0.3); `ai_classify` not tried | Extract-first pipeline |
+| Unity AI Gateway | GA | Verified: 8 chat models | The agent's model calls |
+| Unity Gateway service policies (guardrails) | Beta, a Previews toggle | Not available: no Policies tab | Not used; every `memory_update` write needs the user's approval instead (D13) |
 | Genie Code | Included in Free Edition | Available | Writing pipeline code, SQL and metric view YAML faster |
-| MLflow 3 GenAI evaluation and judges | GA | Available | Evaluation and monitoring |
-| Declarative Automation Bundles | GA | Available | Everything except the agent |
+| MLflow 3 GenAI: tracing, evaluation, judges, datasets, Prompt Registry | GA (some parts Beta) | Verified: evaluation datasets in UC, `evaluate()` with judges and spans in a serverless job, LoggedModel, labeling sessions, Prompt Registry; span upload from an app fails | Every quality step, for all doors |
+| Declarative Automation Bundles | GA | Verified with CLI v1.29.0 | Everything, the agent app included |
+| Workspace service principals and OAuth secrets | GA | Verified: created by the owner, OAuth M2M, deploys as a workspace admin (0.19) | The CI identity `tender-radar-ci` |
 
 **Out of reach on Free Edition:** account-admin features (Genie Search, external knowledge sources and the Workday people source for Genie Ontology), GitHub OIDC federation for CI (it needs account-level setup), and Knowledge Assistant (legacy anyway).
 
 ## Architecture overview
 
-Data flows down through four layers, and only the last one involves an agent.
+The [reference architecture](reference-architecture.png) has eight numbered parts. [architecture/README.md](architecture/README.md) explains the picture: the parts and their key choices, the actors and use cases, how the parts connect and who runs what. Data flows down through the layers. Only one door is an agent; all three doors read the same governed context.
 
 ```
-Ingest:        TED Search API -> GitHub Actions (daily fetch, throttled) -> UC Volume raw/landing
-Pipeline:      Bronze (Auto Loader) -> Silver (XML parse, checks) -> Silver AI (parse, extract, chunk) -> Gold (tables, metric views)
-Context:       AI Search index (hybrid, Delta Sync) | Genie Agent (metric views, Genie Ontology) | Daily fit scoring (job with ai_query, no agent)
-Agent Runtime: Tender Radar agent (LangGraph, 4 tools via managed MCP, every claim cited, traced to MLflow 3)
-               + Sessions and memory (LangGraph store on Lakebase)
+Ingest:    TED XML packages and ECB rates -> GitHub Actions (daily fetch, checked against TED search, as tender-radar-ingest) -> landing Volumes in the bronze catalog -> the job tender-radar-daily
+Pipeline:  Bronze (Auto Loader) -> Silver (eForms and old-schema XML parsers, checks) -> Silver AI (parse, extract, chunk) -> Gold (tables, metric views)
+Context:   AI Search index (hybrid, Delta Sync) | UC table functions over gold | Genie Agent (over the metric views)
+           + Daily fit scoring (incremental job with ai_query, no agent)
+Doors:     Tender Radar agent: Agent Bricks template on Databricks Apps (LangGraph, 5 tools, chat UI, every claim cited)
+             + run state, sessions and memory on Lakebase; model calls through a UC model service
+           Genie Agent: the same functions, metric views and extracted tables, in Databricks; Agent mode also searches documents through the dbsql MCP
+           Genie One: workspace-wide from Genie Ontology, also through its MCP server
+Quality:   MLflow 3 (traces, mlflow.genai.evaluate with judges, Prompt Registry, feedback) over all doors; one bundle deploys it all
 ```
 
-Diagram source: the architecture widget in the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) and the [reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n); the canvas legend is in [architecture-legend.md](architecture-legend.md).
+Each part has its own document, in the same order: where it sits, how it runs, the design, why each choice was made, its limits and open items, and its status and code.
 
-The two other agent tools, `tenders_find` and `tenders_get`, are Unity Catalog functions that read the gold tables directly. The daily fit scores land in gold, so `tenders_find` returns them without any agent work at query time.
-
-A presentation version in the style of Databricks' published reference architectures, with official product icons and a numbered data-flow legend, is on the [Tender Radar reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n). It shows the same flow: pipeline into context services, four tool arrows into the agent, the profile up front, and the evaluation of variants A, A+, B, C and D.
-
-## Ingestion and pipelines
-
-TED notices arrive daily through GitHub Actions into a Volume, and one Lakeflow Spark Declarative Pipeline turns them into governed tables incrementally.
-
-**Source: TED (Tenders Electronic Daily).** The [TED Search API](https://docs.ted.europa.eu/api/latest/index.html) allows anonymous access to published notices; the v3 search endpoint is `api.ted.europa.eu/v3/notices/search`. Each notice can be downloaded by direct link as XML, HTML or PDF, and daily and monthly XML packages exist ([TED reusers page](https://ted.europa.eu/en/simap/developers-corner-for-reusers)). The fair-usage limits are 700 requests a minute and 600 downloads per IP in 6 minutes, so the fetcher pages and throttles.
-
-**An important data caveat.** A TED notice is a structured eForms record; the full procurement documents (in Poland, the SWZ) usually live on the buyer's own e-procurement platform. I found no uniform API for those documents. The design therefore uses two corpora:
-
-- **Notices** (all of them): structured XML plus the rendered notice PDF. Free-text fields in the notice (lot descriptions, selection and award criteria) carry most of the requirements.
-- **Procurement documents** (a curated sample, for example 50 to 100 downloaded by hand): these exercise document parsing on real PDFs and DOCX files.
-
-**Why GitHub Actions does the fetching.** Free Edition limits outbound internet to trusted domains, so a notebook cannot rely on reaching TED. A scheduled workflow fetches the day's notices and uploads them with the Databricks CLI into `/Volumes/tender_radar/raw/landing/`. This also keeps API calls out of Databricks compute quota.
-
-**Pipeline layers (one pipeline, written as source files, not notebooks):**
-
-| Layer | Object | What happens | Why |
-| --- | --- | --- | --- |
-| Bronze | Streaming table via Auto Loader | Raw XML and PDF bytes, file path, ingest time | Incremental: each file is read once |
-| Silver | Streaming tables | Deterministic XML parsing into notices, lots, buyers, CPV codes; expectations drop or quarantine bad rows | No LLM where a parser is exact (P1) |
-| Silver (AI) | Streaming tables | `ai_parse_document` and `ai_extract` on free text and PDFs (next section) | Streaming means each document is paid for once, which protects the daily quota |
-| Gold | Materialized views | Open tenders, requirements, buyer spend, daily fit scores | Small, query-ready tables for Genie, the agent and dashboards |
-
-**Daily fit scoring stays a workflow.** A job step scores new notices against the company profile with `ai_query` and a fixed prompt, writing a ranked table. This is a well-defined task, so Databricks' design-pattern guidance and Anthropic's both point to a deterministic chain, not an agent (P1).
-
-The current bundle template already follows this layout: the default Python template moved pipeline source code out of notebooks into source files ([bundle release notes](https://docs.databricks.com/aws/en/release-notes/dev-tools/bundles)).
-
-## Extract-first document intelligence
-
-Requirements are extracted into typed, cited columns at ingest, so the agent answers "what does this tender require?" from a table instead of from retrieved chunks. This is the biggest single accuracy lever in the design.
-
-**Why extract first.** Questions about tenders are mostly about fields: deadline, value, minimum turnover, required references, certificates. Extracting once at ingest gives the agent exact answers it can filter and compare across thousands of tenders, which retrieval of top-k chunks cannot do. It also moves token cost out of the interactive loop into a one-off batch step (P2).
-
-**The chain, all in SQL inside the pipeline:**
-
-1. `ai_parse_document(content, map('version','2.0'))` turns PDFs and DOCX files into a VARIANT of typed elements (titles, section headers, tables as HTML, footnotes) with page bounding boxes. Limits: 500 pages and 100 MB per file; use `pageRange` for longer ones. [Docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_parse_document)
-2. `ai_extract(parsed, schema, map('version','2.1', ...))` fills a JSON schema. Version 2.1 adds per-field citations (bounding boxes for parsed PDFs) and confidence scores; v1 is legacy. Pin the version explicitly, and use `mode = precision` for long documents. [Docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_extract)
-3. Fields with confidence below a threshold go to a review table instead of gold.
-
-**Extraction schema (first version):**
-
-| Field | Type | Notes |
+| Part | What it covers | Document |
 | --- | --- | --- |
-| `min_annual_turnover` | number | With `currency` as an enum |
-| `required_references` | array of objects | Each with `scope`, `min_value`, `years_back` |
-| `required_certificates` | array of strings | For example ISO 9001, ISO 27001 |
-| `wadium_amount` | number | Bid security deposit |
-| `consortium_allowed` | boolean |  |
-| `subcontracting_limits` | string | Free text, cited |
-| `award_criteria` | array of objects | `criterion`, `weight_pct` |
-
-The `instructions` option (up to 20,000 characters) carries domain guidance, for example how Polish SWZ documents phrase financial standing.
-
-**What is deliberately not done.** CPV codes, buyer, country and dates come from the XML parser, not from an LLM (P1). `ai_classify` is used only for a custom label the source lacks, such as the company's own service lines.
-
-**Validation.** The Document Parsing UI checks parse results by eye, and a labelled sample of about 30 documents measures extraction accuracy per field before the schema is trusted.
-
-## Retrieval design
-
-Retrieval narrows in three steps the agent controls: filter on structured fields, hybrid-search the text, then read only the sections it needs. Only the company profile goes into context up front.
-
-**Up front (pre-inference):** the company profile (service lines, turnover, references, certificates) and a short glossary of Polish procurement terms. This is the small, always-relevant context Anthropic compares to Claude Code loading CLAUDE.md first (P3).
-
-**Just in time, narrowing:**
-
-1. **Filter.** Structured questions (open, in Silesia, deadline after 15 January, value above X) go to gold tables, never to vectors. The agent keeps only tender IDs and one-line summaries.
-2. **Search.** Hybrid search over chunked notice and document text, restricted with metadata filters (country, CPV prefix, deadline). Hybrid matters here because tender text is full of exact identifiers (CPV codes, notice numbers, certificate names) that pure vector search misses. AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and returns at most 200 results per hybrid query ([AI Search docs](https://docs.databricks.com/aws/en/ai-search/ai-search)).
-3. **Read.** `get_tender(tender_id, sections=[...])` returns only the requested sections of the parsed document. This is progressive disclosure: the agent pays tokens for a full requirements section only after search has shown it is relevant.
-
-**Chunking: `ai_prep_search` (Beta).** It takes `ai_parse_document` output and produces semantic chunks with two texts: `chunk_to_retrieve` (raw text shown to the model) and `chunk_to_embed` (the chunk enriched with title, section header, page and a one-sentence document summary). Embedding the enriched text while returning the raw text is the current Databricks way to give each chunk its document context. The output is written to a Delta table with `chunk_id` as primary key and indexed ([ai\_prep\_search docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_prep_search)).
-
-**Index choices:**
-
-| Choice | Value | Why |
-| --- | --- | --- |
-| Index type | Delta Sync, Databricks-managed embeddings | Stays in sync with the chunk table; the managed AI Search MCP server requires managed embeddings |
-| Endpoint | Standard | Supports continuous sync and column selection; storage-optimized lacks both and adds about 250 ms per query |
-| Source table | Change data feed on | Required for Delta Sync on standard endpoints |
-| Filter columns | `country`, `cpv_prefix`, `deadline`, `doc_type`, `tender_id` | Lets search follow step 1's filters |
-| Query mode | Hybrid | Exact identifiers (see step 2) |
-
-**How the agent calls it.** Through the Databricks-managed AI Search MCP server, verified on in this workspace. It requires an index with Databricks-managed embeddings, which this design already uses, and it keeps tool access governed in Unity Catalog. The trade-off is that the server, not our code, shapes the tool output, so the index returns few columns (tender ID, section, page, chunk text) and a low result count. If traces show the output is still too verbose, the fallback is the AI Bridge `VectorSearchRetrieverTool` wrapped in a concise custom tool ([Connect agents to unstructured data](https://docs.databricks.com/aws/en/agents/custom-agents/unstructured-retrieval-tools)).
-
-**Not used, and why.** Reranking is listed as an AI Search feature but the page gives no details, so it is an experiment, not a dependency. Genie Search, which indexes Drive, Jira and Confluence for Genie One, needs an account admin, so it is out of reach and not needed here.
-
-## Agent design
-
-One LangGraph agent, scaffolded and deployed with the Agent Bricks CLI, runs on Agent Runtime with four tools, and keeps sessions and long-term memory on the Free Edition Lakebase project. This is the path Databricks recommends for new code-based agents ([legacy offerings](https://docs.databricks.com/aws/en/agents/legacy/), [Deploy agents](https://docs.databricks.com/aws/en/agents/deploy/)).
-
-**Pattern: a single agent.** Databricks describes a continuum from deterministic chains through single agents to multi-agent systems and advises adding complexity only when needed ([design patterns](https://docs.databricks.com/aws/en/generative-ai/guide/agent-system-design-patterns)). Tender Radar is one domain with four tools, which is the single-agent case. The analytics work still gets a clean context: the Genie Agent acts as a sub-agent that answers in its own context and returns only a condensed result (P6).
-
-**Compute stack:**
-
-| Layer | Choice | Why |
-| --- | --- | --- |
-| Harness | LangGraph template (`agentbricks init --framework langgraph`) | One of the two CLI templates; it includes a browser chat app, so no separate UI is needed |
-| Agent server | `DurableAgentServer` | Recommended for new agents; run state survives restarts |
-| Runtime | Agent Runtime (a Databricks App named `agent-bricks-<name>`) | Model Serving is legacy for agents |
-| Tracing | MLflow experiment bound in `agent.toml` | On by default; feeds evaluation and monitoring |
-
-The Agent Bricks CLI is Beta. Pin its version, and note that `agentbricks dev` runs locally, so point it at the Lakebase project with your own credentials when testing memory, and confirm on a deployed agent.
-
-**Tools (P5: few, consolidated, concise):**
-
-| Tool | Kind in `agent.toml` | Auth | Returns |
-| --- | --- | --- | --- |
-| `tenders_find` | `uc_function` (SQL table function on gold) | `app` (the only mode for UC functions) | Tender ID, title, buyer, deadline, value, fit score; paged, 10 per page |
-| `tenders_search_text` | `Managed AI Search MCP server` | app | Tender ID, section, page, chunk text; few columns and a low result count, set on the index |
-| `tenders_get` | `uc_function` | `app` | Extracted requirement fields with citations, plus raw text of the requested sections only |
-| `tenders_analytics` | `genie_agent` | `user` | Genie's answer and its SQL, as a short summary |
-
-Why these four: each maps to one step of the retrieval design, none overlaps, and the shared `tenders_` prefix namespaces them. Every tool takes a `response_format` of `concise` or `detailed`, returns human-readable IDs, and returns specific, actionable error messages, following Anthropic's tool-design guidance. There is no raw-SQL tool: Databricks' tool-selection guidance says curated semantics are more accurate than an agent writing SQL against raw tables.
-
-**`agent.toml` (sketch, keys from the CLI docs):**
-
-```toml
-schema_version = 1
-
-[agent]
-framework = "langgraph"
-server = "agentbricks"
-
-# No [memory_store] or [session_store]: Agent Memory Sessions is off in this
-# workspace. Sessions and long-term memory use a LangGraph Postgres checkpointer
-# and store on the Free Edition Lakebase project, configured in the agent code.
-
-[tracing]
-experiment_name = "/Shared/agentbricks_traces/tender-radar"
-
-[[tools]]
-id = "tenders_find"
-auth = "app"
-source = { kind = "uc_function", function = "tender_radar.agent.tenders_find" }
-
-[[tools]]
-id = "tenders_get"
-auth = "app"
-source = { kind = "uc_function", function = "tender_radar.agent.tenders_get" }
-
-[[tools]]
-id = "tenders_analytics"
-auth = "user"
-source = { kind = "genie_agent", space_id = "<space-id>" }
-
-# tenders_search_text: the managed AI Search MCP server for
-# tender_radar.agent.tender_chunks_idx, added with `agentbricks tools add`
-# after `agentbricks mcp discover` lists it. The exact tool kind is whatever
-# the CLI writes here; do not hand-edit it.
-```
-
-**Context management inside a conversation:**
-
-- **System prompt at the "right altitude":** role, the three-step retrieval strategy, the citation rule, and a few canonical examples. Start minimal on the best available model, then add instructions only for failures seen in evaluation.
-- **Sessions** hold the transcript of one conversation (managed, Lakebase-backed).
-- **Clearing old tool results** keeps long sessions inside the budget. Anthropic calls this the lightest form of compaction. I did not find a built-in for it in the CLI templates, so it is implemented in the graph.
-- **Citations are mandatory:** every claim names a tender ID and section or page, which `ai_extract` citations make possible.
-
-**Sessions and long-term memory: the Free Edition Lakebase project.** Agent Memory Sessions is off in this workspace and a Free Edition user cannot switch it on, so the agent uses Databricks' documented self-managed pattern on the one Lakebase project Free Edition allows: a LangGraph Postgres checkpointer holds each conversation's history, and a LangGraph Postgres store holds long-term memory keyed by user, such as "we never bid below 200,000 PLN" or "prefers answers in Polish". The agent's app service principal connects with a short-lived OAuth token, and the project scales to zero when idle. Databricks now labels this self-managed approach legacy next to managed memory, so the write-up should say it is a Free Edition constraint, not a preference. The company profile stays a Unity Catalog table, because the batch scoring job also reads it.
-
-If Agent Memory Sessions is ever switched on, moving over means replacing the checkpointer and store with the managed session and memory stores; the graph and the tools stay the same.
-
-**Model.** Chosen by evaluation, not up front, from the models Foundation Model APIs serve in the workspace. Where it is available, the agent calls them through Unity AI Gateway, which Databricks describes as one API for frontier, open and external models with rate limits, guardrails and usage tracking, so the model can change without code changes. I could not confirm which models Free Edition serves or whether Unity AI Gateway is available there; without it, the agent calls the pay-per-token endpoints directly.
-
-## Genie Agent and the semantic layer
-
-One curated Genie Agent over the gold tables does two jobs: it is the low-code baseline in the evaluation, and it is the analytics tool the code agent calls. Genie Agents are the official replacement for the legacy Knowledge Assistant and Supervisor Agent ([legacy offerings](https://docs.databricks.com/aws/en/agents/legacy/)).
-
-**Semantic layer first (P4).** Genie and the agent are only as good as the metadata they read, so the gold layer carries:
-
-- Table and column comments in plain business language (for example, what `wadium_amount` means and in which currency).
-- Unity Catalog metric views as the source of every number the system reports, described in the next subsection ([metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/)).
-- Example SQL and text instructions inside the Genie Agent for the 10 to 15 most common questions.
-- Genie benchmarks: a fixed question set to test the agent after each curation change.
-
-**Metric views: the single source of truth for numbers.** Every count, value or rate that Genie, the dashboards or the agent reports comes from a Unity Catalog metric view, never from an LLM adding numbers up. Metric views are the core of Unity Catalog semantics: a measure is defined once and can be grouped by any of its dimensions ([metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/)). That matters here for five reasons:
-
-1. **Correct numbers.** Aggregation is deterministic SQL, so "total value of open IT tenders in Silesia" has one answer, whoever asks.
-2. **One definition, every consumer.** The same metric view serves Genie Agents, AI/BI dashboards, SQL, alerts and external BI tools ([query metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/query)).
-3. **Context for agents.** Agent metadata (synonyms, display names, formats) exists to improve agent accuracy, so "przetarg", "tender" and "notice" resolve to the same thing and values show in PLN or EUR consistently.
-4. **Speed on a 2X-Small warehouse.** Materialization pre-computes aggregations and the engine rewrites queries to use them.
-5. **Evaluation ground truth.** Expected answers for the analytics questions in the evaluation set are computed by querying the metric view, not written by hand.
-
-**First metric views:**
-
-| Metric view | Grain | Dimensions | Measures |
-| --- | --- | --- | --- |
-| `mv_tenders` | One row per lot | country, NUTS region, buyer type, CPV division, procedure type, publication month, open or closed, fit band | tender count, lot count, total and average estimated value (EUR and PLN), open value, share of lots above the fit threshold, trailing 12-month value (window measure) |
-| `mv_awards` | One row per awarded lot | the same, plus winner size where published | awarded value, bids received (average), single-bid share |
-
-`mv_awards` uses result notices only, so it covers past tenders, not open ones. Joins are declared in the YAML (star schema over the lot fact); query-time joins are Beta, so the design avoids them.
-
-**How it is queried.** Every measure goes through `MEASURE()` and `SELECT *` is not allowed. The Genie Agent and dashboards handle that themselves. The code agent reaches metric views through the Genie tool (`tenders_analytics`). The docs do not say whether a metric view can be queried inside a Unity Catalog SQL function; if the day-one spike shows it can, a deterministic `tenders_metric` function is an experiment worth scoring against the Genie tool, but it is not a fifth tool by default.
-
-**Genie Ontology: the metric views become modeled knowledge.** Genie Ontology (GA since 11 November 2026, available in this workspace) is the context layer that Genie One and Genie Code search. It combines modeled knowledge, curated in Unity Catalog semantics (metric views, domains, Pages, certification), with learned knowledge that Genie extracts from metric views, dashboards, queries and Genie Agents, and it ranks modeled knowledge higher ([Genie Ontology](https://docs.databricks.com/aws/en/genie/genie-ontology/)). It starts empty and fills as assets appear. Three small additions turn Tender Radar's definitions into modeled knowledge:
-
-1. Certify `mv_tenders`, `mv_awards` and the gold tables they read.
-2. Create a Unity Catalog Domain "Public procurement" holding the metric views, the gold tables and the Genie Agent.
-3. Write a Page "Tender Radar glossary" that defines CPV code, lot, procedure type, award criteria, EU thresholds and the fit score, and links to the metric views.
-
-Snippets follow Unity Catalog permissions and cannot be edited directly, so a wrong snippet is fixed in its source asset or overridden by a modeled definition. Unity Catalog Metrics as a separate product is not relied on; plain metric views carry the numbers.
-
-**Genie Agent volumes (Beta, verified on):** attaching the Volume with the tender PDFs lets the Genie Agent answer over the documents as well as the metric views. It becomes a fourth evaluation variant, A+, which tests whether the low-code path with documents already closes the gap to the code agent.
-
-**Tuning tool: Genie Workbench (optional).** [Genie Workbench](https://github.com/databricks-solutions/databricks-genie-workbench) is an open-source tool from databricks-solutions for creating, scoring and optimizing Genie Agents: it drafts an agent from requirements and Unity Catalog tables, scores it with a rule-based "IQ scan", and tunes it against benchmark questions with an Auto-Optimize pipeline. It is worth using in Phase 3 because the Genie Agent is both baseline A and the analytics tool of variant C, so improving it lifts both. How it fits Free Edition:
-
-- It runs only as a Databricks App, so it takes one of the 3 app slots. Start it only while tuning; Free Edition stops apps after 24 hours anyway.
-- Run it without Lakebase. Lakebase is optional for it (history and sessions then live in memory), and the single Lakebase project is reserved for agent sessions and memory.
-- The installer needs roughly workspace-admin rights, which a Free Edition user has in their own workspace (untested).
-- Databricks support does not cover it; issues go to GitHub on a best-effort basis. It is tooling, never a runtime dependency.
-
-**Guard against overfitting.** Auto-Optimize tunes against benchmark questions. If those overlap the evaluation set, variant A's score is inflated. Tune on a separate set of about 30 questions, and keep the frozen evaluation set held out, as P7 requires.
-
-**Genie One: a variant and an outside door, not the agent's analytics tool.** The Genie One MCP server (`system.ai.genie_one_mcp`, Beta, verified on) answers natural-language questions across the whole workspace through Chat in Genie One, grounded in Genie Ontology ([Genie One MCP server](https://docs.databricks.com/aws/en/agents/mcp-tools/genie-mcp)). The agent keeps the curated Genie Agent as `tenders_analytics`: its scope is one domain, Genie Workbench tunes it, and its answers are easy to evaluate. Genie One is used twice instead: as evaluation variant D, and as the way to ask Tender Radar from Claude or ChatGPT through Databricks' Genie plugins, which use default OAuth apps. It is billed as Chat in Genie One, so it runs in the weekly evaluation and in demos, not on every request.
-
-## Evaluation and observability
-
-Five variants answer the same fixed question set and are scored with MLflow 3 on quality, latency and cost; the winner ships, and the same scorers then monitor production traffic. The MLflow 2 Agent Evaluation API is legacy; the current entry point is `mlflow.genai.evaluate()` ([migration guide](https://docs.databricks.com/aws/en/mlflow3/genai/agent-eval-migration)).
-
-**The experiment:**
-
-| Variant | How it works | What it tests |
-| --- | --- | --- |
-| A. Genie only | Genie Agent on the gold tables and metric views | How far curated semantics go with no code |
-| A+. Genie with documents | The same Genie Agent with the tender PDF Volume attached | Whether the no-code path with documents closes the gap to C |
-| B. Classic RAG | Fixed chain: one hybrid search, top-k chunks into the prompt, one answer | The pre-inference retrieval baseline |
-| C. Just-in-time agent | The agent from the previous section | Whether tool-driven narrowing beats B, and at what cost |
-| D. Genie One over the ontology | The same questions sent to the Genie One MCP server | Whether workspace-wide ontology context matches a curated Genie Agent |
-
-**Variant A+: Genie with documents.** The same Genie Agent with the tender PDF Volume attached (Beta, verified on in this workspace). It answers the question a reviewer will ask first: does the low-code path, given the documents, already match the code agent?
-
-**Variant D: Genie One over the ontology.** If D scores close to A, the ontology work (certified metric views, the Domain and the glossary Page) carries the answers without a curated space; if not, the curated Genie Agent earns its place. Either result is worth reporting.
-
-Variant B is a deliberate deterministic chain, the pattern Databricks lists for "static pipelines such as basic RAG". Comparing it with C on the same data is the most useful finding the project can produce.
-
-**Evaluation set (about 80 questions, written before building variant C):**
-
-- Field lookups: "What is the bid deposit for tender X?"
-- Filtered discovery: "Open IT tenders in Silesia over 500,000 PLN closing in January."
-- Cross-document comparison: "Which of these three tenders has the lightest experience requirements?"
-- Analytics: "Total value of hospital imaging tenders in Poland in 2026."
-- Unanswerable: questions the data cannot answer, where the right answer is to say so.
-
-Each row carries `expectations` (expected facts and, where relevant, expected tool calls).
-
-**Scorers** ([built-in judges](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/concepts/judges/)):
-
-| Scorer | Kind | Why |
-| --- | --- | --- |
-| `Correctness` | Built-in judge, needs expectations | Did it get the facts right |
-| `RetrievalGroundedness` | Built-in judge | Is the answer supported by retrieved context (hallucination check) |
-| `RetrievalRelevance` | Built-in judge | Did retrieval return relevant content |
-| `ToolCallCorrectness`, `ToolCallEfficiency` | Built-in judges | Right tools, right arguments, no wasted calls (variant C) |
-| `Guidelines` | Built-in judge | "Every claim cites a tender ID and section", "answers in the user's language" |
-| Citation check | Code-based scorer | Cited tender IDs exist and contain the cited field |
-| Tokens, latency, cost | From traces | The just-in-time trade-off made visible |
-
-Multi-turn judges (such as `ConversationCompleteness`) score whole sessions once the agent is conversational.
-
-**Loop:** trace everything (on by default in `agent.toml`), read failing traces, fix prompt, tools or data, rerun the set. Anthropic's tool-design guidance recommends exactly this: realistic multi-step tasks with verifiable outcomes, tracking accuracy, tool calls, tokens and errors, with a held-out set against overfitting.
-
-**Production monitoring:** the same scorers run on a sample of live traces. Thumbs up/down from the chat UI is logged as MLflow feedback and reviewed weekly; useful cases join the evaluation set.
+| 1. Ingest outside the platform | TED's XML packages and ECB rates, fetched by GitHub Actions, checked against TED search and uploaded as `tender-radar-ingest`; the backfill; the two corpora, notices and procurement documents | [1-ingest.md](architecture/1-ingest.md) |
+| 2. Tender data lakehouse | One catalog per medallion layer and one pipeline publishing to all three; the gold tables; coverage, and the value status of awarded values that are publisher errors (D17) | [2-lakehouse.md](architecture/2-lakehouse.md) |
+| 3. Extract-first document intelligence | The two XML parsers; `ai_parse_document`, `ai_extract` 2.1 and the extraction schema; `ai_prep_search` chunks; the sections table; daily fit scoring; the daily document cap | [3-document-intelligence.md](architecture/3-document-intelligence.md) |
+| 4. Context services | Retrieval in three steps (filter, search, read); the hybrid AI Search index; `tenders_find` and `tenders_get`; the metric views as the single source of numbers; the Genie Agent and its tuning | [4-context-services.md](architecture/4-context-services.md) |
+| 5 and 6. The agent and its chat app | One agent on the Agent Bricks default template, deployed by the bundle; five tools; context up front and just in time; run state, sessions and memory on Lakebase; the model service; the chat UI | [5-agent-and-chat-app.md](architecture/5-agent-and-chat-app.md) |
+| 7. Genie and dashboards | The Genie Agent in Chat and Agent mode, Genie One and its MCP server, Genie Ontology (certification, a Domain, a glossary Page), AI/BI dashboards | [7-genie-and-dashboards.md](architecture/7-genie-and-dashboards.md) |
+| 8. Quality and delivery | Four variants scored with MLflow 3, the evaluation set and scorers, where the agent is scored, monitoring; one bundle, the workflows and CI authentication | [8-quality-and-delivery.md](architecture/8-quality-and-delivery.md) |
 
 ## Governance and security
 
 Every data asset, tool and agent is a Unity Catalog object with least-privilege grants, and the agent acts either as its own service principal or as the requesting user, chosen per tool.
 
-**Catalog layout:** one catalog `tender_radar` with schemas `raw` (Volume), `bronze`, `silver`, `gold`, `agent` (UC function tools), `eval` (evaluation sets and results) and `review` (low-confidence extractions). Dev and prod are separate schema prefixes from the bundle targets, since Free Edition has one workspace.
+**Catalog layout: one catalog per medallion layer, one bundle target.** Free Edition has one workspace and its user permissions cannot be varied, so there is no dev and prod split. `tender_radar_bronze`, `tender_radar_silver` and `tender_radar_gold` come from a one-time SQL bootstrap; the bundle declares their schemas and Volumes, listed with what each holds in [part 2](architecture/2-lakehouse.md#design).
 
-**Identities and auth modes** ([Agent Runtime](https://docs.databricks.com/aws/en/agents/deploy/agent-runtime), [Agent Bricks CLI](https://docs.databricks.com/aws/en/agents/custom-agents/agent-bricks-cli)):
+**Identities and auth modes:**
 
 | Identity | Used for | Grants |
 | --- | --- | --- |
-| Agent's app service principal | UC function tools (`auth = "app"`), AI Search queries | `EXECUTE` on `agent` functions; `SELECT` on the index and gold tables they read |
-| Requesting user (`auth = "user"`) | Genie Agent tool | The user's own grants; also `CAN RUN` on the Genie Agent |
-| CI identity | Bundle and agent deployment from GitHub Actions | Deploy rights only; no data access beyond what the bundle needs |
+| Agent's app service principal | `tenders_find`, `tenders_get`, `tenders_search_text`, `memory_update`; model calls; loading the prompt; run state | `EXECUTE` on the `agent` functions; `SELECT` on the index and the gold tables they read; `EXECUTE` on the model service and its destination model; `CAN_CONNECT_AND_CREATE` on the Lakebase database; declared in the bundle. The prompt schema grants (`USE SCHEMA`, `EXECUTE`, `CREATE FUNCTION`, `MANAGE`) come from SQL (0.16) |
+| Requesting user (on behalf of) | Genie tool | The user's own grants; also `CAN RUN` on the Genie Agent |
+| Genie Agent and Genie One users | Asking in Genie directly | Their own grants: `CAN RUN` on the Genie Agent, `EXECUTE` on the two functions, `SELECT` on the tables behind them; for Agent mode text search, `EXECUTE` on `system.ai.dbsql` and `search_documents` and `SELECT` on the index |
+| The owner (a person) | Browsing the data, hand uploads (procurement documents, the company profile), the evaluation job (`run_as`, D12), Genie | From the bundle, per schema (DR-43): `USE SCHEMA`, `SELECT`, `EXECUTE` and `READ VOLUME` everywhere; `WRITE VOLUME` on the bronze `docs` and `profile` Volumes; `CREATE TABLE` and `MODIFY` on gold `eval`. Owning the catalogs gives no rights inside schemas that `tender-radar-ci` owns (1.1d) |
+| CI identity: the workspace service principal `tender-radar-ci` (D11) | Bundle and agent deployment, the setup script, from GitHub Actions with OAuth M2M | Default `workspace-access` and `databricks-sql-access`; `USE CATALOG` and `CREATE SCHEMA` on the three catalogs; it owns what the bundle creates. A member of the workspace `admins` group (D12), so the evaluation job can run as the owner; every job sets `run_as` explicitly |
+| Upload identity: the workspace service principal `tender-radar-ingest` (D14) | The daily upload to the `ted` and `fx` landing Volumes, from GitHub Actions with OAuth M2M; from 1.5, starting the pipeline job | Default `workspace-access` and `databricks-sql-access`; `USE CATALOG` on bronze (bootstrap); `USE SCHEMA` on `ted` and `fx` and `READ VOLUME`, `WRITE VOLUME` on their landing Volumes, and `CAN_MANAGE_RUN` on the job `tender-radar-daily` (bundle). Not an admin, and refused everywhere else (1.3d) |
 
-Two documented details matter here. `agentbricks deploy` grants only resources declared in `agent.toml`; tables behind a Genie Agent must be granted by hand. And user-auth tools fail for direct bearer-token callers, so tests that call the endpoint from CI use app-auth tools only.
+Two details matter here. The bundle grants the app what its tools need; the tables behind the Genie Agent are reached with each user's own Unity Catalog grants, not the app's. And user-auth tools run as whoever calls the endpoint, so a CI caller would see Genie with its service principal's grants; tests that call the endpoint from CI use app-auth tools only ([part 8](architecture/8-quality-and-delivery.md#where-variant-c-is-scored)).
 
-**Why user auth for Genie.** With `auth = "user"`, Unity Catalog permissions of the person asking decide what analytics they see. That is the governed default for business data even in a one-user project, and it shows the on-behalf-of pattern to a reviewer.
+**Why user auth for Genie.** Running as the person asking, the Unity Catalog permissions of that person decide what analytics they see. That is the governed default for business data even in a one-user project, and it shows the on-behalf-of pattern to a reviewer.
 
-**Guardrails in data, not only in prompts:** the agent has no write tools and no raw SQL, so prompt injection inside a tender PDF cannot change data or reach other tables. Tool outputs are treated as data in the system prompt.
+**Guardrails in data, not only in prompts:** the agent has no raw SQL, and its only write tool, `memory_update`, writes the signed-in user's own memory namespace in Lakebase and nothing in Unity Catalog, so prompt injection inside a tender PDF cannot change governed data or reach other tables. Tool outputs are treated as data in the system prompt, and `memory_update` writes nothing until the user approves the exact text in the chat (D13), so instructions planted in a document cannot become a memory on their own; the evaluation set includes a document with injected instructions and counts any write the agent proposes after it, and a user can ask to see or forget what it holds. Unity Gateway's guardrails, including its prompt-injection check, are not available here.
 
 ## Repo layout and CI/CD
 
-One repository with two deployable units: a Declarative Automation Bundle for data, search and the Genie Agent, and an Agent Bricks project for the agent. GitHub Actions validates, tests and deploys both.
+One repository and one Declarative Automation Bundle with one target: data, search, the Genie Agent, the Lakebase project and the agent app. GitHub Actions validates, tests and deploys it; the workflows, why one bundle deploys everything and how CI signs in are in [part 8](architecture/8-quality-and-delivery.md#continuous-delivery).
 
 ```
 tender-radar/
-├── databricks.yml              # bundle: targets dev/prod, variables
-├── resources/                  # pipeline, jobs, AI Search endpoint + index, Genie Agent
+├── databricks.yml              # bundle: one target, variables
+├── resources/                  # schemas, Volumes, pipeline, jobs, AI Search, Genie Agent, Lakebase project, model service, experiments, agent app, AI/BI dashboard
 ├── src/
+│   ├── tender_radar/           # notice parsers (eForms, old schema): plain Python the pipeline calls, tested in tests/
 │   ├── pipeline/               # bronze/silver/gold as .py/.sql source files
 │   ├── sql/agent_tools/        # UC table functions: tenders_find, tenders_get
-│   └── semantics/              # table comments, metric view YAML
-├── agent/                      # created by `agentbricks init --framework langgraph`
-│   ├── agent.toml
-│   └── ...                     # graph, Lakebase checkpointer and store, prompts, tests
-├── eval/                       # evaluation set, scorers, run_eval.py
-├── ingest/                     # TED fetcher run by GitHub Actions
-└── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main)
+│   ├── sql/genie/              # search_documents, for the Genie Agent's Agent mode
+│   └── semantics/              # table comments, metric view YAML, Genie Agent and dashboard JSON
+├── agent/                      # created by `agentbricks init --framework langgraph` (default template)
+│   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
+├── eval/                       # evaluation set, labels, scorers, run_eval.py
+├── ingest/                     # TED and ECB fetcher run by GitHub Actions
+├── tests/                      # unit tests for src/ (the parsers), with redacted fixtures
+├── docs/                       # plan.md (this overview), architecture/ (a document per part, the diagram's source), decisions, build plan, spike results, company profile
+├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup script (tags, Domain, Page, prompt grants), render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs)
+└── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```
 
-**Why bundles for everything except the agent.** Bundles can now declare AI Search endpoints and indexes and Genie Agents as well as pipelines and jobs ([bundle release notes](https://docs.databricks.com/aws/en/release-notes/dev-tools/bundles)). The agent is the exception because `agent.toml` and `agentbricks deploy` are its documented source of truth: deploy grants its service principal access to its tools and rolls out the app.
-
-**Workflows:**
-
-| Workflow | Trigger | Steps |
-| --- | --- | --- |
-| `ingest.yml` | Daily schedule | Fetch new TED notices, upload to the Volume |
-| `ci.yml` | Pull request | `databricks bundle validate`, unit tests (parsers, tool functions), `agentbricks doctor` |
-| `deploy.yml` | Merge to main | `databricks bundle deploy -t prod`, then `agentbricks deploy --no-wait` and `agentbricks deployments wait`, then the evaluation run; deploy fails if scores drop below the last release |
-
-**CI authentication.** Free Edition has no account console or account-level APIs, and GitHub OIDC federation needs a service principal in the account with a federation policy, so secretless CI is most likely not possible here. Use a workspace service principal with an OAuth secret if the workspace lets you create one; otherwise a personal access token in GitHub encrypted secrets, short-lived and rotated. The write-up can contrast this with the secretless setup a full account allows.
+**Documentation.** One fact lives in one place: this overview holds the goals, principles, constraints, governance, delivery plan and open questions; the [architecture](architecture/README.md) and its part documents hold the design of each part; [decisions.md](decisions.md) the reasons; [spike-results.md](spike-results.md) the evidence; [build-plan.md](build-plan.md) the work. A part document changes in the same commit as its code, and CI checks every relative link and heading anchor in the Markdown files (DR-57).
 
 ## Delivery plan
 
@@ -431,34 +214,46 @@ The evaluation set is written before the agent is built.
 
 | Phase | Work | Gate |
 | --- | --- | --- |
-| 0. Verification spike | Run the day-one checklist; record what Free Edition actually allows | Every checklist item passes or has a chosen fallback |
-| 1. Data foundation | TED fetcher, Volume, pipeline from bronze to gold with XML parsing, bundle and CI | A week of green daily runs |
+| 0. Verification spike | Five rounds on 2 and 3 December 2026 (tooling, packaging, data and documents, semantics, Genie doors, MLflow 3, CI identity), and the cost per document from billing data (0.6) | Every check passes or has a chosen fallback |
+| 1. Data foundation | TED fetcher, Volumes, pipeline from bronze to gold with both XML parsers, bundle and CI as `tender-radar-ci`, the daily upload as `tender-radar-ingest` | A week of green daily runs |
 | 2. Document intelligence and search | ai_parse_document, ai_extract v2.1, ai_prep_search, AI Search index, metric views, Domain and glossary Page | Per-field extraction accuracy measured on 30 labelled documents |
-| 3. Evaluation set and baselines | About 80 questions; tune the Genie Agent (A, A+); build the RAG chain (B); score A, A+, B and Genie One (D) | Evaluation set frozen; A tuned on separate questions; A, A+, B and D scored |
-| 4. Just-in-time agent | Agent Bricks CLI project, four MCP tools, Lakebase sessions and memory, deploy, score variant C | C compared with the baselines on quality, latency and cost; winner chosen |
-| 5. Ship and write up | Evaluation gate in deploy.yml, production monitoring, write-up of the RAG vs just-in-time results | |
+| 3. Evaluation set and baselines | About 80 questions as an MLflow evaluation dataset; tune the Genie Agent (A) with the tool functions; build the RAG chain (B); score A, B and Genie One (D) | Evaluation set frozen; A tuned on separate questions; A, B and D scored |
+| 4. Just-in-time agent | Agent Bricks project: three tool bindings and two local tools (search and memory), chat UI, prompt in the Prompt Registry, Lakebase sessions and memory, bundle deploy, variant C scored in process | C compared with the baselines on quality, latency and cost; winner chosen |
+| 5. Ship and write up | Smoke evaluation per deploy, weekly full evaluation, MLflow monitoring and feedback, an AI/BI dashboard over the metric views, write-up of the RAG vs just-in-time results and of which door suits which question | |
 
 The order follows P1 and P7: if the Genie Agent or the classic RAG chain already answers the evaluation set well, the just-in-time agent has to earn its extra latency and cost, and the write-up says so either way.
 
 ## Open questions and unverified items
 
-These are the points the docs did not settle. Each is resolved by the day-one spike or by the evaluation, not by guessing.
+These are the points the docs did not settle. Each is resolved by the Phase 0 spike or by the evaluation, not by guessing.
 
 | Item | Why it is open | How to settle it |
 | --- | --- | --- |
-| Agent Runtime and Agent Bricks CLI on Free Edition | The Free Edition limits page does not mention them; the CLI is Beta | CLI verified on; deploy a hello-world agent to confirm Agent Runtime |
-| Managed sessions and memory on Free Edition | Beta, enabled from the Previews page | Settled: not on, so sessions and memory use the Lakebase project |
-| Managed MCP Servers preview | Public Preview, enabled by a workspace admin | Settled: verified on |
-| AI Functions availability and quota | Region-dependent; Free Edition stops compute for the day when quota runs out | Parse 20 documents, read the cost in system tables, set the daily cap |
-| `ai_prep_search` | Beta; output schema may change on a major version | Pin the version; keep a fixed-size chunking fallback |
-| AI Search tool kind in `agent.toml` | Was not documented | Settled: the managed AI Search MCP server, added with `agentbricks tools add` |
-| Domains, Pages and certification for a Free Edition user | GA, but they may need privileges a Free Edition user lacks | Try all three on day one; if refused, metric view comments and synonyms still feed learned knowledge |
-| Genie One cost on the Free Edition quota | Billed as Chat in Genie One | Run variant D only in the weekly evaluation and watch the quota |
-| Clearing old tool results | No built-in found in the CLI templates | Implement in the graph; watch token counts in traces |
-| Which LLMs Free Edition serves, and whether Unity AI Gateway fronts them | Not stated | List serving endpoints in the workspace |
+| Agent server | `agentbricks deploy` of the default server fails | Settled: the Agent Bricks default template, deployed by the bundle (owner, 2 December 2026; spike B5 to B9) |
+| Durable run state | The in-process Runtime Store drops runs on an app restart | Settled: the template's Runtime Store on the project's own Lakebase (0.15) |
+| Agent Bricks prompt and model bindings | Experimental CLI commands; a model binding needs a UC model service | Settled: both load; the bundle sets the model variable and the prompt grants, and the agent loads the prompt (0.16) |
+| Text search inside Genie | Genie reads tables and functions, not the index | Settled: `vector_search()` fails with 403 inside Genie's own SQL (0.17), so Chat mode and Genie One answer from the extracted tables with their source pages (D9); Agent mode searches through the `system.ai.dbsql` MCP (D9b, 0.17e) |
+| MLflow 3 datasets, version tracking and labeling on Free Edition | Not tried | Settled: all work from a serverless job (0.18) |
+| Managed sessions and memory on Free Edition | Beta, enabled from the Previews page | Settled: not on, and the Previews page is not available; sessions and memory use a Lakebase project |
+| Managed MCP Servers preview | Public Preview | Settled: verified for UC functions, a Genie Agent and AI Search (query only) |
+| Search tool | The managed AI Search MCP tool takes no filters | Settled: a custom tool over the index query API |
+| Which LLMs Free Edition serves, and whether Unity AI Gateway fronts them | Not stated | Settled: the gateway serves 8 chat models, no Claude model |
+| Genie tool on behalf of the user from a bundle-deployed app | `user_api_scopes` is Public Preview | Settled: verified with `user_api_scopes: [genie]` (B7) |
+| Lakebase project from the bundle | `postgres_projects` fields are Beta; scale-to-zero is required | Settled: works, suspend at least 300 s (0.9) |
+| Trace span data | Trace records reach the experiment, but span data does not upload from the app; Unity Catalog trace storage needs the OpenTelemetry on Databricks preview and is offered in us-east-1 and us-west-2 only, while this workspace is in us-east-2 | Settled: spans upload from a serverless job (0.18); the app keeps trace records only |
+| AI Functions availability and quota | Free Edition stops compute for the day when quota runs out | Settled: AI Functions work (0.3); about 0.4 to 0.8 DBU per document parsed and extracted once (0.6); daily cap of 10 documents to start (DR-41) |
+| `ai_prep_search` | Beta; output schema may change on a major version | Works (0.3, 0.4); pin the version, check chunk length, keep a fixed-size chunking fallback |
+| Domains, Pages and certification for a Free Edition user | GA, but they may need privileges a Free Edition user lacks | Settled: all three work, by script (0.8) |
+| Target CPV divisions and company profile | Not decided | Settled (D6): the fictional Radarek Software, divisions 72 and 48; see [company-profile.md](company-profile.md) |
+| Genie cost on the Free Edition quota | Genie One is billed as Chat in Genie One; on 2 December a handful of Genie questions came to 9.2 DBU (`GENIE_FREE_USAGE`), the largest item that day (0.6) | Run variants A and D only in the weekly evaluation and watch the quota |
+| Clearing old tool results | No built-in in the CLI templates | Implement in the graph; watch token counts in traces |
 | Procurement documents beyond TED notices | No uniform API found; they sit on buyer platforms | Curate a sample by hand; check each platform's terms before automating |
-| OAuth federation for CI on Free Edition | Not confirmed | Likely not possible (no account console); use an OAuth secret or a token |
+| OAuth federation for CI on Free Edition | Not possible without an account console | Settled (D11): the workspace service principal `tender-radar-ci` with an OAuth secret works (0.19) |
+| Jobs that need a user identity when CI deploys | A non-admin principal can set `run_as` only to itself (0.19e) | Settled (D12): `tender-radar-ci` is a workspace admin; the evaluation job runs as the owner and reaches Genie's MCP tools (0.19g, 0.19h) |
+| Long-term memory tools | The template's memory tools need the managed memory store | Settled (D10): memories up front plus one `memory_update` tool over `AsyncPostgresStore` |
+| Prompt injection into memory | A tender document can carry instructions; Unity Gateway guardrails are not available here | Settled (D13): every memory write needs the user's approval; fallback, a quote check in code |
 | AI Search reranking | Listed as a feature, no details on the page | Treat as an experiment on variant C |
+| AI/BI dashboard from the bundle | The `dashboards` resource is in the v1.29.0 bundle schema but not yet deployed here | Deploy it in 5.5 (D19); fallback: build it in the UI and keep its exported JSON in the repo |
 
 ## Sources
 
@@ -473,7 +268,7 @@ All pages below were opened while writing this plan (1 December 2026).
 
 **Databricks agents**
 
-- [What is Agent Bricks?](https://docs.databricks.com/aws/en/agents/agent-system-design-patterns)
+- [What is Agent Bricks?](https://docs.databricks.com/aws/en/agents/concepts/)
 - [Legacy agent offerings](https://docs.databricks.com/aws/en/agents/legacy/)
 - [Deploy agents on Databricks](https://docs.databricks.com/aws/en/agents/deploy/)
 - [Agent Runtime](https://docs.databricks.com/aws/en/agents/deploy/agent-runtime)
@@ -482,7 +277,6 @@ All pages below were opened while writing this plan (1 December 2026).
 - [Agent memory](https://docs.databricks.com/aws/en/agents/agent-memory/managed-memory)
 - [Databricks managed MCP servers](https://docs.databricks.com/aws/en/agents/mcp/managed-mcp)
 - [Connect agents to unstructured data](https://docs.databricks.com/aws/en/agents/custom-agents/unstructured-retrieval-tools)
-- [Agent system design patterns](https://docs.databricks.com/aws/en/generative-ai/guide/agent-system-design-patterns)
 - [Agent Bricks: Data + AI Summit 2026](https://www.databricks.com/blog/agent-bricks-dais-2026) (Databricks blog)
 
 **Databricks data, search and semantics**

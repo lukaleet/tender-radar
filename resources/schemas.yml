@@ -1,0 +1,117 @@
+# Schemas and Volumes inside the three catalogs from scripts/bootstrap.sql.
+# Layout: docs/plan.md, Governance. In bronze, one schema per source, each with a
+# `landing` Volume that GitHub Actions uploads to and Auto Loader reads. The daily upload
+# signs in as tender-radar-ingest (D14), which gets USE_SCHEMA on ted and fx and read and
+# write on their landing Volumes, nothing else.
+resources:
+  schemas:
+    bronze_ted:
+      catalog_name: ${var.bronze_catalog}
+      name: ted
+      comment: TED notice XML as fetched, and its Auto Loader tables
+      grants:
+        - principal: ${var.owner}
+          privileges: [USE_SCHEMA, SELECT, EXECUTE, READ_VOLUME]
+        - principal: ${var.ingest_principal}
+          privileges: [USE_SCHEMA]
+    bronze_fx:
+      catalog_name: ${var.bronze_catalog}
+      name: fx
+      comment: ECB euro reference rates as fetched
+      grants:
+        - principal: ${var.owner}
+          privileges: [USE_SCHEMA, SELECT, EXECUTE, READ_VOLUME]
+        - principal: ${var.ingest_principal}
+          privileges: [USE_SCHEMA]
+    bronze_docs:
+      catalog_name: ${var.bronze_catalog}
+      name: docs
+      comment: Hand-picked procurement documents (SWZ and annexes) as uploaded
+      grants:
+        - principal: ${var.owner}
+          privileges: [USE_SCHEMA, SELECT, EXECUTE, READ_VOLUME, WRITE_VOLUME]
+    bronze_profile:
+      catalog_name: ${var.bronze_catalog}
+      name: profile
+      comment: The fictional company profile file as uploaded
+      grants:
+        - principal: ${var.owner}
+          privileges: [USE_SCHEMA, SELECT, EXECUTE, READ_VOLUME, WRITE_VOLUME]
+
+    silver_tenders:
+      catalog_name: ${var.silver_catalog}
+      name: tenders
+      comment: Parsed notices, lots, buyers, CPV codes and sections
+      grants: ${var.owner_read}
+    silver_documents:
+      catalog_name: ${var.silver_catalog}
+      name: documents
+      comment: Parsed procurement documents, AI extractions with citations, chunks and the AI Search index
+      grants: ${var.owner_read}
+    silver_review:
+      catalog_name: ${var.silver_catalog}
+      name: review
+      comment: Low-confidence AI extractions waiting for review
+      grants: ${var.owner_read}
+
+    gold_tenders:
+      catalog_name: ${var.gold_catalog}
+      name: tenders
+      comment: Fact and dimension tables, metric views, fit scores and the company profile
+      grants: ${var.owner_read}
+    gold_agent:
+      catalog_name: ${var.gold_catalog}
+      name: agent
+      comment: >-
+        The agent's two tool functions only (tenders_find, tenders_get); the UC functions
+        MCP server exposes every function in a schema
+      grants: ${var.owner_read}
+    gold_genie:
+      catalog_name: ${var.gold_catalog}
+      name: genie
+      comment: search_documents, for the Genie Agent's Agent mode
+      grants: ${var.owner_read}
+    gold_ai:
+      catalog_name: ${var.gold_catalog}
+      name: ai
+      comment: Prompt Registry prompts and the model service
+      grants: ${var.owner_read}
+    gold_eval:
+      catalog_name: ${var.gold_catalog}
+      name: eval
+      comment: Evaluation sets and results
+      grants:
+        - principal: ${var.owner}
+          privileges: [USE_SCHEMA, SELECT, EXECUTE, READ_VOLUME, CREATE_TABLE, MODIFY]
+
+  volumes:
+    bronze_ted_landing:
+      catalog_name: ${var.bronze_catalog}
+      schema_name: ${resources.schemas.bronze_ted.name}
+      name: landing
+      volume_type: MANAGED
+      comment: TED notices of Polish buyers, one folder per publication date (notices.jsonl.gz, manifest.json)
+      grants:
+        - principal: ${var.ingest_principal}
+          privileges: [READ_VOLUME, WRITE_VOLUME]
+    bronze_fx_landing:
+      catalog_name: ${var.bronze_catalog}
+      schema_name: ${resources.schemas.bronze_fx.name}
+      name: landing
+      volume_type: MANAGED
+      comment: ECB rate files, one folder per fetch date
+      grants:
+        - principal: ${var.ingest_principal}
+          privileges: [READ_VOLUME, WRITE_VOLUME]
+    bronze_docs_landing:
+      catalog_name: ${var.bronze_catalog}
+      schema_name: ${resources.schemas.bronze_docs.name}
+      name: landing
+      volume_type: MANAGED
+      comment: Procurement documents, one folder per notice
+    bronze_profile_landing:
+      catalog_name: ${var.bronze_catalog}
+      schema_name: ${resources.schemas.bronze_profile.name}
+      name: landing
+      volume_type: MANAGED
+      comment: The company profile file
