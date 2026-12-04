@@ -1,0 +1,85 @@
+# Tender Radar: one Declarative Automation Bundle with one target (build plan, decision 1).
+# The three catalogs come from scripts/bootstrap.sql, run once by the owner, because the
+# bundle's `catalogs` resource fails on Free Edition's Default Storage (B1); this bundle
+# creates everything inside them. The CI service principal tender-radar-ci deploys it and
+# owns what it creates (D11). Layout and names: docs/plan.md, Governance.
+bundle:
+  name: tender-radar
+  databricks_cli_version: ">= 1.29.0"
+
+include:
+  - resources/*.yml
+
+sync:
+  # Not needed in the workspace: the docs, the fetchers (they run in GitHub Actions) and the
+  # tests. The built wheel stays out too (uv writes dist/.gitignore); the artifact uploads it.
+  exclude:
+    - docs/**
+    - ingest/**
+    - tests/**
+
+artifacts:
+  # The parsers (src/tender_radar) as a wheel for the pipeline's environment
+  # (resources/pipeline.yml). An editable install does not work there: the pipeline installs
+  # it into a running Python, which never reads the .pth file that points at src (DR-52).
+  # The wheel's version carries a hash of the source (scripts/wheel_version.py), so its path
+  # changes with the code; dynamic_version would not help, as the pipeline gets the
+  # unpatched wheel (CLI v1.29.0). --clear keeps one wheel in dist for the glob.
+  tender_radar:
+    type: whl
+    build: uv build --wheel --clear
+    path: .
+
+variables:
+  owner:
+    description: >-
+      The owner's workspace user name. It gets CAN_VIEW on every bundle resource, and jobs
+      that need a user identity run as it (D12). Never written in this public repo: set
+      BUNDLE_VAR_owner, or .databricks/bundle/prod/variable-overrides.json locally.
+  ci_principal:
+    description: >-
+      Application ID of tender-radar-ci, the identity that deploys this bundle (D11), looked
+      up by name so the ID stays out of the repo.
+    lookup:
+      service_principal: tender-radar-ci
+  ingest_principal:
+    description: >-
+      Application ID of tender-radar-ingest, the identity of the daily upload (D14). Not an
+      admin: it may only use the bronze ted and fx schemas and write their landing Volumes.
+    lookup:
+      service_principal: tender-radar-ingest
+  warehouse_id:
+    description: The workspace's only SQL warehouse, for SQL tasks, metric views and the Genie Agent.
+    lookup:
+      warehouse: Serverless Starter Warehouse
+  owner_read:
+    type: complex
+    description: >-
+      The owner's read access on a schema. tender-radar-ci owns every schema it creates,
+      and owning the catalogs gives the owner no rights inside them, so each schema grants
+      these; schemas the owner also writes to list their grants in full.
+    default:
+      - principal: ${var.owner}
+        privileges: [USE_SCHEMA, SELECT, EXECUTE, READ_VOLUME]
+  bronze_catalog:
+    description: Raw data as fetched, one schema per source.
+    default: tender_radar_bronze
+  silver_catalog:
+    description: Parsed notices, AI extractions, chunks and the review queue.
+    default: tender_radar_silver
+  gold_catalog:
+    description: Tables, metric views and functions that the agent and Genie read.
+    default: tender_radar_gold
+
+permissions:
+  - level: CAN_MANAGE
+    service_principal_name: ${var.ci_principal}
+  - level: CAN_VIEW
+    user_name: ${var.owner}
+
+targets:
+  prod:
+    default: true
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}

@@ -1,0 +1,44 @@
+[project]
+name = "tender-radar"
+dynamic = ["version"]
+description = "A GenAI assistant over public tenders from TED, built on Databricks Free Edition"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = []
+
+# The bundle builds the parsers (src/tender_radar) as a wheel for the pipeline's environment
+# (databricks.yml, artifacts). Its version carries a hash of the source, so the wheel's name
+# changes with the code and the pipeline never keeps an old copy (DR-52).
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "code"
+path = "scripts/wheel_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tender_radar"]
+
+[dependency-groups]
+dev = [
+    "check-jsonschema>=0.33",
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Pipeline source files get `spark` from the pipeline runtime.
+"src/pipeline/**" = ["F821"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "ingest/tests"]
+pythonpath = [".", "src"]

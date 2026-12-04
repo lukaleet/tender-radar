@@ -1,0 +1,670 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><ContractNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractNotice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1" xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1" xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+   <ext:UBLExtensions>
+      <ext:UBLExtension>
+         <ext:ExtensionContent>
+            <efext:EformsExtension>
+               <efac:Changes>
+                  <efbc:ChangedNoticeIdentifier>816597-2026</efbc:ChangedNoticeIdentifier>
+                  <efac:ChangeReason>
+                     <cbc:ReasonCode listName="change-corrig-justification">update-add</cbc:ReasonCode>
+                     <efbc:ReasonDescription languageID="POL">Aktualizacja informacji</efbc:ReasonDescription>
+                  </efac:ChangeReason>
+               </efac:Changes>
+               <efac:NoticeSubType>
+                  <cbc:SubTypeCode listName="notice-subtype">16</cbc:SubTypeCode>
+               </efac:NoticeSubType>
+               <efac:Organizations>
+                  <efac:Organization>
+                     <efbc:GroupLeadIndicator>false</efbc:GroupLeadIndicator>
+                     <efbc:AcquiringCPBIndicator>false</efbc:AcquiringCPBIndicator>
+                     <efbc:AwardingCPBIndicator>false</efbc:AwardingCPBIndicator>
+                     <efac:Company>
+                        <cbc:WebsiteURI>www.becek.pl</cbc:WebsiteURI>
+                        <cbc:EndpointID>https://ezamowienia.gov.pl</cbc:EndpointID>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0001</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Bytomskie Centrum Kultury</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>pl. Karin Stanek 1</cbc:StreetName>
+                           <cbc:CityName>Bytom</cbc:CityName>
+                           <cbc:PostalZone>41-902</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">PL228</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>NIP 6260012747 REGON</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efbc:GroupLeadIndicator>false</efbc:GroupLeadIndicator>
+                     <efbc:AcquiringCPBIndicator>false</efbc:AcquiringCPBIndicator>
+                     <efbc:AwardingCPBIndicator>false</efbc:AwardingCPBIndicator>
+                     <efac:Company>
+                        <cbc:WebsiteURI>https://www.gov.pl/web/uzp/krajowa-izba-odwolawcza</cbc:WebsiteURI>
+                        <cbc:EndpointID>https://www.gov.pl/web/uzp/krajowa-izba-odwolawcza</cbc:EndpointID>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Krajowa Izba Odwoławcza</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>Postępu 17a</cbc:StreetName>
+                           <cbc:CityName>Warszawa</cbc:CityName>
+                           <cbc:PostalZone>02-676</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">PL911</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>5260214686</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Name>Redacted</cbc:Name>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efbc:GroupLeadIndicator>false</efbc:GroupLeadIndicator>
+                     <efbc:AcquiringCPBIndicator>false</efbc:AcquiringCPBIndicator>
+                     <efbc:AwardingCPBIndicator>false</efbc:AwardingCPBIndicator>
+                     <efac:Company>
+                        <cbc:WebsiteURI>https://op.europa.eu</cbc:WebsiteURI>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Publications Office of the European Union</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:CityName>Luxembourg</cbc:CityName>
+                           <cbc:PostalZone>2417</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">LU000</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">LUX</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>PUBL</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cbc:WebsiteURI>https://op.europa.eu</cbc:WebsiteURI>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0000</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="POL">Publications Office of the European Union</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:CityName>Luxembourg</cbc:CityName>
+                           <cbc:PostalZone>2417</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">LU000</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">LUX</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>PUBL</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+48 000000000</cbc:Telephone>
+                           <cbc:ElectronicMail>redacted@example.invalid</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+               </efac:Organizations>
+            <efac:Publication><efbc:NoticePublicationID schemeName="ojs-notice-id">00840123-2026</efbc:NoticePublicationID><efbc:GazetteID schemeName="ojs-id">235/2026</efbc:GazetteID><efbc:PublicationDate>2026-12-03+01:00</efbc:PublicationDate></efac:Publication></efext:EformsExtension>
+         </ext:ExtensionContent>
+      </ext:UBLExtension>
+   </ext:UBLExtensions>
+   <cbc:UBLVersionID>2.3</cbc:UBLVersionID>
+   <cbc:CustomizationID>eforms-sdk-1.16</cbc:CustomizationID>
+   <cbc:ID schemeName="notice-id">33346f85-e2b4-4aa0-a122-4a23b0df145b</cbc:ID>
+   <cbc:ContractFolderID>324a5537-6edc-4da0-b4e5-f04c9cabb4dd</cbc:ContractFolderID>
+   <cbc:IssueDate>2026-12-02Z</cbc:IssueDate>
+   <cbc:IssueTime>10:30:14Z</cbc:IssueTime>
+   <cbc:VersionID>01</cbc:VersionID>
+   <cbc:RegulatoryDomain>32014L0024</cbc:RegulatoryDomain>
+   <cbc:NoticeTypeCode listName="competition">cn-standard</cbc:NoticeTypeCode>
+   <cbc:NoticeLanguageCode>POL</cbc:NoticeLanguageCode>
+   <cac:ContractingParty>
+      <cac:ContractingPartyType>
+         <cbc:PartyTypeCode listName="buyer-legal-type">la</cbc:PartyTypeCode>
+      </cac:ContractingPartyType>
+      <cac:ContractingActivity>
+         <cbc:ActivityTypeCode listName="authority-activity">rcr</cbc:ActivityTypeCode>
+      </cac:ContractingActivity>
+      <cac:Party>
+         <cac:PartyIdentification>
+            <cbc:ID schemeName="organization">ORG-0001</cbc:ID>
+         </cac:PartyIdentification>
+         <cac:ServiceProviderParty>
+            <cbc:ServiceTypeCode listName="organisation-role">ted-esen</cbc:ServiceTypeCode>
+            <cac:Party>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0000</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:Party>
+         </cac:ServiceProviderParty>
+         <cac:ServiceProviderParty>
+            <cbc:ServiceTypeCode listName="organisation-role">serv-prov</cbc:ServiceTypeCode>
+            <cac:Party>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0001</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:Party>
+         </cac:ServiceProviderParty>
+      </cac:Party>
+   </cac:ContractingParty>
+   <cac:ContractingParty>
+      <cac:ContractingPartyType>
+         <cbc:PartyTypeCode listName="buyer-legal-type">la</cbc:PartyTypeCode>
+      </cac:ContractingPartyType>
+      <cac:ContractingActivity>
+         <cbc:ActivityTypeCode listName="authority-activity">rcr</cbc:ActivityTypeCode>
+      </cac:ContractingActivity>
+      <cac:Party>
+         <cac:PartyIdentification>
+            <cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+         </cac:PartyIdentification>
+         <cac:ServiceProviderParty>
+            <cbc:ServiceTypeCode listName="organisation-role">serv-prov</cbc:ServiceTypeCode>
+            <cac:Party>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:Party>
+         </cac:ServiceProviderParty>
+      </cac:Party>
+   </cac:ContractingParty>
+   <cac:ContractingParty>
+      <cac:ContractingPartyType>
+         <cbc:PartyTypeCode listName="buyer-legal-type">la</cbc:PartyTypeCode>
+      </cac:ContractingPartyType>
+      <cac:ContractingActivity>
+         <cbc:ActivityTypeCode listName="authority-activity">rcr</cbc:ActivityTypeCode>
+      </cac:ContractingActivity>
+      <cac:Party>
+         <cac:PartyIdentification>
+            <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+         </cac:PartyIdentification>
+         <cac:ServiceProviderParty>
+            <cbc:ServiceTypeCode listName="organisation-role">ted-esen</cbc:ServiceTypeCode>
+            <cac:Party>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:Party>
+         </cac:ServiceProviderParty>
+      </cac:Party>
+   </cac:ContractingParty>
+   <cac:TenderingTerms>
+      <cac:TendererQualificationRequest>
+         <cac:SpecificTendererRequirement>
+            <cbc:TendererRequirementTypeCode listName="exclusion-grounds-source">epo-procurement-document</cbc:TendererRequirementTypeCode>
+         </cac:SpecificTendererRequirement>
+      </cac:TendererQualificationRequest>
+      <cac:LotDistribution>
+         <cbc:MaximumLotsAwardedNumeric>2</cbc:MaximumLotsAwardedNumeric>
+         <cbc:MaximumLotsSubmittedNumeric>2</cbc:MaximumLotsSubmittedNumeric>
+      </cac:LotDistribution>
+   </cac:TenderingTerms>
+   <cac:TenderingProcess>
+      <cbc:ProcedureCode listName="procurement-procedure-type">open</cbc:ProcedureCode>
+      <cac:NoticeDocumentReference>
+         <cbc:ID schemeName="ojs-notice-id">540836-2026</cbc:ID>
+      </cac:NoticeDocumentReference>
+      <cac:ProcessJustification>
+         <cbc:ProcessReasonCode listName="accelerated-procedure">true</cbc:ProcessReasonCode>
+         <cbc:ProcessReason languageID="POL">Uzasadnienie procedury przyspieszonej: Zamawiający skorzystał z możliwości opublikowania wstępnego ogłoszenia informacyjnego, o którym mowa w art. 89 pzp, które zawierało wszystkie informacje wymagane dla ogłoszenia o zamówieniu, w zakresie w jakim były one dostępne w chwili publikacji wstępnego ogłoszenia informacyjnego. Wstępne ogłoszenie informacyjne zostało przekazane do publikacji Urzędowi Publikacji Unii Europejskiej w dniu 31.07.2026 r., a wiec na co najmniej 35 dni i nie więcej niż 12 miesięcy przed dniem przekazania ogłoszenia o zamówieniu Urzędowi Publikacji Unii Europejskiej. Tym samym zostały spełnione przesłanki określone w art. 138 ust. 2 pkt 1 pzp do wyznaczenia krótszego terminu do składania ofert niż termin wskazany w art. 138 ust. 1 pzp (vide numer publikacji ogłoszenia: 540836-2026, numer wydania Dz.U. S: 146/2026, data publikacji: 05.08.2026).</cbc:ProcessReason>
+      </cac:ProcessJustification>
+   </cac:TenderingProcess>
+   <cac:ProcurementProject>
+      <cbc:Name languageID="POL">Dostawa i montaż sprzętu oświetleniowego w ramach projektu „Remont i poprawa stanu technicznego budynku Bytomskiego Centrum Kultury oraz zakup wyposażenia”</cbc:Name>
+      <cbc:Description languageID="POL">OPIS PRZEDMIOTU ZAMÓWIENIA WRAZ Z OPISEM CZĘŚCI ZAMÓWIENIA 1.Przedmiotem zamówienia jest dostawa oświetlenia z podziałem na dwie części;1)Część 1–System oświetlenia wystawowego obejmuje dostawę (wraz z transportem i wniesieniem do miejsca wskazanego przez Zamawiającego), m.in. opraw oświetleniowych i sterowników oświetlenia oraz montaż całego systemu, skonfigurowanie do użytkowania oraz wykonanie szkolenia z obsługi.Pozycja wg Wspólnego Słownika Zamówień Publicznych:31000000-6 Maszyny, aparatura, urządzenia i wyroby elektryczne; oświetlenie;2)Część 2 – System oświetlenia scenicznego obejmuje dostawę (wraz z transportem i wniesieniem do miejsca wskazanego przez Zamawiającego), wykonanie instalacji, montaż i uruchomienie systemu oświetlenia w Bytomskim Centrum Kultury składającego się z zakresu wskazanego w Opisie przedmiotu zamówienia (zamówienie podstawowe)Pozycja wg Wspólnego Słownika Zamówień Publicznych: 31000000-6 Maszyny, aparatura, urządzenia i wyroby elektryczne; oświetlenie;PLATFORMA – ADRES STRONY INTERNETOWEJ-Wszystkie zmiany i wyjaśnienia treści SWZ oraz inne dokumenty zamówienia bezpośrednio związane z postępowaniem o udzielenie zamówienia będą udostępniane na stronie internetowej prowadzonego postępowania: EZamowienia https://ezamowienia.gov.pl/mp-client/tenders/ocds-148610-c4fc3943-042a-4c99-8b92-9317e9d98457;TERMIN WYKONANIA ZAMÓWIENIA-Termin wykonania zamówienia do 28 dni od dnia zawarcia umowy.PROJEKTOWANE POSTANOWIENIA UMOWY W SPRAWIE ZAMÓWIENIA PUBLICZNEGO;1.Zamawiający wymaga od wybranego Wykonawcy, aby zawarł z nim umowę na warunkach określonych w Projektowanych postanowieniach umowy zawartych w załącznikach nr 7 i 8 (odpowiednio dla danej części) do specyfikacji;2.Dla każdej części zamówienia zostanie przygotowana umowa z wybranym Wykonawcą.
+PODSTAWY WYKLUCZENIA1.O udzielenie zamówienia mogą ubiegać się Wykonawcy, którzy nie podlegają wykluczeniu.2.Z postępowania o udzielenie zamówienia Zamawiający wykluczy Wykonawcę, wobec którego zachodzą przesłanki określone w:1)art.108ust.1ustawy Pzp;2)art.7 ustawy z dn 13.04.2022 r. o szczególnych rozwiązaniach w zakresie przeciwdziałania wspieraniu agresji na Ukrainę oraz służących ochronie bezpieczeństwa narodowego;3)art.5k rozporządzenia Rady (UE) nr833/2014 z dn 31.07.2014 r. dotyczącego środków ograniczających w związku z działaniami Rosji destabilizującymi sytuację na Ukrainie (Dz.Urz.UE nrL229 z 31.7.2014, str.1 z późn. zm).3.Zamawiający wykluczy z postępowania również wykonawcę, wobec którego zachodzą przesłanki określone w art.109 ust.1pkt1 ustawy Pzp, tj. wykonawcę:który naruszył obowiązki dotyczące płatności podatków, opłat lub składek na ubezpieczenie społeczne lub zdrowotne, z wyjątkiem przypadku, o którym mowa w art.108ust.1 pkt3, chyba że wykonawca przed upływem terminu składania ofert dokonał płatności należnych podatków, opłat lub składek na ubezpieczenia społeczne lub zdrowotne wraz z odsetkami lub grzywnami lub zawarł wiążące porozumienie w sprawie spłaty tych należności (art.109 ust.1 pkt1 pzp).Zamawiający może wykluczyć Wykonawcę na każdym etapie postępowania.
+
+INFORMACJE O WARUNKACH UDZIAŁU W POSTĘPOWANIU O UDZIELENIE ZAMÓWIENIA
+O udzielenie zamówienia mogą się ubiegać Wykonawcy, którzy spełniają warunek udziału w postępowaniu, odpowiednio dla danej części:
+1)Dotyczy części nr 1 (System oświetlenia wystawowego (CSW Kronika)) -   ZDOLNOŚĆ TECHNICZNA LUB ZAWODOWA - DOŚWIADCZENIE WYKONAWCY
+Wykonawca winien wykazać, że w okresie ostatnich trzech lat przed upływem terminu składania ofert, a jeżeli okres prowadzenia działalności jest krótszy – w tym okresie wykonał należycie i prawidłowo ukończył co najmniej dwie dostawy wraz z montażem sprzętu oświetleniowego składającego się w szczególności z: opraw oświetleniowych, szynoprzewodów i sterownika oświetlenia, o wartości minimum każda 50.000,00 zł brutto.
+2)Dotyczy części nr 2 (System oświetlenia scenicznego (BCK)) - ZDOLNOŚĆ TECHNICZNA LUB ZAWODOWA - DOŚWIADCZENIE WYKONAWCY
+Wykonawca winien wykazać, że w okresie ostatnich trzech lat przed upływem terminu składania ofert, a jeżeli okres prowadzenia działalności jest krótszy – w tym okresie wykonał należycie i prawidłowo ukończył co najmniej dwie dostawy wraz z montażem polegające na dostawie sprzętu oświetleniowego składającego się w szczególności z: ledowych opraw oświetleniowych oraz stołu kontroli urządzeń inteligentnych o łącznej wartości co najmniej 300.000,00 zł brutto każda;
+Dotyczy części nr 1 i 2 - dla zamówień zrealizowanych w innej walucie niż PLN, Wykonawca winien dokonać przeliczenia wartości zgodnie z średnim kursem Narodowego banku Polskiego z dnia zawarcia umowy. W przypadku braku średniego kursu NBP z dnia zawarcia umowy należy dokonać przeliczenia podanych kwot 
+z waluty obcej na ich równowartość w PLN po średnim kursie NBP ostatnio obowiązującym przed dniem zawarcia umowy.
+UWAGA: Ze względu na brak obowiązujących przepisów wykonawczych określających poziomy zdolności właściwe dla przedmiotu niniejszego zamówienia Zamawiający określił warunki udziału w postępowaniu dotyczące zdolności technicznej lub zawodowej samodzielnie, z uwzględnieniem art.112 ust.1 oraz art.116 pzp.
+
+</cbc:Description>
+      <cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+      <cbc:Note languageID="POL">PODMIOTOWE ŚRODKI DOWODOW12.Zamawiający przed wyborem najkorzystniejszej oferty wezwie Wykonawcę, którego oferta zostanie najwyżej oceniona do złożenia w wyznaczonym terminie, nie krótszym niż 10 dni, aktualnych na dzień złożenia podmiotowych środków dowodowych albo certyfikatu Wykonawcy zamówień publicznych wskazanych poniżej.13.W celu potwierdzenia braku podstaw wykluczenia Wykonawcy z udziału w postępowaniu, Wykonawca zobowiązany będzie przedstawić następujące podmiotowe środki dowodowe:1)informację z Krajowego Rejestru Karnego w zakresie:a)art.108ust.1pkt1i2 ustawy Pzp,b)art.108ust.1pkt4 ustawy Pzp, dotycząca orzeczenia zakazu ubiegania się o zamówienie publiczne tytułem środka karnego-sporządzoną nie wcześniej niż 6 miesięcy przed jej złożeniem;2)oświadczenie Wykonawcy, w zakresie art.108ust.1pkt5 ustawy Pzp, o braku przynależności do tej samej grupy kapitałowej w rozumieniu ustawy z dn 16.02.2007r. o ochronie konkurencji i konsumentów, z innym Wykonawcą, który złożył odrębną ofertę, albo oświadczenia o przynależności do tej samej grupy kapitałowej wraz z dokumentami lub informacjami potwierdzającymi przygotowanie oferty niezależnie od innego Wykonawcy należącego do tej samej grupy kapitałowej;3)zaświadczenie właściwego naczelnika urzędu skarbowego potwierdzające, że wykonawca nie zalega z opłacaniem podatków i opłat, w zakresie art.109ust.1pkt1 ustawy Pzp, wystawione nie wcześniej niż 3 miesiące przed jego złożeniem, a w przypadku zalegania z opłacaniem podatków lub opłat wraz z zaświadczeniem - dokumenty potwierdzające, że przed upływem terminu składania ofert wykonawca dokonał płatności należnych podatków lub opłat wraz z odsetkami lub grzywnami lub zawarł wiążące porozumienie w sprawie spłat tych należności;4)zaświadczenie albo inny dokument właściwej terenowej jednostki organizacyjnej ZUS lub właściwego oddziału regionalnego lub właściwej placówki terenowej KRUS potwierdzające, że wykonawca nie zalega z opłacaniem składek na ubezpieczenia społeczne i zdrowotne w zakresie art.109ust.1pkt1 ustawy Pzp, wystawione nie wcześniej niż 3 miesiące przed jego złożeniem, a w przypadku zalegania z opłacaniem składek na ubezpieczenia społeczne lub zdrowotne wraz z zaświadczeniem albo innym dokumentem - dokumenty potwierdzające, że przed upływem terminu składania ofert wykonawca dokonał płatności należnych składek na ubezpieczenia społeczne lub zdrowotne wraz z odsetkami lub grzywnami lub zawarł wiążące porozumienie w sprawie spłat tych należności; 5)oświadczenie Wykonawcy o aktualności informacji zawartych w JEDZ, w zakresie podstaw wykluczenia z postępowania wskazanych przez Zamawiającego, o których mowa w:a)art.108ust.1pkt3 ustawy Pzp,b)art.108ust.1pkt4 ustawy Pzp, dotyczących orzeczenia zakazu ubiegania się o zamówienie publiczne tytułem środka zapobiegawczego,c)art.108ust.1pkt5 ustawy Pzp, dotyczących zawarcia z innymi Wykonawcami porozumienia mającego na celu zakłócenie konkurencji,d)art.108ust.1pkt6 ustawy Pzp,oraze)art.7 ustawy z dn 13.04.2022r. o szczególnych rozwiązaniach w zakresie przeciwdziałania wspieraniu agresji na Ukrainę oraz służących ochronie bezpieczeństwa narodowego (t.j.Dz.U.z2025r. poz.514);6)oświadczenia Wykonawcy o aktualności informacji zawartych w oświadczeniu w zakresie podstaw wykluczenia z postępowania wskazanych przez Zamawiającego, o których mowa w art.5k rozporządzenia Rady (UE) nr833/2014 z dn 31.07.2014r. dotyczącego środków ograniczających w związku z działaniami Rosji destabilizującymi sytuację na Ukrainie (Dz.Urz.UE nrL229 z 31.7.2014, str.1 z późn. zm.).14.W celu potwierdzenia spełniania przez Wykonawcę warunku udziału w postępowaniu (odpowiednio do danej części postępowania), Wykonawca zobowiązany będzie przedstawić następujące podmiotowe środki dowodowe: wykaz dostaw wykonanych, a w przypadku świadczeń powtarzających się lub ciągłych również wykonywanych, w okresie ostatnich 3 lat, a jeżeli okres prowadzenia działalności jest krótszy – w tym okresie, wraz z podaniem przedmiotu, dat wykonania i podmiotów, na rzecz których dostawy zostały wykonane lub są wykonywane, oraz załączeniem dowodów określających, czy te dostawy zostały wykonane lub są wykonywane należycie (wzór wykazu będzie załącznikiem do wezwania Zamawiającego), przy czym dowodami, o których mowa, są referencje bądź inne dokumenty sporządzone przez podmiot, na rzecz którego dostawy zostały wykonane, a w przypadku świadczeń powtarzających się lub ciągłych są wykonywane, a jeżeli Wykonawca z przyczyn niezależnych od niego nie jest w stanie uzyskać tych dokumentów–oświadczenie Wykonawcy; w przypadku świadczeń powtarzających się lub ciągłych nadal wykonywanych referencje bądź inne dokumenty potwierdzające ich należyte wykonywanie powinny być wystawione w okresie ostatnich 3 miesięcy. Okresy, o których wyżej mowa liczy się wstecz od dnia, w którym upływa termin składania ofert-na potwierdzenie warunku udziału w postępowaniu określonego w cz.IX odpowiednio w ppkt1) i /lub2) SWZ.Certyfikat Wykonawcy15.Wykonawca może, zamiast podmiotowych środków dowodowych, o których mowa w pkt13ppkt1) oraz pkt14 złożyć certyfikat wykonawcy zamówień publicznych, o którym mowa w art.124ust.2 ustawy Prawo zamówień publicznych, jeżeli potwierdza on brak podstaw wykluczenia z postępowania oraz spełnienie warunku udziału w postępowaniu.16.Certyfikat Wykonawcy zamówień publicznych zastępuje podmiotowy środek dowodowy wyłącznie w zakresie objętym ważną i niezawieszoną certyfikacją w jakim jego treść potwierdza okoliczności wskazane w pkt 13 ppkt 1) oraz pkt 14. W przypadku, gdy certyfikat obejmuje potwierdzenie spełnienia warunku udziału w postępowania jedynie w części, Wykonawca jest zobowiązany–w stosunku do pozostałej części warunku-złożyć wymagany podmiotowy środek dowodowy.17.Zamawiający nie wezwie Wykonawcy do złożenia certyfikatu wykonawcy zamówień publicznych, jeżeli może samodzielnie go uzyskać za pomocą bezpłatnych i ogólnodostępnych baz danych, na podstawie danych podanych przez Wykonawcę.WYKONAWCY ZAGRANICZNI18.Jeżeli Wykonawca ma siedzibę lub miejsce zamieszkania poza granicami Rzeczypospolitej Polskiej, zamiast:1)informacji z KRK, o której mowa w pkt13ppkt1-składa informację z odpowiedniego rejestru, takiego jak rejestr sądowy, albo, w przypadku braku takiego rejestru, inny równoważny dokument wydany przez właściwy organ sądowy lub administracyjny kraju, w którym wykonawca ma siedzibę lub miejsce zamieszkania, w zakresie, o którym mowa w pkt13 ppkt1. Dokument powinien być wystawiony nie wcześniej niż 6 miesięcy przed jego złożeniem;2)zaświadczenia, o którym mowa w pkt13 pkt3i4, zaświadczenia albo innego dokumentu potwierdzającego, że wykonawca nie zalega z opłacaniem składek na ubezpieczenia społeczne lub zdrowotne–składa dokument lub dokumenty wystawione w kraju, w którym wykonawca ma siedzibę lub miejsce zamieszkania, potwierdzające odpowiednio, że:a)nie naruszył obowiązków dotyczących płatności podatków, opłat lub składek na ubezpieczenie społeczne lub zdrowotne,b)nie otwarto jego likwidacji, nie ogłoszono upadłości, jego aktywami nie zarządza likwidator lub sąd, nie zawarł układu z wierzycielami, jego działalność gospodarcza nie jest zawieszona ani nie znajduje się on w innej tego rodzaju sytuacji wynikającej z podobnej procedury przewidzianej w przepisach miejsca wszczęcia tej procedury. Dokumenty powinny być wystawione nie wcześniej niż 3 miesiące przed ich złożeniem.19.Jeżeli w kraju, w którym wykonawca ma siedzibę lub miejsce zamieszkania, nie wydaje się dokumentów, o których mowa w powyższym punkcie lub gdy dokumenty te nie odnoszą się do wszystkich przypadków, o których mowa w art108ust1pkt1,2i4 i art.109ust.1pkt1 ustawy Pzp, zastępuje się je odpowiednio w całości lub w części dokumentem zawierającym odpowiednio oświadczenie wykonawcy, ze wskazaniem osoby albo osób uprawnionych do jego reprezentacji, lub oświadczenie osoby, której dokument miał dotyczyć, złożone pod przysięgą, lub, jeżeli w kraju, w którym wykonawca ma siedzibę lub miejsce zamieszkania nie ma przepisów o oświadczeniu pod przysięgą, złożone przed organem sądowym lub administracyjnym, notariuszem, organem samorządu zawodowego lub gospodarczego, właściwym ze względu na siedzibę lub miejsce zamieszkania wykonawcy. Dokument powinien być wystawiony nie wcześniej niż 6 miesięcy przed jego złożeniem, jeżeli dotyczy pkt17ppkt1 lub nie wcześniej niż 3 miesiące przed jego złożeniem, jeżeli dotyczy pkt17ppkt2.WYKONAWCY WSPÓLNIE UBIEGAJĄCY SIĘ O UDZIELENIE ZAMÓWIENIA20.W przypadku wspólnego ubiegania się Wykonawców o zamówienie podmiotowe środki dowodowe lub certyfikat Wykonawcy zamówień publicznych, o których mowa powyżej składa każdy z podmiotów wspólnie ubiegających się o udzielenie zamówienia.INFORMACJE O PRZEDMIOTOWYCH ŚRODKACH DOWODOWYCH
+1.Wykonawca – na potwierdzenie, że oferowana dostawa spełnia określone przez Zamawiającego wymagania - winien złożyć wraz z ofertą następujące przedmiotowe środki dowodowe: 1.1.W części nr 1 - System oświetlenia wystawowego (CSW Kronika)Karty katalogowe (techniczne) oferowanych opraw (typ1, typ2, yp3), zawierające co najmniej parametry oceniane wg kryterium oceny ofert tj.:a)parametr CRI(R_a),b)krzywe (charakterystyki) dimmera,c)parametr TLCI-2012,d)rozdzielczość sterowania dimmerem/kolorem.1.2.W części nr 2–System oświetlenia scenicznego (BCK)Karty katalogowe (techniczne) oferowanych opraw (typ4, typ5, typ6), zawierające co najmniej parametry oceniane wg kryterium oceny ofert tj.:Oprawa typ4:a)maksymalna szerokość zoom,b)sposób domykania noży kadrujących,c)ilość gobo i możliwość ich rotacji i wymiany,d)jasność na wyjściu oprawy.Oprawa typ5:a)klasa ochrony IP,b)waga urządzenia,c)moc pikseli głównych świecących,d)ilość pikseli LED w tarczy efektowej.Oprawa typ6:a)jasność nawyjściu oprawy,b)zakres obrotów w osi X i Y,c)ilość tarcz gobo,d)klasa ochrony IP
+</cbc:Note>
+      <cac:MainCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">31000000</cbc:ItemClassificationCode>
+      </cac:MainCommodityClassification>
+      <cac:RealizedLocation>
+         <cbc:Description languageID="POL">WYKAZ PODMIOTOWYCH ŚRODKÓW DOWODOWYCH OŚWIADCZENIE O NIEPODLEGANIU WYKLUCZENIU (JEDZ)1.Wykonawca zobowiązany jest przekazać – wraz z ofertą – oświadczenie o niepodleganiu wykluczeniu i spełnianiu warunków udziału w postępowaniu. Oświadczenie winno być złożone na formularzu Jednolitego Europejskiego Dokumentu Zamówienia (JEDZ), sporządzonym zgodnie ze wzorem standardowego formularza określonego w rozporządzeniu wykonawczym Komisji (UE) 2016/7 z dnia 5 stycznia 2016 r. ustanawiającym standardowy formularz jednolitego europejskiego dokumentu zamówienia, dalej JEDZ.2.Wykonawca potwierdza w JEDZ brak podstaw wykluczenia oraz spełnianie warunków udziału w postępowaniu na dzień składania ofert, czym tymczasowo zastępuje wymagane podmiotowe środki dowodowe.3.W przypadku wspólnego ubiegania się Wykonawców o zamówienie, JEDZ składa każdy z Wykonawców. Oświadczenia te potwierdzają brak podstaw wykluczenia oraz spełnianie warunków udziału w postępowaniu w zakresie, w jakim każdy z Wykonawców wykazuje spełnianie warunków udziału w postępowaniu.4.W przypadku polegania na zdolnościach lub sytuacji podmiotów udostępniających zasoby, wykonawca przedstawia wraz z JEDZ, także JEDZ podmiotu udostępniającego zasoby potwierdzający brak podstaw wykluczenia tego podmiotu oraz spełnianie warunków udziału w postępowaniu, w zakresie, w jakim wykonawca powołuje się na jego zasoby.5.Do przygotowania JEDZ Zamawiający zaleca skorzystanie z elektronicznego narzędzia dostępnego pod adresem: https://espd.uzp.gov.pl/filter?lang=pl. W celu przygotowania dokumentu należy w serwisie zaimportować plik xml, który stanowi załącznik  6 do Specyfikacji i przygotować oświadczenie udzielając odpowiedzi na przygotowane przez Zamawiającego pytania. Utworzony w ten sposób plik pdf należy opatrzyć kwalifikowanym podpisem elektronicznym i przekazać Zamawiającemu wraz z ofertą.6.JEDZ należy wypełnić zgodnie z instrukcją dostępną na stronie https://www.gov.pl/web/uzp w zakładce Repozytorium Wiedzy/Prawo Zamówień PublicznychRegulacje/Prawo Krajowe/JednolityEuropejskiDokumentZamówienia/Instrukcja z 29.04.2022 lub pod adresem: https://www.gov.pl/web/uzp/jednolity-europejski-dokument-zamowienia - Instrukcja wypełniania JEDZ/ESPD ustawa Pzp z 2019 wersja z 29.04.20227.Wykonawca, który zamierza posługiwać się certyfikatem Wykonawcy zamówień publicznych, winien wskazać informację o certyfikacie w JEDZ, w szczególności w części II sekcji A, w polu dotyczącym wpisu do urzędowego wykazu zatwierdzonych Wykonawców lub posiadania równoważnego zaświadczenia.Wykonawca winien wskazać dane umożliwiające identyfikację certyfikatu, tj. numer i oznaczenie certyfikatu, nazwę podmiotu certyfikującego, okres ważności certyfikacji oraz zakres certyfikacji, ze wskazaniem, czy certyfikat potwierdza brak podstaw wykluczenia z postępowania i spełnienie warunku udziału w postępowaniu.W przypadku braku wskazania powyższych informacji Zamawiający uzna, że Wykonawca nie zamierza posługiwać się certyfikatem. 8.Zamawiający nie wymaga, aby Wykonawca podawał w JEDZ w części II sekcji B (Informacje na temat przedstawicieli Wykonawcy) dane osobowe inne niż niezbędne do zidentyfikowania przedstawiciela Wykonawcy, w szczególności nie wymaga podawania daty i miejsca urodzenia.9.W JEDZ w cz. III sekcja D (Podstawy wykluczenia o charakterze wyłącznie krajowym) Wykonawca oświadcza, czy podlega wykluczeniu (zaznacza tak) czy nie podlega wykluczeniu (zaznacza nie) w zakresie następujących podstaw wykluczenia:1)wykluczenie Wykonawcy w przypadku skazania za przestępstwo, o którym mowa w art. 47 ustawy o sporcie (art. 108 ust. 1 pkt 1 lit. c ustawy Pzp);2)wykluczenie Wykonawcy w przypadku skazania za przestępstwa przeciwko wiarygodności dokumentów i przestępstwa przeciwko obrotowi gospodarczemu (art. 108 ust. 1 pkt 1 lit. g i pkt 2 ustawy Prawo zamówień publicznych), tj. za przestępstwa, o których mowa w art. 270-277d K.K. [przestępstwa wiarygodności dokumentów] i przestępstwa, o których mowa w art. 296-307 K.K. [przestępstwa przeciwko obrotowi gospodarczemu], z wyjątkiem przestępstwa udaremniania lub utrudniania stwierdzenia przestępnego pochodzenia pieniędzy lub ukrywania ich pochodzenia, o którym mowa w art. 299 K.K.,3)wykluczenie Wykonawcy, wobec którego prawomocnie orzeczono zakaz ubiegania się o zamówienia publiczne (art. 108 ust. 1 pkt 4 ustawy Pzp); zakaz orzekany jest wobec podmiotu zbiorowego w oparciu o przepisy ustawy z dnia 28 października 2002 r. o odpowiedzialności podmiotów zbiorowych za czyny zabronione pod groźbą kary, a wobec osoby fizycznej w oparciu o przepisy Kodeksu postępowania karnego,4)wykluczenie Wykonawcy na podstawie art. 7 ustawy z dnia 13 kwietnia 2022 r. o szczególnych rozwiązaniach w zakresie przeciwdziałania wspieraniu agresji na Ukrainę oraz służących ochronie bezpieczeństwa narodowego.10.Jeżeli w stosunku do Wykonawcy zachodzą podstawy wykluczenia, w stosunku do których możliwe jest zastosowanie instytucji samooczyszczenia, Wykonawca wypełnia odpowiednio treść JEDZ, tzn. oświadcza, które z podstaw wykluczenia wobec niego zachodzą wraz z jednoczesnym oświadczeniem o podjętych środkach naprawczych.OŚWIADCZENIE O NIEPODLEGANIU WYKLUCZENIU NA PODSTAWIE ART. 5K ROZPORZĄDZENIA RADY (UE) NR 833/2014 W ZWIĄZKU Z DZIAŁANIAMI ROSJI DESTABILIZUJĄCYMI SYTUACJĘ NA UKRAINIE
+11.Wykonawca zobowiązany jest przekazać – wraz z ofertą - oświadczenie o niepodleganiu wykluczeniu na podstawie art. 5k rozporządzenia Rady (UE) nr 833/2014 z dnia 31 lipca 2014 r. dotyczącego środków ograniczających w związku z działaniami Rosji destabilizującymi sytuację na Ukrainie (Dz. Urz. UE nr L 229 z 31.7.2014, str. 1 z późn. zm.) wg wzoru zawartego w załączniku nr 4 do Specyfikacji. 
+</cbc:Description>
+         <cac:Address>
+            <cbc:CountrySubentityCode listName="nuts">PL228</cbc:CountrySubentityCode>
+            <cac:Country>
+               <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+            </cac:Country>
+         </cac:Address>
+      </cac:RealizedLocation>
+   </cac:ProcurementProject>
+   <cac:ProcurementProjectLot>
+      <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+      <cac:TenderingTerms>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efac:Funding>
+                        <cbc:FundingProgramCode listName="eu-programme">ERDF_2021</cbc:FundingProgramCode>
+                        <cbc:Description languageID="POL">Zadanie jest dofinansowane z programu Fundusze Europejskie dla Śląskiego 2021-2027 (Europejski Fundusz Rozwoju Regionalnego) dla Priorytetu: FESL.09.00-Fundusze Europejskie na rozwój terytorialny dla Działania: FESL.09.01-Zwiększenie roli kultury i turystyki w rozwoju subregionalnym – ZIT.</cbc:Description>
+                     </efac:Funding>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:FundingProgramCode listName="eu-funded">eu-funds</cbc:FundingProgramCode>
+         <cac:RequiredFinancialGuarantee>
+            <cbc:GuaranteeTypeCode listName="tender-guarantee-required">true</cbc:GuaranteeTypeCode>
+            <cbc:Description languageID="POL">WYMAGANIA DOTYCZĄCE WADIUM 
+
+1.	Wykonawca zobowiązany jest wnieść wadium w wysokości:
+Cześć nr 1 – System oświetlenia wystawowego (CSW Kronika) – 5.000 zł
+
+
+2.	Wadium należy wnieść przed upływem terminu składania ofert i utrzymywać je nieprzerwanie do dnia upływu terminu związania ofertą, z wyjątkiem przypadków, o których mowa w art. 98 ust. 1 pkt 2 i 3 oraz ust. 2 ustawy Pzp.
+3.	Wadium może być wnoszone według wyboru wykonawcy w jednej lub kilku następujących formach:
+1)	pieniądzu;
+2)	gwarancjach bankowych;
+3)	gwarancjach ubezpieczeniowych;
+4)	poręczeniach udzielanych przez podmioty, o których mowa w art. 6b ust. 5 pkt 2 ustawy z dnia 9 listopada 2000 r. o utworzeniu Polskiej Agencji Rozwoju Przedsiębiorczości.
+4.	Wadium wnoszone w pieniądzu wpłaca się przelewem na rachunek bankowy zamawiającego:
+ING Bank Śląski S.A. 
+nr konta 36 1050 1230 1000 0002 0000 2962
+z wpisaniem na dowodzie wpłaty odpowiednio dla danej części hasła:
+Cześć nr 1 – ¬ System oświetlenia wystawowego (CSW Kronika) - wadium
+
+5.	Skuteczne wniesienie wadium w pieniądzu następuje z chwilą uznania środków pieniężnych na rachunku bankowym zamawiającego, przed upływem terminu składania ofert (tj. przed upływem dnia i godziny wyznaczonej jako termin składania ofert). 
+6.	Jeżeli wykonawca wnosi wadium w formie innej niż pieniężna, przekazuje zamawiającemu oryginał gwarancji lub poręczenia, w postaci elektronicznej.
+7.	Wadium w formie gwarancji lub poręczenia winno:
+1)	być wystawione na Bytomskie Centrum Kultury reprezentowane przez Dyrektora z siedzibą w Bytomiu, plac Karin Stanek 1, 41-902 Bytom,
+2)	zawierać w swej treści oświadczenie gwaranta (poręczyciela), w którym zobowiązuje się on do bezwarunkowej wypłaty kwoty wadium na pierwsze żądanie zamawiającego w przypadku zaistnienia co najmniej jednej z przesłanek wymienionych w art. 98 ust. 6 ustawy Pzp,
+3)	mieć okres ważności nie krótszy niż okres związania ofertą,
+4)	zawierać informację, jakiego postępowania o udzielenie zamówienia publicznego dotyczy (tytuł postępowania, numer sprawy lub numer i data ogłoszenia o zamówieniu).
+8.	Przedłużenie terminu związania ofertą jest dopuszczalne tylko z jednoczesnym przedłużeniem okresu ważności wadium albo, jeżeli nie jest to możliwe, z wniesieniem nowego wadium na przedłużony okres związania ofertą.
+9.	Odrzuceniu podlega oferta wykonawcy, który nie wniósł wadium, lub wniósł w sposób nieprawidłowy lub nie utrzymywał wadium nieprzerwanie do upływu terminu związania ofertą lub złożył wniosek o zwrot wadium w przypadku, o którym mowa w art. 98 ust. 2 pkt 3 ustawy Pzp.
+</cbc:Description>
+         </cac:RequiredFinancialGuarantee>
+         <cac:CallForTendersDocumentReference>
+            <ext:UBLExtensions>
+               <ext:UBLExtension>
+                  <ext:ExtensionContent>
+                     <efext:EformsExtension>
+                        <efac:OfficialLanguages>
+                           <cac:Language>
+                              <cbc:ID>POL</cbc:ID>
+                           </cac:Language>
+                        </efac:OfficialLanguages>
+                     </efext:EformsExtension>
+                  </ext:ExtensionContent>
+               </ext:UBLExtension>
+            </ext:UBLExtensions>
+            <cbc:ID>procurement_document_id</cbc:ID>
+            <cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+            <cac:Attachment>
+               <cac:ExternalReference>
+                  <cbc:URI>https://ezamowienia.gov.pl/mp-client/tenders/ocds-148610-c4fc3943-042a-4c99-8b92-9317e9d98457</cbc:URI>
+               </cac:ExternalReference>
+            </cac:Attachment>
+         </cac:CallForTendersDocumentReference>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="selection-criteria-source">epo-procurement-document</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="reserved-procurement">none</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="reserved-execution">not-known</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="einvoicing">required</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="ecatalog-submission">not-allowed</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:TenderRecipientParty>
+            <cbc:EndpointID>https://ezamowienia.gov.pl/mp-client/tenders/ocds-148610-c4fc3943-042a-4c99-8b92-9317e9d98457</cbc:EndpointID>
+         </cac:TenderRecipientParty>
+         <cac:TenderValidityPeriod>
+            <cbc:DurationMeasure unitCode="DAY">90</cbc:DurationMeasure>
+         </cac:TenderValidityPeriod>
+         <cac:AppealTerms>
+            <cac:PresentationPeriod>
+               <cbc:Description languageID="POL">Informacje o terminach odwołania: 1. Wykonawcom oraz innym podmiotom, o których mowa w art. 505 ustawy Prawo zamówień publicznych, przysługują środki ochrony prawnej na zasadach określonych w Dziale IX ww. ustawy. 2. Odwołujący zobowiązany jest przekazać Zamawiającemu odwołanie wniesione w formie elektronicznej albo w postaci elektronicznej albo kopię tego odwołania, jeżeli zostało ono wniesione w formie pisemnej, przed upływem terminu do wniesienia odwołania w taki sposób, aby Zamawiający mógł zapoznać się z jego treścią przed upływem tego terminu.</cbc:Description>
+            </cac:PresentationPeriod>
+            <cac:AppealReceiverParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealReceiverParty>
+         </cac:AppealTerms>
+         <cac:Language>
+            <cbc:ID>POL</cbc:ID>
+         </cac:Language>
+         <cac:PostAwardProcess>
+            <cbc:ElectronicOrderUsageIndicator>false</cbc:ElectronicOrderUsageIndicator>
+            <cbc:ElectronicPaymentUsageIndicator>true</cbc:ElectronicPaymentUsageIndicator>
+         </cac:PostAwardProcess>
+      </cac:TenderingTerms>
+      <cac:TenderingProcess>
+         <cbc:SubmissionMethodCode listName="esubmission">required</cbc:SubmissionMethodCode>
+         <cbc:GovernmentAgreementConstraintIndicator>false</cbc:GovernmentAgreementConstraintIndicator>
+         <cac:TenderSubmissionDeadlinePeriod>
+            <cbc:EndDate>2026-12-11+01:00</cbc:EndDate>
+            <cbc:EndTime>10:00:00+01:00</cbc:EndTime>
+         </cac:TenderSubmissionDeadlinePeriod>
+         <cac:NoticeDocumentReference>
+            <cbc:ID>540836-2026</cbc:ID>
+         </cac:NoticeDocumentReference>
+         <cac:OpenTenderEvent>
+            <cbc:OccurrenceDate>2026-12-11+01:00</cbc:OccurrenceDate>
+            <cbc:OccurrenceTime>10:15:00+01:00</cbc:OccurrenceTime>
+            <cbc:Description languageID="POL">Termin związania ofertą wynosi: 90 dni. Bieg terminu związania ofertą rozpoczyna się wraz z upływem terminu składania ofert. Dzień ten jest pierwszym dniem terminu związania ofertą. Powyższe oznacza, iż termin związania ofertą upływa w dniu 11 marca 2027 r.</cbc:Description>
+         </cac:OpenTenderEvent>
+         <cac:AuctionTerms>
+            <cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+         </cac:AuctionTerms>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+      </cac:TenderingProcess>
+      <cac:ProcurementProject>
+         <cbc:Name languageID="POL">System oświetlenia wystawowego </cbc:Name>
+         <cbc:Description languageID="POL">1)Część 1 – System oświetlenia wystawowego obejmuje dostawę (wraz z transportem i wniesieniem do miejsca wskazanego przez Zamawiającego), m.in. opraw oświetleniowych i sterowników oświetlenia oraz montaż całego systemu, skonfigurowanie do użytkowania oraz wykonanie szkolenia z obsługi.
+Pozycja wg Wspólnego Słownika Zamówień Publicznych:31000000-6 Maszyny, aparatura, urządzenia i wyroby elektryczne; oświetlenie
+Zamawiający w związku z art. 441 ust. 1 ustawy Pzp przewiduje w niniejszej części zamówienia prawo opcji. Szczegółowy zakres opcji wskazano w Opisie przedmiotu zamówienia, a okoliczności skorzystania z prawa opcji znajdują się 
+w projektowanych postanowieniach umownych.
+
+
+Zadanie jest dofinansowane z programu Fundusze Europejskie dla Śląskiego 2021-2027 (Europejski Fundusz Rozwoju Regionalnego) dla Priorytetu: FESL.09.00-Fundusze Europejskie na rozwój terytorialny dla Działania: FESL.09.01-Zwiększenie roli kultury i turystyki w rozwoju subregionalnym – ZIT.
+2.	Wykonawca składając ofertę udziela Zamawiającemu 24 miesięcznej gwarancji na wykonany przedmiot zamówienia, na warunkach określonych 
+w projektowanych postanowieniach umowy, z zastrzeżeniem, iż może zaoferować dłuższy okres gwarancji, który będzie oceniany w ramach kryteriów oceny ofert.
+3.	Szczegółowy zakres zamówienia, tj. rodzaj urządzeń/ sprzętu, ilości, a także minimalne standardy jakościowe zostały określone w odniesieniu do każdej części przedmiotu zamówienia w załączniku nr 1 do specyfikacji - Opisie przedmiotu zamówienia. 
+4.	Wykonawcy mogą składać oferty w odniesieniu do wszystkich części zamówienia. 
+5.	Jeżeli Zamawiający w opisie przedmiotu zamówienia wskazał znaki towarowe, patenty lub pochodzenie, źródła lub szczególny proces, który charakteryzuje produkty lub usługi dostarczane przez konkretnego Wykonawcę, dopuszcza się zaoferowanie rozwiązań równoważnych opisanym, pod warunkiem zachowania przez nie takich samych minimalnych parametrów technicznych, jakościowych oraz funkcjonalnych itp. 
+6.	Wykonawca, który powołuje się na rozwiązania równoważne, jest zobowiązany wykazać, że oferowane przez niego rozwiązanie spełnia wymagania określone przez Zamawiającego. W takim przypadku, Wykonawca załącza do oferty wykaz rozwiązań równoważnych wraz z jego opisem lub normami.
+7.	W przypadku, gdy w opisie przedmiotu zamówienia znajdą się odniesienia do norm, ocen technicznych, specyfikacji technicznych i systemów referencji technicznych, o których mowa w art. 101 ust.1 pkt 2) oraz ust. 3 ustawy Prawo zamówień publicznych, Zamawiający dopuszcza rozwiązania równoważne opisywanym.
+
+INFORMACJE O WARUNKACH UDZIAŁU W POSTĘPOWANIU O UDZIELENIE ZAMÓWIENIA
+
+O udzielenie zamówienia mogą się ubiegać Wykonawcy, którzy spełniają warunek udziału w postępowaniu, odpowiednio dla danej części:
+
+Dotyczy części nr 1 (System oświetlenia wystawowego (CSW Kronika)) -   ZDOLNOŚĆ TECHNICZNA LUB ZAWODOWA - DOŚWIADCZENIE WYKONAWCY
+Wykonawca winien wykazać, że w okresie ostatnich trzech lat przed upływem terminu składania ofert, a jeżeli okres prowadzenia działalności jest krótszy – w tym okresie wykonał należycie i prawidłowo ukończył co najmniej dwie dostawy wraz 
+z montażem sprzętu oświetleniowego składającego się w szczególności z: opraw oświetleniowych, szynoprzewodów i sterownika oświetlenia, o wartości minimum każda 50.000,00 zł brutto.
+
+Dotyczy części nr 1 i 2 - dla zamówień zrealizowanych w innej walucie niż PLN, Wykonawca winien dokonać przeliczenia wartości zgodnie z średnim kursem Narodowego banku Polskiego z dnia zawarcia umowy. W przypadku braku średniego kursu NBP z dnia zawarcia umowy należy dokonać przeliczenia podanych kwot 
+z waluty obcej na ich równowartość w PLN po średnim kursie NBP ostatnio obowiązującym przed dniem zawarcia umowy.
+UWAGA: Ze względu na brak obowiązujących przepisów wykonawczych określających poziomy zdolności właściwe dla przedmiotu niniejszego zamówienia Zamawiający określił warunki udziału w postępowaniu dotyczące zdolności technicznej lub zawodowej samodzielnie, z uwzględnieniem art.112 ust. 1 oraz art. 116 pzp.
+
+INFORMACJE O PRZEDMIOTOWYCH ŚRODKACH DOWODOWYCH
+1.Wykonawca – na potwierdzenie, że oferowana dostawa spełnia określone przez Zamawiającego wymagania - winien złożyć wraz z ofertą następujące przedmiotowe środki dowodowe: 
+1.1.	 W części nr 1 - System oświetlenia wystawowego (CSW Kronika)
+Karty katalogowe (techniczne) oferowanych opraw (typ 1, typ 2, typ3), zawierające co najmniej parametry oceniane wg kryterium oceny ofert tj.: a) parametr CRI (R_a), 
+b) krzywe (charakterystyki) dimmera,
+c) parametr TLCI-2012,
+d) rozdzielczość sterowania dimmerem/kolorem. 
+2. Zamawiający zaakceptuje równoważne przedmiotowe środki dowodowe, jeżeli będą potwierdzać, że oferowana dostawa spełnia określone przez Zamawiającego wymagania, tj. Wykonawca może przedłożyć inny dokument/dokumenty niż ww., o ile z ich treści będzie wynikało potwierdzenie, że oferowany produkt spełnia wymagania Zamawiającego zawarte w Opisie przedmiotu zamówienia.  
+3. Jeżeli Wykonawca nie złoży wraz z ofertą przedmiotowego środka dowodowego, o którym mowa powyżej lub złożony przedmiotowy środek dowodowy będzie niekompletny, Zamawiający nie wezwie Wykonawcy do jego złożenia lub uzupełnienia, ponieważ przedmiotowy środek dowodowy służy potwierdzeniu zgodności z cechami lub kryteriami określonymi w opisie kryteriów oceny ofert (dotyczy wszystkich(dotyczy wszystkich dokumentów wskazanych w pkt 1.).
+4.	Zamawiający może żądać od Wykonawców wyjaśnień dotyczących treści przedmiotowego środka dowodowego. </cbc:Description>
+         <cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+         <cac:MainCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">31000000</cbc:ItemClassificationCode>
+         </cac:MainCommodityClassification>
+         <cac:RealizedLocation>
+            <cac:Address>
+               <cbc:CityName>Bytom</cbc:CityName>
+               <cbc:PostalZone>41-902</cbc:PostalZone>
+               <cbc:CountrySubentityCode listName="nuts">PL228</cbc:CountrySubentityCode>
+               <cac:Country>
+                  <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+               </cac:Country>
+            </cac:Address>
+         </cac:RealizedLocation>
+         <cac:PlannedPeriod>
+            <cbc:DurationMeasure unitCode="DAY">28</cbc:DurationMeasure>
+         </cac:PlannedPeriod>
+      </cac:ProcurementProject>
+   </cac:ProcurementProjectLot>
+   <cac:ProcurementProjectLot>
+      <cbc:ID schemeName="Lot">LOT-0002</cbc:ID>
+      <cac:TenderingTerms>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efac:Funding>
+                        <cbc:FundingProgramCode listName="eu-programme">ERDF_2021</cbc:FundingProgramCode>
+                        <cbc:Description languageID="POL">Zadanie jest dofinansowane z programu Fundusze Europejskie dla Śląskiego 2021-2027 (Europejski Fundusz Rozwoju Regionalnego) dla Priorytetu: FESL.09.00-Fundusze Europejskie na rozwój terytorialny dla Działania: FESL.09.01-Zwiększenie roli kultury i turystyki w rozwoju subregionalnym – ZIT.</cbc:Description>
+                     </efac:Funding>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:FundingProgramCode listName="eu-funded">eu-funds</cbc:FundingProgramCode>
+         <cac:RequiredFinancialGuarantee>
+            <cbc:GuaranteeTypeCode listName="tender-guarantee-required">true</cbc:GuaranteeTypeCode>
+            <cbc:Description languageID="POL">WYMAGANIA DOTYCZĄCE WADIUM 
+
+1.	Wykonawca zobowiązany jest wnieść wadium w wysokości:
+Część nr 2 - System oświetlenia scenicznego (BCK) – 23.000 zł
+
+2.	Wadium należy wnieść przed upływem terminu składania ofert i utrzymywać je nieprzerwanie do dnia upływu terminu związania ofertą, z wyjątkiem przypadków, o których mowa w art. 98 ust. 1 pkt 2 i 3 oraz ust. 2 ustawy Pzp.
+3.	Wadium może być wnoszone według wyboru wykonawcy w jednej lub kilku następujących formach:
+1)	pieniądzu;
+2)	gwarancjach bankowych;
+3)	gwarancjach ubezpieczeniowych;
+4)	poręczeniach udzielanych przez podmioty, o których mowa w art. 6b ust. 5 pkt 2 ustawy z dnia 9 listopada 2000 r. o utworzeniu Polskiej Agencji Rozwoju Przedsiębiorczości.
+4.	Wadium wnoszone w pieniądzu wpłaca się przelewem na rachunek bankowy zamawiającego:
+ING Bank Śląski S.A. 
+nr konta 36 1050 1230 1000 0002 0000 2962
+z wpisaniem na dowodzie wpłaty odpowiednio dla danej części hasła:
+
+Część nr 2 - System oświetlenia scenicznego (BCK) - wadium
+5.	Skuteczne wniesienie wadium w pieniądzu następuje z chwilą uznania środków pieniężnych na rachunku bankowym zamawiającego, przed upływem terminu składania ofert (tj. przed upływem dnia i godziny wyznaczonej jako termin składania ofert). 
+6.	Jeżeli wykonawca wnosi wadium w formie innej niż pieniężna, przekazuje zamawiającemu oryginał gwarancji lub poręczenia, w postaci elektronicznej.
+7.	Wadium w formie gwarancji lub poręczenia winno:
+1)	być wystawione na Bytomskie Centrum Kultury reprezentowane przez Dyrektora z siedzibą w Bytomiu, plac Karin Stanek 1, 41-902 Bytom,
+2)	zawierać w swej treści oświadczenie gwaranta (poręczyciela), w którym zobowiązuje się on do bezwarunkowej wypłaty kwoty wadium na pierwsze żądanie zamawiającego w przypadku zaistnienia co najmniej jednej z przesłanek wymienionych w art. 98 ust. 6 ustawy Pzp,
+3)	mieć okres ważności nie krótszy niż okres związania ofertą,
+4)	zawierać informację, jakiego postępowania o udzielenie zamówienia publicznego dotyczy (tytuł postępowania, numer sprawy lub numer i data ogłoszenia o zamówieniu).
+8.	Przedłużenie terminu związania ofertą jest dopuszczalne tylko z jednoczesnym przedłużeniem okresu ważności wadium albo, jeżeli nie jest to możliwe, z wniesieniem nowego wadium na przedłużony okres związania ofertą.
+9.	Odrzuceniu podlega oferta wykonawcy, który nie wniósł wadium, lub wniósł w sposób nieprawidłowy lub nie utrzymywał wadium nieprzerwanie do upływu terminu związania ofertą lub złożył wniosek o zwrot wadium w przypadku, o którym mowa w art. 98 ust. 2 pkt 3 ustawy Pzp.
+</cbc:Description>
+         </cac:RequiredFinancialGuarantee>
+         <cac:CallForTendersDocumentReference>
+            <ext:UBLExtensions>
+               <ext:UBLExtension>
+                  <ext:ExtensionContent>
+                     <efext:EformsExtension>
+                        <efac:OfficialLanguages>
+                           <cac:Language>
+                              <cbc:ID>POL</cbc:ID>
+                           </cac:Language>
+                        </efac:OfficialLanguages>
+                     </efext:EformsExtension>
+                  </ext:ExtensionContent>
+               </ext:UBLExtension>
+            </ext:UBLExtensions>
+            <cbc:ID>procurement_document_id</cbc:ID>
+            <cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+            <cac:Attachment>
+               <cac:ExternalReference>
+                  <cbc:URI>https://ezamowienia.gov.pl/mp-client/tenders/ocds-148610-c4fc3943-042a-4c99-8b92-9317e9d98457</cbc:URI>
+               </cac:ExternalReference>
+            </cac:Attachment>
+         </cac:CallForTendersDocumentReference>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="selection-criteria-source">epo-procurement-document</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:TendererQualificationRequest>
+            <cac:SpecificTendererRequirement>
+               <cbc:TendererRequirementTypeCode listName="reserved-procurement">none</cbc:TendererRequirementTypeCode>
+            </cac:SpecificTendererRequirement>
+         </cac:TendererQualificationRequest>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="reserved-execution">not-known</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="einvoicing">required</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:ContractExecutionRequirement>
+            <cbc:ExecutionRequirementCode listName="ecatalog-submission">not-allowed</cbc:ExecutionRequirementCode>
+         </cac:ContractExecutionRequirement>
+         <cac:TenderRecipientParty>
+            <cbc:EndpointID>https://ezamowienia.gov.pl/mp-client/tenders/ocds-148610-c4fc3943-042a-4c99-8b92-9317e9d98457</cbc:EndpointID>
+         </cac:TenderRecipientParty>
+         <cac:TenderValidityPeriod>
+            <cbc:DurationMeasure unitCode="DAY">90</cbc:DurationMeasure>
+         </cac:TenderValidityPeriod>
+         <cac:AppealTerms>
+            <cac:PresentationPeriod>
+               <cbc:Description languageID="POL">Informacje o terminach odwołania: 1. Wykonawcom oraz innym podmiotom, o których mowa w art. 505 ustawy Prawo zamówień publicznych, przysługują środki ochrony prawnej na zasadach określonych w Dziale IX ww. ustawy. 2. Odwołujący zobowiązany jest przekazać Zamawiającemu odwołanie wniesione w formie elektronicznej albo w postaci elektronicznej albo kopię tego odwołania, jeżeli zostało ono wniesione w formie pisemnej, przed upływem terminu do wniesienia odwołania w taki sposób, aby Zamawiający mógł zapoznać się z jego treścią przed upływem tego terminu.</cbc:Description>
+            </cac:PresentationPeriod>
+            <cac:AppealReceiverParty>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealReceiverParty>
+         </cac:AppealTerms>
+         <cac:Language>
+            <cbc:ID>POL</cbc:ID>
+         </cac:Language>
+         <cac:PostAwardProcess>
+            <cbc:ElectronicOrderUsageIndicator>false</cbc:ElectronicOrderUsageIndicator>
+            <cbc:ElectronicPaymentUsageIndicator>true</cbc:ElectronicPaymentUsageIndicator>
+         </cac:PostAwardProcess>
+      </cac:TenderingTerms>
+      <cac:TenderingProcess>
+         <cbc:SubmissionMethodCode listName="esubmission">required</cbc:SubmissionMethodCode>
+         <cbc:GovernmentAgreementConstraintIndicator>false</cbc:GovernmentAgreementConstraintIndicator>
+         <cac:TenderSubmissionDeadlinePeriod>
+            <cbc:EndDate>2026-12-11+01:00</cbc:EndDate>
+            <cbc:EndTime>10:00:00+01:00</cbc:EndTime>
+         </cac:TenderSubmissionDeadlinePeriod>
+         <cac:NoticeDocumentReference>
+            <cbc:ID>540836-2026</cbc:ID>
+         </cac:NoticeDocumentReference>
+         <cac:OpenTenderEvent>
+            <cbc:OccurrenceDate>2026-12-11+01:00</cbc:OccurrenceDate>
+            <cbc:OccurrenceTime>10:15:00+01:00</cbc:OccurrenceTime>
+            <cbc:Description languageID="POL">Termin związania ofertą wynosi: 90 dni. Bieg terminu związania ofertą rozpoczyna się wraz z upływem terminu składania ofert. Dzień ten jest pierwszym dniem terminu związania ofertą. Powyższe oznacza, iż termin związania ofertą upływa w dniu 11 marca 2027 r.</cbc:Description>
+         </cac:OpenTenderEvent>
+         <cac:AuctionTerms>
+            <cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+         </cac:AuctionTerms>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+         <cac:ContractingSystem>
+            <cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+         </cac:ContractingSystem>
+      </cac:TenderingProcess>
+      <cac:ProcurementProject>
+         <cbc:Name languageID="POL">System oświetlenia scenicznego</cbc:Name>
+         <cbc:Description languageID="POL">2)	Część 2 – System oświetlenia scenicznego 
+obejmuje dostawę (wraz z transportem i wniesieniem do miejsca wskazanego przez Zamawiającego), wykonanie instalacji, montaż 
+i uruchomienie systemu oświetlenia w Bytomskim Centrum Kultury składającego się z zakresu wskazanego w Opisie przedmiotu zamówienia (zamówienie podstawowe)
+Pozycja wg Wspólnego Słownika Zamówień Publicznych:
+31000000-6 Maszyny, aparatura, urządzenia i wyroby elektryczne; 
+oświetlenie
+
+Zamawiający w związku z art. 441 ust. 1 ustawy Pzp przewiduje w niniejszej części zamówienia prawo opcji. Szczegółowy zakres opcji wskazano w Opisie przedmiotu zamówienia, a okoliczności skorzystania z prawa opcji znajdują się 
+w projektowanych postanowieniach umownych.
+
+
+Zadanie jest dofinansowane z programu Fundusze Europejskie dla Śląskiego 2021-2027 (Europejski Fundusz Rozwoju Regionalnego) dla Priorytetu: FESL.09.00-Fundusze Europejskie na rozwój terytorialny dla Działania: FESL.09.01-Zwiększenie roli kultury i turystyki w rozwoju subregionalnym – ZIT.
+2.	Wykonawca składając ofertę udziela Zamawiającemu 24 miesięcznej gwarancji na wykonany przedmiot zamówienia, na warunkach określonych 
+w projektowanych postanowieniach umowy, z zastrzeżeniem, iż może zaoferować dłuższy okres gwarancji, który będzie oceniany w ramach kryteriów oceny ofert.
+3.	Szczegółowy zakres zamówienia, tj. rodzaj urządzeń/ sprzętu, ilości, a także minimalne standardy jakościowe zostały określone w odniesieniu do każdej części przedmiotu zamówienia w załączniku nr 1 do specyfikacji - Opisie przedmiotu zamówienia. 
+4.	Wykonawcy mogą składać oferty w odniesieniu do wszystkich części zamówienia. 
+5.	Jeżeli Zamawiający w opisie przedmiotu zamówienia wskazał znaki towarowe, patenty lub pochodzenie, źródła lub szczególny proces, który charakteryzuje produkty lub usługi dostarczane przez konkretnego Wykonawcę, dopuszcza się zaoferowanie rozwiązań równoważnych opisanym, pod warunkiem zachowania przez nie takich samych minimalnych parametrów technicznych, jakościowych oraz funkcjonalnych itp. 
+6.	Wykonawca, który powołuje się na rozwiązania równoważne, jest zobowiązany wykazać, że oferowane przez niego rozwiązanie spełnia wymagania określone przez Zamawiającego. W takim przypadku, Wykonawca załącza do oferty wykaz rozwiązań równoważnych wraz z jego opisem lub normami.
+7.	W przypadku, gdy w opisie przedmiotu zamówienia znajdą się odniesienia do norm, ocen technicznych, specyfikacji technicznych i systemów referencji technicznych, o których mowa w art. 101 ust.1 pkt 2) oraz ust. 3 ustawy Prawo zamówień publicznych, Zamawiający dopuszcza rozwiązania równoważne opisywanym.
+
+INFORMACJE O WARUNKACH UDZIAŁU W POSTĘPOWANIU O UDZIELENIE ZAMÓWIENIA
+
+O udzielenie zamówienia mogą się ubiegać Wykonawcy, którzy spełniają warunek udziału w postępowaniu, odpowiednio dla danej części:
+Dotyczy części nr 2 (System oświetlenia scenicznego (BCK)) - ZDOLNOŚĆ TECHNICZNA LUB ZAWODOWA - DOŚWIADCZENIE WYKONAWCY
+Wykonawca winien wykazać, że w okresie ostatnich trzech lat przed upływem terminu składania ofert, a jeżeli okres prowadzenia działalności jest krótszy – w tym okresie wykonał należycie i prawidłowo ukończył co najmniej dwie dostawy wraz 
+z montażem polegające na dostawie sprzętu oświetleniowego składającego się w szczególności z: ledowych opraw oświetleniowych oraz stołu kontroli urządzeń inteligentnych o łącznej wartości co najmniej 300.000,00 zł brutto każda;
+
+Dotyczy części nr 1 i 2 - dla zamówień zrealizowanych w innej walucie niż PLN, Wykonawca winien dokonać przeliczenia wartości zgodnie z średnim kursem Narodowego banku Polskiego z dnia zawarcia umowy. W przypadku braku średniego kursu NBP z dnia zawarcia umowy należy dokonać przeliczenia podanych kwot 
+z waluty obcej na ich równowartość w PLN po średnim kursie NBP ostatnio obowiązującym przed dniem zawarcia umowy.
+UWAGA: Ze względu na brak obowiązujących przepisów wykonawczych określających poziomy zdolności właściwe dla przedmiotu niniejszego zamówienia Zamawiający określił warunki udziału w postępowaniu dotyczące zdolności technicznej lub zawodowej samodzielnie, z uwzględnieniem art.112 ust. 1 oraz art. 116 pzp.
+
+INFORMACJE O PRZEDMIOTOWYCH ŚRODKACH DOWODOWYCH
+1.	Wykonawca – na potwierdzenie, że oferowana dostawa spełnia określone przez Zamawiającego wymagania - winien złożyć wraz z ofertą następujące przedmiotowe środki dowodowe: 
+1.2.	W części nr 2 – System oświetlenia scenicznego (BCK)
+Karty katalogowe (techniczne) oferowanych opraw (typ 4, typ 5, typ 6), zawierające co najmniej parametry oceniane wg kryterium oceny ofert tj.: 
+Oprawa typ 4:a) maksymalna szerokość zoom, b) sposób domykania noży kadrujących,c) ilość gobo i możliwość ich rotacji i wymiany,d) jasność na wyjściu oprawy. 
+Oprawa typ 5:a)klasa ochrony IP,b)waga urządzenia,c)moc pikseli głównych świecących,d)ilość pikseli LED w tarczy efektowej.
+Oprawa typ 6:a)jasność na wyjściu oprawy,b)zakres obrotów w osi X i Y,c)ilość tarcz gobo,d)klasa ochrony IP
+2.Zamawiający zaakceptuje równoważne przedmiotowe środki dowodowe, jeżeli będą potwierdzać, że oferowana dostawa spełnia określone przez Zamawiającego wymagania, tj. Wykonawca może przedłożyć inny dokument/dokumenty niż ww., o ile z ich treści będzie wynikało potwierdzenie, że oferowany produkt spełnia wymagania Zamawiającego zawarte w Opisie przedmiotu zamówienia.  
+3.Jeżeli Wykonawca nie złoży wraz z ofertą przedmiotowego środka dowodowego, o którym mowa powyżej lub złożony przedmiotowy środek dowodowy będzie niekompletny, Zamawiający nie wezwie Wykonawcy do jego złożenia lub uzupełnienia, ponieważ przedmiotowy środek dowodowy służy potwierdzeniu zgodności z cechamlub kryteriami określonymi w opisie kryteriów oceny ofert (dotyczy wszystkich dokumentów wskazanych w pkt 1.).
+4.Zamawiający może żądać od Wykonawców wyjaśnień dotyczących treści przedmiotowego środka dowodowego. </cbc:Description>
+         <cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+         <cac:MainCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">31000000</cbc:ItemClassificationCode>
+         </cac:MainCommodityClassification>
+         <cac:RealizedLocation>
+            <cac:Address>
+               <cbc:CityName>Bytom</cbc:CityName>
+               <cbc:PostalZone>41-902</cbc:PostalZone>
+               <cbc:CountrySubentityCode listName="nuts">PL228</cbc:CountrySubentityCode>
+               <cac:Country>
+                  <cbc:IdentificationCode listName="country">POL</cbc:IdentificationCode>
+               </cac:Country>
+            </cac:Address>
+         </cac:RealizedLocation>
+         <cac:PlannedPeriod>
+            <cbc:DurationMeasure unitCode="DAY">28</cbc:DurationMeasure>
+         </cac:PlannedPeriod>
+      </cac:ProcurementProject>
+   </cac:ProcurementProjectLot>
+</ContractNotice>

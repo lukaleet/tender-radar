@@ -8,16 +8,17 @@ It structures tender documents at ingest, so most questions become SQL. A single
 
 ## Status
 
-Planning done, and the verification spike ran in five rounds on 2 and 3 December 2026: tooling and agent packaging, the data and document path, semantics, the Genie doors, MLflow 3 and the CI identity. Every check passed or has a chosen fallback; only the cost per document still waits for billing data. Next: Phase 1, the data foundation (see [docs/build-plan.md](docs/build-plan.md)).
+Planning done, and the verification spike ran in five rounds on 2 and 3 December 2026; every check passed or has a chosen fallback. Phase 1, the data foundation, is built: the daily fetch and upload, the pipeline from bronze to gold with both XML parsers, pull-request CI, and a backfill of 330,708 Polish notices from 1 January 2024. Next: Phase 2, document intelligence and search (see [docs/build-plan.md](docs/build-plan.md)).
 
 ## Documents
 
-- [docs/plan.md](docs/plan.md): the full design, with every choice justified and sourced. The source of truth; the [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) mirrors it.
+Each fact lives in one place; the documents link to each other.
+
+- [docs/plan.md](docs/plan.md): the overview and the source of truth for decisions: goals, principles, Free Edition constraints, governance, the delivery plan and open questions. The [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) mirrors it.
+- [docs/architecture/](docs/architecture/README.md): the reference architecture, its actors and use cases, how the parts connect and who runs what, and one document per numbered part: where it sits, how it runs, its design, why each choice was made, its limits and its status. The diagram's source is there too; `scripts/render_architecture.sh` renders the image.
 - [docs/decisions.md](docs/decisions.md): why each design and implementation choice was made, what was rejected, and the evidence.
-- [docs/flows.md](docs/flows.md): use cases and stage-by-stage sequence diagrams, showing who runs what and where each answer comes from.
-- [docs/build-plan.md](docs/build-plan.md): decisions, open items and the ordered work, phase by phase.
+- [docs/build-plan.md](docs/build-plan.md): owner decisions, open items and the ordered work, phase by phase.
 - [docs/spike-results.md](docs/spike-results.md): what was verified in the workspace, with evidence.
-- [docs/architecture-legend.md](docs/architecture-legend.md): the numbered data flow for the [reference architecture canvas](https://claude.ai/artifact/KcQNcntSrtkbnAEqGzyd5n), and what the first version got wrong.
 - [docs/company-profile.md](docs/company-profile.md): the fictional demo company.
 
 ## Stack at a glance
