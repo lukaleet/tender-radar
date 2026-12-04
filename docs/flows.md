@@ -339,7 +339,7 @@ flowchart TD
 
 ## Stage 8: build and deploy
 
-One bundle, one target (DR-06, DR-08). CI signs in as the workspace service principal `tender-radar-ci` with OAuth M2M (DR-10), so it owns what it deploys. It is a workspace admin (D12), so it can set each job's `run_as`: the owner for the evaluation job, itself for the rest.
+One bundle, one target (DR-06, DR-08). Deploys sign in as the workspace service principal `tender-radar-ci` with OAuth M2M (DR-10), so it owns what it deploys; until `deploy.yml` exists (5.1) the owner deploys from a local profile of that principal. Pull-request CI uses no secret (DR-53). It is a workspace admin (D12), so it can set each job's `run_as`: the owner for the evaluation job, itself for the rest.
 
 ```mermaid
 sequenceDiagram
@@ -354,12 +354,12 @@ sequenceDiagram
         DEV->>WS: scripts/bootstrap.sql as the owner: the three catalogs,<br/>USE CATALOG and CREATE SCHEMA for tender-radar-ci
     end
     DEV->>GH: pull request from a feature branch into develop
-    GH->>CI: ci.yml: ruff, pytest, databricks bundle validate
+    GH->>CI: ci.yml, no secret: ruff, pytest, the wheel, bundle and workflow files against their schemas
     CI-->>GH: checks pass
     DEV->>GH: merge, then release to main
     GH->>CI: deploy.yml
     CI->>WS: sign in as tender-radar-ci (OAuth M2M, secret from GitHub)
-    CI->>WS: databricks bundle deploy: schemas, Volumes, pipeline, jobs (run_as set on each),<br/>AI Search, Genie Agent, Lakebase, model service, app
+    CI->>WS: databricks bundle validate, then deploy: schemas, Volumes, pipeline, jobs (run_as set on each),<br/>AI Search, Genie Agent, Lakebase, model service, app
     CI->>WS: setup script: certification tags, Domain, Page, prompt grants
     CI->>APP: start the app if it is stopped
     CI->>APP: smoke subset, about 10 app-auth questions

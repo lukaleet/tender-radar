@@ -1,0 +1,66 @@
+# Checks for pull requests and for pushes to develop and main (build plan 1.6, DR-53): lint,
+# tests, the parsers' wheel, and the bundle and workflow files checked against their schemas.
+#
+# No secret. The full `databricks bundle validate` needs a signed-in workspace, and the only
+# identity that could sign in here is tender-radar-ci, a workspace admin whose secret stays
+# out of pull requests (D12). The schema check catches misspelled keys, wrong types and
+# unknown resource kinds, not a `${...}` reference to something that does not exist; the
+# full validate runs before every deploy instead.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          python-version: "3.12"
+          enable-cache: true
+
+      # Only for `databricks bundle schema`, which needs no sign-in.
+      - uses: databricks/setup-cli@fd84cdb63e22900ca8c4d6055792f7ead9d6e5fb # v1.29.0
+        with:
+          version: 1.29.0
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run ruff format --check .
+          uv run ruff check .
+
+      - name: Tests
+        run: uv run pytest
+
+      - name: Build the parsers' wheel
+        # The bundle builds the same wheel for the pipeline (DR-52).
+        run: uv build --wheel --clear
+
+      - name: Check the bundle files against the CLI's schema
+        run: |
+          databricks bundle schema > "$RUNNER_TEMP/bundle-schema.json"
+          uv run check-jsonschema --schemafile "$RUNNER_TEMP/bundle-schema.json" databricks.yml resources/*.yml
+
+      - name: Check the workflow files against GitHub's schema
+        run: uv run check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml

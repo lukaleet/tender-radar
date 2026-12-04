@@ -23,6 +23,7 @@ packages = ["src/tender_radar"]
 
 [dependency-groups]
 dev = [
+    "check-jsonschema>=0.33",
     "pytest>=8",
     "ruff>=0.8",
 ]

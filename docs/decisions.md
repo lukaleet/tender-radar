@@ -11,7 +11,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Area | Entries |
 | --- | --- |
 | Product and scope | DR-01 to DR-05 |
-| Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49 |
+| Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
 | Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52 |
 | Document intelligence | DR-15 to DR-18, DR-41 |
 | Semantics | DR-19 to DR-20 |
@@ -110,6 +110,12 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** The build plan had the daily upload sign in as `tender-radar-ci`, but that principal is a workspace admin (D12), and D12 keeps its secret to the deploy and evaluation workflows. A job that runs unattended every day and handles downloaded data needs only to write two Volumes. A narrow principal also lets the admin secret stay short-lived (30 days) without daily ingest stopping each time it lapses.
 - **Rejected:** reusing `tender-radar-ci` with its secret in an environment shared by three workflows (it would amend D12 and give the daily job admin power).
 - **Evidence:** 1.3d. **Status:** Accepted, 3 December 2026 (the owner chose the separate uploader).
+
+### DR-53 Pull-request CI with no secret; the admin secret in GitHub only when a workflow reads it
+- **Decision:** `.github/workflows/ci.yml` runs on pull requests and on pushes to `develop` and `main` with no secret. Its steps: ruff (format and lint), pytest, the parsers' wheel (`uv build`, as the bundle builds it), the bundle files (`databricks.yml`, `resources/*.yml`) against the JSON schema of the pinned CLI (`databricks bundle schema`, checked with `check-jsonschema`), and the workflow files against GitHub's workflow schema (vendored in `check-jsonschema`). Actions are pinned by commit. The full `databricks bundle validate` and `plan` run before each deploy, as `tender-radar-ci`: from the owner's local profile until `deploy.yml` (5.1). The `tender-radar-ci` secret goes into GitHub with the first workflow that reads it (the evaluation in 3.5 or `deploy.yml` in 5.1), in an environment only `main` can use. Until then the local secret is renewed before it expires (2 January 2027).
+- **Why:** `bundle validate` signs in: it resolves the principal and warehouse lookups and the current user, and without credentials it stops at "cannot configure default credentials" (1.6a). The only principal that could sign in is a workspace admin (D12), and on a pull request its secret would reach the branch's code. The schema check needs no sign-in. It rejected a misspelled key, a wrong type and a misspelled resource kind (1.6a). An admin secret that no workflow reads is risk with no use.
+- **Rejected:** the admin secret on pull requests behind a required reviewer; a third, read-only principal only for validate; the secret in GitHub now, unused (build plan 1.6 as first written); a minimal `deploy.yml` now (pulled forward from 5.1, with a monthly rotation). Known gap: the schema check does not resolve `${...}` references, which the full validate before each deploy does.
+- **Evidence:** 1.6a. **Status:** Accepted, 4 December 2026 (the owner chose the offline check and the later secret, D15; amends build plan 1.6).
 
 ## Ingestion
 
