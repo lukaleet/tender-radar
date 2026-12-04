@@ -1,6 +1,6 @@
 # Tender Radar: decision record
 
-One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) describes the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D13 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
+One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) and the part documents in [architecture/](architecture/README.md) describe the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D18 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
 
 Add an entry whenever a choice is made or changed. Change the status of an old entry instead of deleting it.
 
@@ -20,7 +20,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Genie doors | DR-31 to DR-33 |
 | Quality | DR-34 to DR-35 |
 | Paths not taken | DR-36 to DR-37 |
-| Documentation | DR-40 |
+| Documentation | DR-40, DR-57 |
 
 ## Product and scope
 
@@ -78,7 +78,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** A scheduled GitHub Actions workflow fetches notices and uploads them to the bronze `landing` Volume with the Databricks CLI, signed in as `tender-radar-ci` (DR-10). It makes each date folder with `fs mkdir` first, because `fs cp` creates no folders in a Volume (0.19c).
 - **Why:** Free Edition limits outbound internet to trusted domains, so a notebook cannot rely on reaching TED.
 - **Rejected:** fetching from a Databricks job.
-- **Evidence:** Free Edition limits; the TED and ECB APIs answered from an ordinary machine (0.12, B3). **Status:** Accepted, 1 December 2026.
+- **Evidence:** Free Edition limits; the TED and ECB APIs answered from an ordinary machine (0.12, B3). **Status:** Accepted, 1 December 2026. The upload's identity was changed to `tender-radar-ingest` by DR-49.
 
 ### DR-10 How CI authenticates
 - **Decision:** GitHub Actions signs in as the workspace service principal `tender-radar-ci` with an OAuth secret (OAuth M2M), kept as a GitHub encrypted secret with a limited lifetime and rotated before it expires.
@@ -424,3 +424,9 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** The README pointed readers of a public repo at a private canvas, and the PNG had fallen behind it (it still showed the text of 2 December). With the source in the repo, a design change and its diagram go into the same commit and review, and anyone can rebuild the image.
 - **Rejected:** keeping the canvas as the source with a hand-exported PNG (the image drifts and the source stays out of reach); redrawing in Mermaid or another tool (loses the layout and icons for no gain).
 - **Evidence:** the 27 icons match the canvas assets byte for byte (sha256), and the rendered image shows the canvas text of 3 December 2026. **Status:** Accepted, 3 December 2026 (the owner's choice).
+
+### DR-57 Documentation: an overview, a document per architecture part, one fact in one place
+- **Decision:** `plan.md` is the overview: goals, principles, Free Edition constraints, governance, repo layout, the delivery plan, open questions and sources, with one line and a link per part. The design of each numbered part of the reference architecture is in its own document in `docs/architecture/` (`1-ingest.md`, `2-lakehouse.md`, `3-document-intelligence.md`, `4-context-services.md`, `5-agent-and-chat-app.md` for parts 5 and 6, `7-genie-and-dashboards.md`, `8-quality-and-delivery.md`), each with the same six sections: where it sits (a Mermaid diagram with its neighbours in grey), how it runs (sequence or flow diagrams), design, why this way (choice, what it replaced, the decision record), limits and open items, status and code. `docs/architecture/README.md` explains the picture: the parts with their key choices, actors and use cases, how the parts connect, who runs what, what the first version got wrong, and how to render the diagram. `flows.md` and `architecture-legend.md` are merged into these and removed. A part document changes in the same commit as its code. `scripts/check_docs.py` (standard library only) checks every relative link and heading anchor in the repo's Markdown files, and `ci.yml` runs it. The root `README.md` is the map of the documents. The design doc mirrors only the overview, with links to the part documents on GitHub.
+- **Why:** The plan had grown to about 600 lines that mixed cross-cutting rules with the design of every part, and three files described the same parts at three levels (plan, flows, legend), so the diagram and the legend had drifted from the build: they did not show the upload starting the pipeline job, the backfill, pull-request CI with no secret, or the value status of awarded values. One document per part, in the diagram's numbering, gives a reader who looks at a box in the picture one place to read, with the reasons and the evidence one link away, and keeps the number of documents small (eight in `architecture/`, five beside them). Links between documents break silently when a heading changes, so CI checks them.
+- **Rejected:** one document per component or per decision (dozens of files); keeping `plan.md` whole and adding part documents beside it (the same facts twice); arc42 or C4 in full, with a section or a diagram level per template slot (most slots would be empty or repeat the overview); a separate `docs/README.md` index (the root README already lists the documents); an external link checker in CI (a dependency where a short script does).
+- **Evidence:** the drift listed under Why, found on 4 December 2026 against the build. **Status:** Accepted, 4 December 2026 (the owner asked for part documents and accepted the recommendation, D18).
