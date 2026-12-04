@@ -462,7 +462,11 @@ def test_refuses_a_document_type_declaration():
         ("2024-02-05", "10:00", dt.datetime(2024, 2, 5, 10, 0, tzinfo=WARSAW)),
         ("2024-07-01", "09:30", dt.datetime(2024, 7, 1, 9, 30, tzinfo=WARSAW)),
         ("2024-02-05", None, dt.datetime(2024, 2, 5, 0, 0, tzinfo=WARSAW)),
-        ("2024-02-05", "10.00", dt.datetime(2024, 2, 5, 0, 0, tzinfo=WARSAW)),
+        ("2024-02-05", "10.00", dt.datetime(2024, 2, 5, 10, 0, tzinfo=WARSAW)),
+        ("2024-02-05", " 9:30 ", dt.datetime(2024, 2, 5, 9, 30, tzinfo=WARSAW)),
+        ("2024-02-05", "10:00:30", dt.datetime(2024, 2, 5, 10, 0, 30, tzinfo=WARSAW)),
+        ("2024-02-05", "10h00", dt.datetime(2024, 2, 5, 0, 0, tzinfo=WARSAW)),
+        ("2024-02-05", "25:00", dt.datetime(2024, 2, 5, 0, 0, tzinfo=WARSAW)),
         (None, "10:00", None),
     ],
 )
