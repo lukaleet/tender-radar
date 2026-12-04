@@ -107,7 +107,8 @@ The company profile ([company-profile.md](../company-profile.md)) is uploaded by
 - TED search answers `429` at about one request a second, far below its published limit, so the fetcher backs off (0.12b).
 - Polish tenders below the EU thresholds are published nationally, not on TED, so the data covers TED notices only ([part 2](2-lakehouse.md#coverage-and-value-status)).
 - Procurement documents have no uniform API; automatic fetching waits for a check of each platform's terms (D8).
-- Not yet run: `tender-radar-ingest` starting the job from GitHub (the first workflow run after the merge). Seven green daily runs in a row are the first part of the Phase 1 gate.
+- An ECB fetch on a day that already has an `fx` folder keeps the earlier rate files (their names carry the date range) but replaces the day's `manifest.json`; it happened once, when the first workflow run followed the backfill on the same day (1.3e).
+- Seven green daily runs in a row are the first part of the Phase 1 gate; the first run, by hand on 4 December 2026, was green (1.3e), and the schedule takes over from 5 December.
 - The `tender-radar-ingest` secret expires on 3 March 2027 and is rotated before then.
 
 ## Status and code

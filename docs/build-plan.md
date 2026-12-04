@@ -28,7 +28,7 @@
   - in 2,793 notices of May and June 2024 the eForms parser took the eSender's wrapper for a second buyer; fixed with a test, deployed, and silver rebuilt from bronze in about 9 minutes (1.7f);
   - some awarded values are publisher errors that dominate the sums (1.7e), open as DR-56.
 
-  Gate, second part: on three days (23 January 2024, 21 November 2025, 17 September 2026) bronze holds exactly the notices TED search counts, and silver holds them less that day's quarantine (2 old-schema forms on 23 January 2024). The first part, seven green daily runs in a row, starts after the merge.
+  Gate, second part: on three days (23 January 2024, 21 November 2025, 17 September 2026) bronze holds exactly the notices TED search counts, and silver holds them less that day's quarantine (2 old-schema forms on 23 January 2024). The first part, seven green daily runs in a row, started with the merge to `main` on 4 December 2026: the first run, by hand, was green, and `tender-radar-ingest` started the job (1.3e); the schedule runs from 5 December.
 - Documentation restructured on 4 December 2026 (D18, DR-57): `plan.md` is now the overview, and `docs/architecture/` holds a document per part of the reference architecture, absorbing `flows.md` and `architecture-legend.md`. The diagram was brought in step with the build (the upload starts the pipeline job, the backfill, pull-request CI with no secret, buyer spend with a value status) and rendered again; `ci.yml` checks the documents' links with `scripts/check_docs.py`. Writing the part documents showed that no step built the AI/BI dashboards the diagram shows; the owner added step 5.5 (D19).
 - Next: Phase 2 (2.1). D17 (DR-56) is built with the metric views in 2.5.
 
@@ -207,8 +207,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 
 ## Next actions
 
-1. After the merge to `main`, run `ingest` once by hand (Actions, Run workflow) and check its log and the Volumes; then let the schedule run.
-2. The first `ingest` run after the merge is also the first time `tender-radar-ingest` starts the job, and the first push runs `ci.yml` on GitHub.
-3. Renew the local `tender-radar-ci` secret before it expires on 2 January 2027 (deploys stay local until 5.1, D15). The GitHub copy comes with the evaluation workflow (3.5) or `deploy.yml` (5.1), whichever is first; `deploy.yml` needs `uv` on the runner, as the bundle builds the parsers' wheel (DR-52).
-4. Rotate the `tender-radar-ingest` secret before it expires on 3 March 2027.
-5. With 2.5: the value status per won lot and the review file for lots above 1 billion PLN (D17, DR-56); Claude's first review pass covers the 160 lots there now, for the owner to spot-check.
+1. Watch the scheduled `ingest` runs from 5 December 2026 until seven in a row are green (the Phase 1 gate's first part).
+2. Renew the local `tender-radar-ci` secret before it expires on 2 January 2027 (deploys stay local until 5.1, D15). The GitHub copy comes with the evaluation workflow (3.5) or `deploy.yml` (5.1), whichever is first; `deploy.yml` needs `uv` on the runner, as the bundle builds the parsers' wheel (DR-52).
+3. Rotate the `tender-radar-ingest` secret before it expires on 3 March 2027.
+4. With 2.5: the value status per won lot and the review file for lots above 1 billion PLN (D17, DR-56); Claude's first review pass covers the 160 lots there now, for the owner to spot-check.
