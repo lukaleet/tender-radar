@@ -81,6 +81,7 @@ def test_decode_xml_follows_the_declared_encoding():
         ("20261203_235/00840835_2026.xml", ("20261203", "235", "840835-2026")),
         ("20240116_011/027564_2024.xml", ("20240116", "011", "27564-2024")),
         ("20240102_1/00000964_2024.xml", ("20240102", "1", "964-2024")),
+        ("20240221_2024037/00108796_2024.xml", ("20240221", "037", "108796-2024")),
     ],
 )
 def test_member_names_with_any_padding(name, expected):
@@ -104,7 +105,33 @@ def test_daily_package_id():
 def test_month_query_covers_the_whole_month():
     assert ted.month_query(2024, 2) == (
         "buyer-country=POL AND publication-date>=20240201 AND publication-date<=20240229"
+        " AND NOT notice-type IN (brin-ecs brin-eeig)"
     )
+
+
+def test_day_query_leaves_out_business_registration_notices():
+    assert ted.day_query(DAY) == (
+        "buyer-country=POL AND publication-date=20261203"
+        " AND NOT notice-type IN (brin-ecs brin-eeig)"
+    )
+
+
+def test_read_package_with_the_year_before_the_issue(tmp_path):
+    raw = (DAILY / "00840835_2026.xml").read_bytes()
+    package = build_daily(
+        tmp_path / "empty",
+        tmp_path / "p.tar.gz",
+        extra={
+            "20261203_2026235/00840835_2026.xml": raw,
+            "20261203_2025235/00840836_2026.xml": raw,
+        },
+    )
+    scan = ted.read_package(package)
+    assert [r["publication_number"] for r in scan.notices[DAY]] == ["840835-2026"]
+    assert scan.notices[DAY][0]["ojs_issue"] == "235/2026"
+    assert scan.skipped == [
+        {"member": "20261203_2025235/00840836_2026.xml", "reason": "bad issue in member name"}
+    ]
 
 
 def test_read_daily_package_keeps_polish_buyers(tmp_path):

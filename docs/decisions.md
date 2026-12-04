@@ -12,9 +12,9 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | --- | --- |
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
-| Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52 |
+| Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52, DR-54 to DR-55 |
 | Document intelligence | DR-15 to DR-18, DR-41 |
-| Semantics | DR-19 to DR-20 |
+| Semantics | DR-19 to DR-20, DR-56 |
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39 |
 | Genie doors | DR-31 to DR-33 |
@@ -146,7 +146,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** The fetcher (`ingest/`, `python -m ingest`) reads TED's daily XML package for each publication date and, for the backfill, the monthly packages, which are tars of the daily ones. It keeps notices with a buyer in Poland: for eForms, the country of a buyer organisation (the `ContractingParty` ID looked up in `efac:Organizations`) is POL; for the old schema, `ISO_COUNTRY` is PL. Search still runs, about three requests a day: its `ojs-number` names the package, and its list of the day's Polish notices is the check the manifest records (the month's total for the backfill). A failed check exits with code 3 after the files are written. The PDF that TED renders is not fetched: it repeats the XML.
 - **Why:** On 3 December 2026 the filter kept exactly the 575 notices that search listed, and for January 2024 exactly the 9,303 that search counted (5,150 eForms, 4,153 old schema); a live run for 30 November to 3 December matched every day. One code path serves both runs, with one download a day instead of about 575, so TED's rate limits (0.12b) no longer shape the daily run, and a date fetched from either package gives a byte-identical file.
 - **Rejected:** search paging plus single-notice downloads for the daily run (DR-11: about 600 requests and 10 minutes a day, and a second code path); reading a country inside `ContractingParty` (there is none: the party points to an organisation, which holds the address).
-- **Evidence:** 1.2a, 1.2b, 1.2c, 1.2e. **Status:** Accepted, 3 December 2026 (the owner chose it).
+- **Evidence:** 1.2a, 1.2b, 1.2c, 1.2e. **Status:** Accepted, 3 December 2026 (the owner chose it); amended by DR-54 (issue folders with the year, business registration notices out of the checks).
 
 ### DR-45 One gzip JSON-lines file per publication date in the landing Volume
 - **Decision:** For each publication date the fetcher writes `ted/<date>/notices.jsonl.gz`, one notice per line (publication number and date, OJ S issue, schema family, root element, buyer countries, package member, size, SHA-256, and the raw XML as text, decoded by its declared encoding), and `ted/<date>/manifest.json` (counts, the check, file hashes). The files are deterministic: records sorted, no time or name in the gzip header.
@@ -176,6 +176,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - **Codes** stay as eForms publishes them (notice type and form type, procedure, result, criterion and weight codes); gold maps them to labels.
   - **Text** comes in the notice's language when an element is repeated in several; amounts are `Decimal` with their currency; deadlines are timezone-aware, built from the date and the time with its offset.
   - **Placeholders are not values:** an estimate of zero or less and the award date 2000-01-01 become null.
+  - **Buyers** are the contracting parties that name an organisation, numbered from 0 in notice order (0 is the lead buyer). A contracting party with no organisation of its own is not a buyer: some 2024 notices add one that only wraps the TED eSender as a service provider (1.7f, added 4 December 2026).
   - **Winners** of a lot are its own tenders that a signed contract names. With no contract, a lot whose result is `selec-w` falls back to its listed tenders ranked first or unranked.
   - **Awarded value** is the sum of the winners' tender values, and only when every winning tender states one, in one currency; otherwise null, never a partial sum.
   - **Change notices** name the changed notice by publication number or by notice UUID with a version suffix; the parser fills `changed_publication_number` or `changed_notice_uuid`, so silver can keep the latest version per procedure.
@@ -226,6 +227,26 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - dropping rows on a failed expectation.
 - **Evidence:** 1.5a to 1.5c. **Status:** Accepted, 4 December 2026.
 
+### DR-54 TED's checks leave out business registration notices; issue folders may carry the year
+- **Decision:** Two fixes to the fetcher (DR-44), found in the backfill:
+  - **Issue folders with the year.** A package member may be named `<date>_<year><issue>/<number>_<year>.xml` (`20240221_2024037/00108796_2024.xml`) as well as `<date>_<issue>/...`. The reader accepts the year before a three-digit issue when it is the year of the date, and skips the member otherwise ("bad issue in member name").
+  - **Business registration notices out of the checks.** The day and month queries end with `AND NOT notice-type IN (brin-ecs brin-eeig)`. Those notices register a European company (SE) or a European economic interest grouping (EEIG). They name no buyer (root `BusinessRegistrationInformationNotice`, no contracting party), so the filter drops them, but search counts them under `buyer-country=POL`.
+- **Why:** The first monthly run failed the check for four 2024 months. For 21 February and 23 September 2024 the reader skipped every member of the package (3,204 and 3,332, all "unexpected member name") and wrote no notices: those two daily packages name their folder with the year. For 7 June and 25 July 2024, search listed 1 and 3 notices more than the packages held, and each was a `brin-ecs` or `brin-eeig` notice; the package did hold the first one, which the filter rightly dropped. With both fixes the four months pass, and the 50 dates that passed before give byte-identical files.
+- **Rejected:** keeping business registration notices (they are not procurement and have no buyer to file them under); a tolerance in the check (it would hide a lost package like 21 February); any `issue` pattern wider than the year of the date.
+- **Evidence:** 1.7b, 1.7c. **Status:** Accepted, 4 December 2026 (amends DR-44).
+
+### DR-55 The backfill: once, from a workstation, as the upload identity, in batches
+- **Decision:** The backfill (D5) ran once, on 4 December 2026, from the owner's workstation, because Free Edition compute cannot reach TED (DR-11). It fetched `ted-monthly` for January 2024 to November 2026, `ted-daily` for 1 and 3 December 2026 (2 December had landed in 1.3), and `ecb --from 2024-01-01`.
+  - **Identity:** `tender-radar-ingest`, the identity that writes the landing Volumes (D14), with a second OAuth secret that lived one day, kept only in a local profile and deleted with the profile afterwards (D16). The secret was never printed.
+  - **Batches:** three uploads, each followed by the job `tender-radar-daily`: January 2024; February to December 2024; January 2025 to 3 December 2026. Before the next batch, each run's silver counts were checked against the parsers run locally on the same files.
+  - **Only passed checks land:** a month whose search check failed was fetched again with the fixed fetcher (DR-54), and only folders whose check passed were uploaded.
+- **Why:** The upload stays with the identity whose rights are only the landing Volumes, and no secret outlives the job. Batches kept each pipeline update far below the job's 60-minute timeout, and each was checked before the next went up. January alone first measured how long an update takes on a month (9,303 notices).
+- **Rejected:**
+  - `tender-radar-ci`'s local profile: no new secret, but an admin would write the landing files, outside D14's split.
+  - `ingest.yml` by hand after the merge: daily packages only (about 700 downloads, 12 GB), several runs within its 90-minute limit, and nothing would land before the merge.
+  - One upload and one pipeline run for the whole range.
+- **Evidence:** 1.7a, 1.7d. **Status:** Accepted, 4 December 2026 (the owner chose the temporary secret, D16).
+
 ## Document intelligence
 
 ### DR-15 AI Functions for parsing and extraction
@@ -270,6 +291,19 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** They turn the definitions into modeled knowledge for Genie Ontology; none of them is a bundle resource.
 - **Rejected:** comments and synonyms only (the fallback, not needed).
 - **Evidence:** 0.8 (Genie One then found the certified view and cited the Page with no table named). **Status:** Accepted, 3 December 2026.
+
+### DR-56 Awarded values that are publisher errors: flag, never change, review the large ones
+- **Decision:** silver keeps every awarded value as published; gold and the metric views decide what a sum may include.
+  - Gold gives each won lot a value status: `ok`, `implausible` (with the rule that fired) or `unreviewed` (over 1 billion PLN until a person has looked). The rules: worth more than the notice's total (same currency, 1% margin), more than 10 times the lot's own estimate, or more than 10 times the lot's lowest tender.
+  - A review file in the repo holds a verdict per lot over 1 billion PLN, plausible or not, with a short reason: 160 lots now, about 5 a month from the daily run. Claude makes a first pass from the title against the amount; the owner spot-checks it.
+  - The metric views, and `buyer_spend`, sum `ok` values and those reviewed as plausible, give the count of lots left out alongside, and put medians and counts beside every sum. The agent and Genie say how many lots a sum leaves out.
+- **Why:** measured on 4 December 2026 over the 455,509 won lots with a value (1.7e):
+  - Raw, the three years sum to 264,770 billion PLN, almost all of it one notice (235172-2026, rail grinding, lots of up to 101 trillion PLN) whose own notice total repeats the error. Smaller errors are common: apples at 11.3 billion PLN (a lost decimal point), potatoes for an army depot at 4.6 billion, one street in Leszno at 36.9 billion.
+  - The three rules flag 6,147 lots but miss the worst ones: the estimate is there for 21% of lots and the lowest tender for 27%, and an extreme value usually comes with a wrong notice total. Hence the review above 1 billion PLN.
+  - Real contracts over 1 billion PLN exist (expressway sections, rolling stock, power plants), so a plain ceiling would drop them.
+  - With the flagged lots out and the 160 lots over 1 billion PLN held back, the sums are 220, 266 and 336 billion PLN for 2024, 2025 and 2026 (to 3 December); the median lot is 107,779, 112,961 and 129,600 PLN.
+- **Rejected:** rules alone (they miss the worst); a plain ceiling (it drops real contracts); medians alone (they do not answer "how much"); changing or dropping values in silver.
+- **Evidence:** 1.7e. **Status:** Accepted, 4 December 2026 (the owner chose the recommendation, D17); built with the metric views (2.5).
 
 ## Search
 

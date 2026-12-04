@@ -40,9 +40,16 @@ NOTICES_FILE = "notices.jsonl.gz"
 
 # A notice in a package: <YYYYMMDD>_<issue>/<number>_<year>.xml. Zero padding varies:
 # 20261203_235/00840835_2026.xml, 20240116_011/027564_2024.xml, 20240102_1/00000964_2024.xml.
+# Some packages put the year before a three-digit issue: 20240221_2024037/00108796_2024.xml
+# (seven daily packages from 2024 to 2026, 1.7b).
 MEMBER_RE = re.compile(
-    r"^(?P<date>\d{8})_(?P<issue>\d{1,3})/(?P<number>\d{1,8})_(?P<year>\d{4})\.xml$"
+    r"^(?P<date>\d{8})_(?:(?P<issue_year>\d{4})(?=\d{3}/))?(?P<issue>\d{1,3})"
+    r"/(?P<number>\d{1,8})_(?P<year>\d{4})\.xml$"
 )
+# Business registration notices (European companies and EEIGs) name no buyer, so the fetcher
+# drops them, but search counts them for the company's country; the checks leave them out
+# (1.7c).
+NOT_PROCUREMENT = "NOT notice-type IN (brin-ecs brin-eeig)"
 ENCODING_RE = re.compile(rb"""^<\?xml[^>]*?encoding\s*=\s*["']([A-Za-z0-9._-]+)["']""")
 
 
@@ -156,6 +163,9 @@ def _read_notice(tar: tarfile.TarFile, member: tarfile.TarInfo, scan: PackageSca
     except ValueError:
         scan.skipped.append({"member": member.name, "reason": "bad date in member name"})
         return
+    if match["issue_year"] not in (None, match["date"][:4]):
+        scan.skipped.append({"member": member.name, "reason": "bad issue in member name"})
+        return
     scan.members[day] += 1
     skip = {"member": member.name, "publication_date": day.isoformat()}
     if member.size > MAX_NOTICE_BYTES:
@@ -218,7 +228,7 @@ def search_total(http: Http, query: str, fields: list[str] | None = None) -> tup
 
 
 def day_query(day: dt.date) -> str:
-    return f"buyer-country={BUYER_COUNTRY} AND publication-date={day:%Y%m%d}"
+    return f"buyer-country={BUYER_COUNTRY} AND publication-date={day:%Y%m%d} AND {NOT_PROCUREMENT}"
 
 
 def month_query(year: int, month: int) -> str:
@@ -226,7 +236,7 @@ def month_query(year: int, month: int) -> str:
     last = (first + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
     return (
         f"buyer-country={BUYER_COUNTRY} AND publication-date>={first:%Y%m%d}"
-        f" AND publication-date<={last:%Y%m%d}"
+        f" AND publication-date<={last:%Y%m%d} AND {NOT_PROCUREMENT}"
     )
 
 

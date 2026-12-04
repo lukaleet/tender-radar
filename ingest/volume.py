@@ -2,7 +2,7 @@
 
 A local `<out>/<source>/<folder>/` goes to `/Volumes/<catalog>/<source>/landing/<folder>/`.
 The CLI signs in from the environment (GitHub Actions: DATABRICKS_HOST, DATABRICKS_CLIENT_ID
-and DATABRICKS_CLIENT_SECRET for tender-radar-ci, D11) or from `--profile`. `fs cp` creates
+and DATABRICKS_CLIENT_SECRET for tender-radar-ingest, D14) or from `--profile`. `fs cp` creates
 no folders in a Volume (0.19c), so each folder is made first. The manifest is copied last:
 a folder whose manifest is there is complete, and that is what the daily run checks.
 """

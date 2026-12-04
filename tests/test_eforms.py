@@ -244,6 +244,22 @@ def test_voluntary_ex_ante_notice():
     assert only.winners[0].tender_value is None and only.awarded_value is None
 
 
+def test_a_contracting_party_without_an_organisation_is_not_a_buyer():
+    # Some 2024 notices wrap the TED eSender in a contracting party of its own (1.7f).
+    esender = (
+        "<cac:ContractingParty><cac:Party><cac:ServiceProviderParty>"
+        '<cbc:ServiceTypeCode listName="organisation-role">TED eSender</cbc:ServiceTypeCode>'
+        "<cac:Party><cac:PartyIdentification><cbc:ID>ORG-0000</cbc:ID>"
+        "</cac:PartyIdentification></cac:Party>"
+        "</cac:ServiceProviderParty></cac:Party></cac:ContractingParty>"
+    )
+    xml = fixture("837222-2026").replace(
+        "<cac:ContractingParty>", esender + "<cac:ContractingParty>", 1
+    )
+    parsed = eforms.parse_notice(xml, "837222-2026")
+    assert [(b.position, b.org_id, b.city) for b in parsed.buyers] == [(0, "ORG-0001", "Kraków")]
+
+
 # -- which tenders won (built notices: the rule needs cases the fixtures do not hold)
 
 RESULT_NOTICE = """<?xml version="1.0" encoding="UTF-8"?>

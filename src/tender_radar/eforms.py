@@ -246,13 +246,17 @@ class _Parser:
 
     def _buyers(self) -> list[Buyer]:
         buyers = []
-        for position, party in enumerate(self.root.findall("cac:ContractingParty", NS)):
+        for party in self.root.findall("cac:ContractingParty", NS):
             org_id = _text(party, "cac:Party/cac:PartyIdentification/cbc:ID")
+            if org_id is None:
+                # Not a buyer: some 2024 notices add a contracting party that only wraps the
+                # TED eSender as a service provider and names no organisation (1.7f).
+                continue
             org = self.orgs.get(org_id, {})
             buyers.append(
                 Buyer(
                     org_id=org_id,
-                    position=position,
+                    position=len(buyers),
                     name=org.get("name"),
                     company_id=org.get("company_id"),
                     city=org.get("city"),

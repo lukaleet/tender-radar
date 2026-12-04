@@ -91,7 +91,7 @@ flowchart TD
 
 ## Stage 1: daily ingest
 
-Runs once a day in GitHub Actions, because Free Edition limits outbound internet (DR-09). The fetcher is `python -m ingest` (`ingest/`). Each run covers the seven publication dates before today and skips those whose manifest is already in the Volume, so a missed run heals itself (DR-47). The backfill runs the same code on monthly packages, which are tars of the daily ones (`ted-monthly --from/--to`), and checks each month's total against search (DR-44).
+Runs once a day in GitHub Actions, because Free Edition limits outbound internet (DR-09). The fetcher is `python -m ingest` (`ingest/`). Each run covers the seven publication dates before today and skips those whose manifest is already in the Volume, so a missed run heals itself (DR-47). The backfill runs the same code on monthly packages, which are tars of the daily ones (`ted-monthly --from/--to`), and checks each month's total against search (DR-44). Both checks leave out business registration notices, which name no buyer (DR-54). The backfill ran once, on 4 December 2026, from a workstation, uploading as `tender-radar-ingest` (DR-55).
 
 ```mermaid
 sequenceDiagram

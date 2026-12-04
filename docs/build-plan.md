@@ -2,7 +2,7 @@
 
 `docs/plan.md` owns the design decisions. This file turns them into ordered work, records the decisions made on 2 and 3 December 2026 and what is still open. Evidence for every verified claim is in [spike-results.md](spike-results.md). Update this file at each phase gate.
 
-## Status (3 December 2026)
+## Status (4 December 2026)
 
 - Plan reviewed; the review's findings are resolved in `plan.md` (table below).
 - Verification spike, first round: tooling and agent packaging tested against the workspace. Spike objects deleted.
@@ -23,7 +23,13 @@
 - Step 1.4b on 3 December 2026: `src/tender_radar/ted_export.py` parses the old TED schema into the same records as the eForms parser, with eForms codes from the Publications Office's converter. The owner chose every 2014 standard form, not only F02 and F03; defence and `MOVE` forms are refused and go to quarantine (DR-51, widening D7). `records.py` now holds the records and the shared rules, and `notices.py` picks the parser by root element. Fourteen real notices of January 2024, redacted, are the fixtures; 184 tests in all. Every notice of January 2024 parses except the 33 defence and `MOVE` forms: 5,150 eForms and 4,120 old-schema notices, 533 MB in 47 seconds (1.4b). Step 1.4b is done.
 - Step 1.5 on 3 and 4 December 2026: the pipeline `tender-radar` (`resources/pipeline.yml`, `src/pipeline/`) and the job `tender-radar-daily` that runs it, deployed by `tender-radar-ci`. Bronze reads the landing files with Auto Loader; silver parses each notice once in a Python UDF (`tender_radar.rows`) and unpacks it into eight tables, with a quarantine for what the parsers refuse; gold has `fx_rates`, `open_tenders` and `buyer_spend`, every column commented (DR-52). The parsers reach the pipeline as a wheel the bundle builds, its version a hash of the source: the template's editable install does not import there (1.5a). `ingest.yml` now runs the job after the upload and waits for it; `tender-radar-ingest` has `CAN_MANAGE_RUN` on it. On the landed 2 December data every silver table matches the parser run locally, row for row (1.5b). 203 tests. Step 1.5 is done.
 - Step 1.6 on 4 December 2026: `.github/workflows/ci.yml` runs ruff, pytest, the wheel build and two schema checks (bundle files against `databricks bundle schema`, workflow files against GitHub's schema) on pull requests and pushes to `develop` and `main`, with no secret. The plan's `bundle validate` on pull requests would have needed the admin principal's secret, so the owner chose the offline check, and the secret goes into GitHub with the first workflow that reads it (D15, DR-53). Every step passes locally; the workflow's first run on GitHub comes with the next push (1.6a). Step 1.6 is done.
-- Next: 1.7, the backfill.
+- Step 1.7 on 4 December 2026: the backfill (DR-55), from the owner's workstation as `tender-radar-ingest` with a one-day secret, deleted with its local profile afterwards (D16). It landed 740 date folders with 330,708 Polish notices from 1 January 2024 to 3 December 2026, each month equal to TED search, and the ECB rates since 2 January 2024, in three batches, each followed by the job (2 to 7 minutes an update, 1.7d). Silver matches the parsers row for row: 330,671 notices, and 37 old-schema forms in quarantine (1.7a). Found on the way:
+  - seven TED packages name their folder with the year, and search also counts business registration notices; both are fixed in the fetcher (DR-54, 1.7b, 1.7c);
+  - in 2,793 notices of May and June 2024 the eForms parser took the eSender's wrapper for a second buyer; fixed with a test, deployed, and silver rebuilt from bronze in about 9 minutes (1.7f);
+  - some awarded values are publisher errors that dominate the sums (1.7e), open as DR-56.
+
+  Gate, second part: on three days (23 January 2024, 21 November 2025, 17 September 2026) bronze holds exactly the notices TED search counts, and silver holds them less that day's quarantine (2 old-schema forms on 23 January 2024). The first part, seven green daily runs in a row, starts after the merge.
+- Next: Phase 2 (2.1). D17 (DR-56) is built with the metric views in 2.5.
 
 ## Decisions made on 2 December 2026
 
@@ -62,10 +68,12 @@
 | D13 | Every `memory_update` call needs the signed-in user's approval: the tool is on the template's approval list (`HumanInTheLoopMiddleware`, approve and reject only), the chat UI shows the exact call with Approve and Reject, and the pending call waits in the checkpointer on Lakebase. The evaluation job answers approvals from code. Fallback: a quote check in code (the stored text must be an exact quote of the user's message) | Owner accepted the proposal. Stops text from a tender document becoming a memory with almost no code. Unity Gateway guardrails are not available here: no Policies tab (DR-39) |
 | D14 | The daily upload (`ingest.yml`) signs in as a second workspace service principal, `tender-radar-ingest`, not an admin: `USE CATALOG` on bronze, `USE SCHEMA` on `ted` and `fx`, read and write on their landing Volumes; from 1.5 `CAN_MANAGE_RUN` on the pipeline job. Its 90-day secret is only in the GitHub environment `ingest` (`main` only) | Owner chose it over reusing `tender-radar-ci`: build plan 1.3 named `tender-radar-ci`, but D12 keeps the admin's secret to the deploy and evaluation workflows, and a daily unattended job needs only two Volumes. Verified (1.3d); DR-49 |
 | D15 | Pull-request CI uses no secret: it checks the bundle files against the CLI's JSON schema, and the full `databricks bundle validate` runs before each deploy. The `tender-radar-ci` secret goes into GitHub with the first workflow that reads it (3.5 or 5.1), not in 1.6; until then the local one is renewed before 2 January 2027 | Owner chose both on 4 December 2026, over the admin secret on pull requests behind an approval, a third read-only principal, and storing the secret now. `validate` cannot run without a sign-in (1.6a); DR-53 |
+| D16 | The backfill (1.7) uploads as `tender-radar-ingest` with a second OAuth secret that lives one day, kept only in a local profile on the owner's workstation and deleted with the profile afterwards (DR-55) | Owner chose it on 4 December 2026. The upload stays with the identity D14 gives landing write rights, and no extra secret outlives the backfill |
+| D17 | Awarded values that are publisher errors are flagged, never changed: gold gives each won lot a value status (`ok`, `implausible` by rule, or `unreviewed` above 1 billion PLN until reviewed); a review file in the repo holds a verdict per lot above 1 billion PLN; sums cover plausible values only, with the count left out, medians and counts beside them (DR-56) | Owner chose the recommendation on 4 December 2026. One notice alone sums to 258 trillion PLN, and consistency rules miss the worst errors (1.7e) |
 
 ## Still open
 
-Nothing is open. The last item, the cost per document (0.6), was measured on 3 December 2026 and set the daily document cap (DR-41).
+Nothing is open. The last item, how sums treat awarded values that are publisher errors, was decided on 4 December 2026 (D17, DR-56).
 
 ## Review findings and where they went
 
@@ -139,7 +147,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | 1.4b | Old-schema parser (D7): `TED_EXPORT` R2.0.9, every 2014 standard form mapped to the same records with eForms codes, `schema_family` and `legacy_form` set, defence and `MOVE` forms refused; shared records and rules in `records.py`, one entry point in `notices.py`; fixtures from January 2024 (DR-51) | `src/tender_radar/ted_export.py`, `records.py`, `notices.py`, `tests/` |
 | 1.5 | Pipeline publishing to the three catalogs: bronze (Auto Loader), silver (parser, expectations, quarantine), gold first cut with column comments. A step in `ingest.yml` starts the pipeline job after the upload, so the job grants `tender-radar-ingest` `CAN_MANAGE_RUN` (D14). A notices file overwritten with other bytes is not read again by Auto Loader by default (DR-47) | `src/pipeline/`, `resources/pipeline.yml` |
 | 1.6 | CI on pull requests and pushes to `develop` and `main`, with no secret (D15): ruff, pytest, the parsers' wheel, the bundle files against the CLI's JSON schema and the workflow files against GitHub's. The full `databricks bundle validate` needs a sign-in, so it runs before each deploy as `tender-radar-ci` (DR-53). The principal's secret goes into a GitHub environment that only the deploy and evaluation workflows use (it is a workspace admin, D12) when the first of them is built (3.5 or 5.1); its grants, `USE CATALOG` and `CREATE SCHEMA` on the three catalogs, come from the bootstrap | `.github/workflows/ci.yml` |
-| 1.7 | Backfill run (D5), once: `python -m ingest ted-monthly --from 2024-01 --to <last full month>`, then `ted-daily` for the current month, and ECB rates from 1 January 2024; about 770 files (1.2f) | |
+| 1.7 | Backfill run (D5), once: `python -m ingest ted-monthly --from 2024-01 --to <last full month>`, then `ted-daily` for the current month, and ECB rates from 1 January 2024; about 770 files (1.2f) | `ingest/ted.py` (DR-54), `src/tender_radar/eforms.py` (1.7f); the landing Volumes |
 
 **Gate:** seven green daily runs in a row, and gold row counts match TED search counts for three sampled days.
 
@@ -151,7 +159,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | 2.2 | Silver AI: `ai_parse_document` on procurement documents only, `ai_extract` 2.1, low confidence to `review`, reset guard, a daily cap of 10 documents to start (DR-41) by filtering in SQL first. The pipeline runs as `tender-radar-ci`, which deployed it; AI Functions as a service principal are first tried here | `src/pipeline/`, `src/semantics/extraction/` |
 | 2.3 | Sections table and chunks via `ai_prep_search` (pinned), change data feed on | `src/pipeline/` |
 | 2.4 | AI Search endpoint and `HYBRID` index with Qwen3 embeddings, in the bundle; no `columns_to_sync`, which makes every redeploy want to recreate the index (0.17b) | `resources/search.yml` |
-| 2.5 | Semantics: gold column comments, `mv_tenders` and `mv_awards` (YAML 1.1) applied by a job SQL task, coverage caveat; Domain, Page and certification by a setup script, as none is a bundle resource (0.8); the script runs as `tender-radar-ci` from `deploy.yml`, untested for Domains and Pages as a principal (the owner runs it if refused) | `src/semantics/`, `resources/semantics_job.yml` |
+| 2.5 | Semantics: gold column comments, `mv_tenders` and `mv_awards` (YAML 1.1) applied by a job SQL task, coverage caveat; a value status per won lot in gold and a review file for lots above 1 billion PLN, so sums cover plausible values only, with `buyer_spend` changed to match (D17, DR-56); Domain, Page and certification by a setup script, as none is a bundle resource (0.8); the script runs as `tender-radar-ci` from `deploy.yml`, untested for Domains and Pages as a principal (the owner runs it if refused) | `src/semantics/`, `resources/semantics_job.yml`, `src/pipeline/gold/`, the review file |
 | 2.6 | Company profile table loaded from [company-profile.md](company-profile.md) and the incremental fit scoring job (D4, D6) | `src/jobs/`, `resources/fit_scoring_job.yml` |
 | 2.7 | `tenders_find` and `tenders_get` as SQL table functions in `tender_radar_gold.agent`; the `COMMENT` is the tool description; `response_format` and paging; actionable error rows. They serve the agent and the Genie Agent. In a separate schema, `tender_radar_gold.genie.search_documents`: a table function over `vector_search()` with filters, for the Genie Agent's Agent mode only (D9b) | `src/sql/agent_tools/`, `src/sql/genie/` |
 
@@ -196,6 +204,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 ## Next actions
 
 1. After the merge to `main`, run `ingest` once by hand (Actions, Run workflow) and check its log and the Volumes; then let the schedule run.
-2. 1.7: the backfill. The first `ingest` run after the merge is also the first time `tender-radar-ingest` starts the job, and the first push runs `ci.yml` on GitHub.
+2. The first `ingest` run after the merge is also the first time `tender-radar-ingest` starts the job, and the first push runs `ci.yml` on GitHub.
 3. Renew the local `tender-radar-ci` secret before it expires on 2 January 2027 (deploys stay local until 5.1, D15). The GitHub copy comes with the evaluation workflow (3.5) or `deploy.yml` (5.1), whichever is first; `deploy.yml` needs `uv` on the runner, as the bundle builds the parsers' wheel (DR-52).
 4. Rotate the `tender-radar-ingest` secret before it expires on 3 March 2027.
+5. With 2.5: the value status per won lot and the review file for lots above 1 billion PLN (D17, DR-56); Claude's first review pass covers the 160 lots there now, for the owner to spot-check.
