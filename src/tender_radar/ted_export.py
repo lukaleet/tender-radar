@@ -70,6 +70,9 @@ __all__ = ["ParseError", "from_root", "parse", "parse_notice"]
 LOCAL_TIME = ZoneInfo("Europe/Warsaw")
 _FORM = re.compile(r"F(\d\d)_2014")
 _OJS_REFERENCE = re.compile(r"(\d{4})/S\s*\d+-0*(\d+)")
+# A local time as publishers write it: 10:00 or 10.00, seconds optional. Read by a pattern
+# because time.fromisoformat accepts 10.00 up to Python 3.13 and rejects it from 3.14.
+_CLOCK = re.compile(r"(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?")
 
 # eForms notice subtypes: notice type (BT-02) and form type (BT-03).
 SUBTYPES = {
@@ -907,9 +910,10 @@ def _local_deadline(date_text: str | None, time_text: str | None) -> dt.datetime
     day = to_date(date_text)
     if day is None:
         return None
+    match = _CLOCK.fullmatch((time_text or "").strip())
     try:
-        clock = dt.time.fromisoformat((time_text or "00:00").strip())
-    except ValueError:
+        clock = dt.time(*(int(part) for part in match.groups(0))) if match else dt.time(0, 0)
+    except ValueError:  # 25:00, 10:75
         clock = dt.time(0, 0)
     return dt.datetime.combine(day, clock, tzinfo=LOCAL_TIME)
 
