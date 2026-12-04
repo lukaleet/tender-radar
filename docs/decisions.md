@@ -1,6 +1,6 @@
 # Tender Radar: decision record
 
-One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) and the part documents in [architecture/](architecture/README.md) describe the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D18 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
+One entry per design or implementation choice: what was decided, why, what was rejected, and the evidence. [plan.md](plan.md) and the part documents in [architecture/](architecture/README.md) describe the current design and [build-plan.md](build-plan.md) the ordered work; this file explains how each choice was reached. IDs in brackets point to those files: decisions 1 to 12 and D1 to D19 in `build-plan.md`, spike rows (A, B, 0.x) in [spike-results.md](spike-results.md).
 
 Add an entry whenever a choice is made or changed. Change the status of an old entry instead of deleting it.
 
@@ -17,7 +17,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Semantics | DR-19 to DR-20, DR-56 |
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39 |
-| Genie doors | DR-31 to DR-33 |
+| Genie doors | DR-31 to DR-33, DR-58 |
 | Quality | DR-34 to DR-35 |
 | Paths not taken | DR-36 to DR-37 |
 | Documentation | DR-40, DR-57 |
@@ -392,6 +392,12 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** Genie One answers from Genie Ontology: certified metric views, the Domain, the Page and the tables. No Volume on the Genie Agent.
 - **Why:** Workspace-wide door with no curation of its own; attaching a Volume is refused here.
 - **Evidence:** B4, B13, 0.8. **Status:** Accepted, 2 December 2026.
+
+### DR-58 One AI/BI dashboard over the metric views, from the bundle
+- **Decision:** Step 5.5 builds one AI/BI dashboard over `mv_tenders` and `mv_awards`: spend of plausible awarded values with the number of lots left out, open tenders and their fit. Every number goes through `MEASURE()`. The bundle declares it with the `dashboards` resource from a `.lvdash.json` file in `src/semantics/`, on the project's SQL warehouse.
+- **Why:** The reference architecture shows dashboards in part 7, but no step built them (found while writing the part documents). A dashboard on the metric views gives the same numbers as Genie and the agent (DR-19), and the bundle declares it like every other resource (DR-08). It comes in Phase 5 because it needs the metric views (2.5) and adds nothing the evaluation measures.
+- **Rejected:** taking dashboards out of the diagram (part 7 would lose its third consumer of the metric views); a dashboard built by hand in the UI (outside the code; kept as the fallback if the resource fails here).
+- **Evidence:** the `dashboards` resource is in the v1.29.0 bundle schema (`file_path`, `warehouse_id`, `dataset_catalog`); not yet deployed in this workspace. **Status:** Accepted, 4 December 2026 (D19).
 
 ## Quality
 

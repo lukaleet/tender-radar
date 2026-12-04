@@ -109,7 +109,7 @@ Snippets follow Unity Catalog permissions and cannot be edited directly, so a wr
 
 ### Dashboards
 
-AI/BI dashboards show spend, the pipeline of open tenders and fit, from the metric views, so their numbers match Genie's and the agent's. They are drawn in the reference architecture but have no build-plan step yet (see below).
+One AI/BI dashboard (step 5.5, D19) shows spend of plausible awarded values with the number of lots left out, the open tenders and their fit, from `mv_tenders` and `mv_awards`, every number through `MEASURE()`, so its numbers match Genie's and the agent's. The bundle declares it with the `dashboards` resource from a `.lvdash.json` file in `src/semantics/`, on the project's SQL warehouse.
 
 ## Why this way
 
@@ -120,6 +120,7 @@ AI/BI dashboards show spend, the pipeline of open tenders and fit, from the metr
 | Genie One through the ontology; no documents in Genie | A Volume on the Genie Agent (refused) | [DR-33](../decisions.md#dr-33-genie-one-through-the-ontology-no-documents-in-genie) |
 | Certification, a Domain and a Page, applied by a script | Comments and synonyms only | [DR-20](../decisions.md#dr-20-certification-a-domain-and-a-page-by-script) |
 | Every number from a metric view, whichever door asks | An LLM adding numbers up | [DR-19](../decisions.md#dr-19-metric-views-are-the-single-source-of-truth-for-numbers) |
+| One AI/BI dashboard over the metric views, declared in the bundle | Taking dashboards out of the diagram; a dashboard built by hand in the UI (the fallback) | [DR-58](../decisions.md#dr-58-one-aibi-dashboard-over-the-metric-views-from-the-bundle) |
 
 ## Limits and open items
 
@@ -128,10 +129,10 @@ AI/BI dashboards show spend, the pipeline of open tenders and fit, from the metr
 - The Genie API's Agent mode (`POST /api/2.0/genie/agents/{space_id}/responses`) returns a server-sent event stream the CLI cannot parse.
 - Genie One is billed as Chat in Genie One, and Genie questions were the largest quota item on 2 December 2026 (9.2 DBU).
 - Not yet checked: a Genie Agent joining a Domain.
-- Open: the AI/BI dashboards have no build-plan step ([build-plan.md](../build-plan.md#still-open)).
+- Not yet checked: the bundle's `dashboards` resource in this workspace (5.5); fallback, build the dashboard in the UI and keep its exported JSON in the repo.
 
 ## Status and code
 
-- To build: `search_documents` with the semantics (2.5, 2.7); the Genie Agent's curation and Agent mode guidance (3.3), variants A and D (3.4, 3.5) in [build-plan.md](../build-plan.md#phase-3-evaluation-set-and-baselines); the setup script with the tags, the Domain and the Page runs after each deploy ([part 8](8-quality-and-delivery.md#continuous-delivery)).
-- Code: `src/sql/genie/search_documents.sql`, `src/semantics/` (the `.geniespace.json`, the glossary Page), `scripts/` (the setup script).
+- To build: `search_documents` with the semantics (2.5, 2.7); the Genie Agent's curation and Agent mode guidance (3.3), variants A and D (3.4, 3.5) in [build-plan.md](../build-plan.md#phase-3-evaluation-set-and-baselines); the dashboard (5.5) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up); the setup script with the tags, the Domain and the Page runs after each deploy ([part 8](8-quality-and-delivery.md#continuous-delivery)).
+- Code: `src/sql/genie/search_documents.sql`, `src/semantics/` (the `.geniespace.json`, the glossary Page, the dashboard's `.lvdash.json`), `scripts/` (the setup script); the Genie Agent and the dashboard as bundle resources in `resources/`.
 - Evidence: B4, B12 and B13 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.8 and 0.17 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.17c to 0.17g in [round 4](../spike-results.md#round-4-text-search-in-the-genie-agent-through-mcp-3-december-2026).

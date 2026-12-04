@@ -83,7 +83,7 @@ sequenceDiagram
     DEV->>GH: merge, then release to main
     GH->>CI: deploy.yml
     CI->>WS: sign in as tender-radar-ci (OAuth M2M, secret from GitHub)
-    CI->>WS: databricks bundle validate, then deploy: schemas, Volumes, pipeline, jobs (run_as set on each),<br/>AI Search, Genie Agent, Lakebase, model service, app
+    CI->>WS: databricks bundle validate, then deploy: schemas, Volumes, pipeline, jobs (run_as set on each),<br/>AI Search, Genie Agent, Lakebase, model service, app, dashboard
     CI->>WS: setup script: certification tags, Domain, Page, prompt grants
     CI->>APP: start the app if it is stopped
     CI->>APP: smoke subset, about 10 app-auth questions
@@ -164,7 +164,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 
 ### Continuous delivery
 
-**Why one bundle for everything.** Bundles declare schemas, Volumes, pipelines, jobs, AI Search endpoints and indexes, Genie Agents (`genie_spaces`), Lakebase projects, model services and apps (checked against the v1.29.0 bundle schema; all deployed in the spike). Catalogs are the exception: the `catalogs` resource fails here, so `scripts/bootstrap.sql` creates them once before the first deploy. Certification tags, the Domain and the Page are not bundle resources either; a setup script applies them after deploy. The agent was meant to be the exception, deployed by `agentbricks deploy`, but that fails on Free Edition, so the bundle deploys the same Agent Bricks project: `agent.toml` declares the tools, tracing and prompts, and the bundle declares the app's identity, grants, user scopes and environment.
+**Why one bundle for everything.** Bundles declare schemas, Volumes, pipelines, jobs, AI Search endpoints and indexes, Genie Agents (`genie_spaces`), Lakebase projects, model services and apps (checked against the v1.29.0 bundle schema; all deployed in the spike), and AI/BI dashboards (in the schema, first deployed in 5.5). Catalogs are the exception: the `catalogs` resource fails here, so `scripts/bootstrap.sql` creates them once before the first deploy. Certification tags, the Domain and the Page are not bundle resources either; a setup script applies them after deploy. The agent was meant to be the exception, deployed by `agentbricks deploy`, but that fails on Free Edition, so the bundle deploys the same Agent Bricks project: `agent.toml` declares the tools, tracing and prompts, and the bundle declares the app's identity, grants, user scopes and environment.
 
 **Workflows:**
 
@@ -197,7 +197,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 - Trace span data does not upload from the app, and Unity Catalog trace storage is Private Preview (and not offered in this workspace's region), so production monitoring reads trace records only until spans upload.
 - No Claude model is served, so judges run on a `system.ai` model.
 - Secretless CI needs account-level OIDC federation, which Free Edition lacks; the local `tender-radar-ci` secret expires on 2 January 2027 and is renewed before then.
-- Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service and app resources and running the setup script; whether the principal also exists at account level.
+- Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources and running the setup script; whether the principal also exists at account level.
 - Genie questions are the largest quota item, so variants A and D run only in the weekly evaluation.
 
 ## Status and code

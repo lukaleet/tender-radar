@@ -29,7 +29,7 @@
   - some awarded values are publisher errors that dominate the sums (1.7e), open as DR-56.
 
   Gate, second part: on three days (23 January 2024, 21 November 2025, 17 September 2026) bronze holds exactly the notices TED search counts, and silver holds them less that day's quarantine (2 old-schema forms on 23 January 2024). The first part, seven green daily runs in a row, starts after the merge.
-- Documentation restructured on 4 December 2026 (D18, DR-57): `plan.md` is now the overview, and `docs/architecture/` holds a document per part of the reference architecture, absorbing `flows.md` and `architecture-legend.md`. The diagram was brought in step with the build (the upload starts the pipeline job, the backfill, pull-request CI with no secret, buyer spend with a value status) and rendered again; `ci.yml` checks the documents' links with `scripts/check_docs.py`.
+- Documentation restructured on 4 December 2026 (D18, DR-57): `plan.md` is now the overview, and `docs/architecture/` holds a document per part of the reference architecture, absorbing `flows.md` and `architecture-legend.md`. The diagram was brought in step with the build (the upload starts the pipeline job, the backfill, pull-request CI with no secret, buyer spend with a value status) and rendered again; `ci.yml` checks the documents' links with `scripts/check_docs.py`. Writing the part documents showed that no step built the AI/BI dashboards the diagram shows; the owner added step 5.5 (D19).
 - Next: Phase 2 (2.1). D17 (DR-56) is built with the metric views in 2.5.
 
 ## Decisions made on 2 December 2026
@@ -71,13 +71,12 @@
 | D15 | Pull-request CI uses no secret: it checks the bundle files against the CLI's JSON schema, and the full `databricks bundle validate` runs before each deploy. The `tender-radar-ci` secret goes into GitHub with the first workflow that reads it (3.5 or 5.1), not in 1.6; until then the local one is renewed before 2 January 2027 | Owner chose both on 4 December 2026, over the admin secret on pull requests behind an approval, a third read-only principal, and storing the secret now. `validate` cannot run without a sign-in (1.6a); DR-53 |
 | D16 | The backfill (1.7) uploads as `tender-radar-ingest` with a second OAuth secret that lives one day, kept only in a local profile on the owner's workstation and deleted with the profile afterwards (DR-55) | Owner chose it on 4 December 2026. The upload stays with the identity D14 gives landing write rights, and no extra secret outlives the backfill |
 | D17 | Awarded values that are publisher errors are flagged, never changed: gold gives each won lot a value status (`ok`, `implausible` by rule, or `unreviewed` above 1 billion PLN until reviewed); a review file in the repo holds a verdict per lot above 1 billion PLN; sums cover plausible values only, with the count left out, medians and counts beside them (DR-56) | Owner chose the recommendation on 4 December 2026. One notice alone sums to 258 trillion PLN, and consistency rules miss the worst errors (1.7e) |
+| D19 | Step 5.5: one AI/BI dashboard over the metric views, declared in the bundle, so the dashboards the reference architecture shows in part 7 are built (DR-58) | The owner accepted the recommendation on 4 December 2026; no step built them |
 | D18 | Documentation: `plan.md` is the overview; each numbered part of the reference architecture has its own document in `docs/architecture/` (where it sits, how it runs, design, why, limits, status), which absorbs `flows.md` and the legend; one fact in one place; CI checks every relative link and anchor; the design doc mirrors only the overview and links to the part documents on GitHub (DR-57) | The owner asked for detailed part documents without an overwhelming number of documents, and accepted the recommendation on 4 December 2026 |
 
 ## Still open
 
-- **AI/BI dashboards have no step.** The reference architecture shows them in part 7 (spend, open tenders and fit from the metric views), but no step in the phases below builds them; found while writing the part documents on 4 December 2026. Recommendation: a step 5.5, one dashboard over `mv_tenders` and `mv_awards` declared with the bundle's `dashboards` resource (in the v1.29.0 schema, not yet deployed here), after 2.5. Waiting for the owner.
-
-The item before it, how sums treat awarded values that are publisher errors, was decided on 4 December 2026 (D17, DR-56).
+Nothing is open. The last item, the AI/BI dashboards the reference architecture shows but no step built, was decided on 4 December 2026: step 5.5 builds one (D19, DR-58).
 
 ## Review findings and where they went
 
@@ -204,6 +203,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | 5.2 | Weekly full evaluation of all variants: a job with `run_as` the owner (D12), approving Genie's MCP tool per session from code (0.19h) |
 | 5.3 | Monitoring: registered MLflow scorers on sampled traces once spans upload from the app; feedback reviewed weekly; a LoggedModel per deploy |
 | 5.4 | Write-up: RAG vs just-in-time, which door suits which question, the Free Edition constraints; keep the reference architecture's source and the part documents (`docs/architecture/`) in step |
+| 5.5 | One AI/BI dashboard over `mv_tenders` and `mv_awards` (D19, DR-58): spend of plausible awarded values with the lots left out, open tenders and their fit; every number through `MEASURE()`. Declared with the bundle's `dashboards` resource from a `.lvdash.json` file in `src/semantics/` (`file_path`, `warehouse_id`, `dataset_catalog`). Needs 2.5. The resource is in the v1.29.0 schema but not yet deployed here; fallback: build it in the UI and keep its exported JSON in the repo |
 
 ## Next actions
 
@@ -212,4 +212,3 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 3. Renew the local `tender-radar-ci` secret before it expires on 2 January 2027 (deploys stay local until 5.1, D15). The GitHub copy comes with the evaluation workflow (3.5) or `deploy.yml` (5.1), whichever is first; `deploy.yml` needs `uv` on the runner, as the bundle builds the parsers' wheel (DR-52).
 4. Rotate the `tender-radar-ingest` secret before it expires on 3 March 2027.
 5. With 2.5: the value status per won lot and the review file for lots above 1 billion PLN (D17, DR-56); Claude's first review pass covers the 160 lots there now, for the owner to spot-check.
-6. Decide whether to add the AI/BI dashboard step (Still open).
