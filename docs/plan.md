@@ -189,18 +189,18 @@ tender-radar/
 ├── databricks.yml              # bundle: one target, variables
 ├── resources/                  # schemas, Volumes, pipeline, jobs, AI Search, Genie Agent, Lakebase project, model service, experiments, agent app, AI/BI dashboard
 ├── src/
-│   ├── tender_radar/           # notice parsers (eForms, old schema): plain Python the pipeline calls, tested in tests/
+│   ├── tender_radar/           # notice parsers (eForms, old schema) and reference data with the value reviews (data/): plain Python the pipeline calls, tested in tests/
 │   ├── pipeline/               # bronze/silver/gold as .py/.sql source files
 │   ├── sql/agent_tools/        # UC table functions: tenders_find, tenders_get
 │   ├── sql/genie/              # search_documents, for the Genie Agent's Agent mode
-│   └── semantics/              # table comments, metric view YAML, Genie Agent and dashboard JSON
+│   └── semantics/              # metric views, Domain and certification tags (SQL the semantics job runs), the glossary Page, Genie Agent and dashboard JSON
 ├── agent/                      # created by `agentbricks init --framework langgraph` (default template)
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
 ├── eval/                       # evaluation set, labels, scorers, run_eval.py
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
 ├── tests/                      # unit tests for src/ (the parsers), with redacted fixtures
 ├── docs/                       # plan.md (this overview), architecture/ (a document per part, the diagram's source), decisions, build plan, spike results, company profile
-├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup script (tags, Domain, Page, prompt grants), render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs)
+├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup_semantics.py (governed tag, Domain, glossary Page), later the prompt grants, render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs)
 └── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```
 
@@ -243,7 +243,7 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | Trace span data | Trace records reach the experiment, but span data does not upload from the app; Unity Catalog trace storage needs the OpenTelemetry on Databricks preview and is offered in us-east-1 and us-west-2 only, while this workspace is in us-east-2 | Settled: spans upload from a serverless job (0.18); the app keeps trace records only |
 | AI Functions availability and quota | Free Edition stops compute for the day when quota runs out | Settled: AI Functions work (0.3); about 0.4 to 0.8 DBU per document parsed and extracted once (0.6); daily cap of 10 documents to start (DR-41) |
 | `ai_prep_search` | Beta; output schema may change on a major version | Works (0.3, 0.4); pin the version, check chunk length, keep a fixed-size chunking fallback |
-| Domains, Pages and certification for a Free Edition user | GA, but they may need privileges a Free Edition user lacks | Settled: all three work, by script (0.8) |
+| Domains, Pages and certification for a Free Edition user | GA, but they may need privileges a Free Edition user lacks | Settled: all three work, by script (0.8). As `tender-radar-ci`, the Domain and Page work; certifying needs ASSIGN on `system.certification_status`, which only the owner holds, so a job run as the owner certifies (2.5d) |
 | Target CPV divisions and company profile | Not decided | Settled (D6): the fictional Radarek Software, divisions 72 and 48; see [company-profile.md](company-profile.md) |
 | Genie cost on the Free Edition quota | Genie One is billed as Chat in Genie One; on 2 December a handful of Genie questions came to 9.2 DBU (`GENIE_FREE_USAGE`), the largest item that day (0.6) | Run variants A and D only in the weekly evaluation and watch the quota |
 | Clearing old tool results | No built-in in the CLI templates | Implement in the graph; watch token counts in traces |

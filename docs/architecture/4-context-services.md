@@ -37,7 +37,7 @@ flowchart LR
 
 ## How it runs
 
-Each service is built from code and refreshed after the pipeline. Metric views, the functions and their grants are SQL that a job task applies, because metric views are not a bundle resource; the index and the Genie Agent are bundle resources.
+Each service is built from code. Metric views, their tags, the functions and their grants are SQL that the job `tender-radar-semantics` applies, because metric views are not a bundle resource; the index and the Genie Agent are bundle resources. A metric view reads its gold table live, so the job runs after a deploy that changes the views or the tables they read, not after every pipeline update: by hand until `deploy.yml` (5.1) runs it. The index syncs after each pipeline update.
 
 ```mermaid
 flowchart LR
@@ -45,13 +45,17 @@ flowchart LR
         R1["AI Search endpoint and HYBRID index"]
         R2["Genie Agent from its .geniespace.json"]
     end
+    subgraph AfterDeploy["After a deploy that changes them, as tender-radar-ci"]
+        S1["Semantics job, SQL file tasks:<br/>mv_tenders, mv_awards (YAML 1.1),<br/>Domain tags, the two functions (2.7)"]
+        S3["Certify job, as the owner:<br/>certification tags"]
+    end
     subgraph Daily["After each pipeline update"]
-        S1["Semantics job, SQL task:<br/>mv_tenders, mv_awards (YAML 1.1),<br/>column comments, the two functions"]
         S2["Index sync from docs_chunks"]
     end
     GOLD[("gold tables")] --> S1
     CH[("docs_chunks")] -->|"triggered sync"| S2
     R1 --> S2
+    S1 --> S3
     S1 --> R2
 ```
 
@@ -95,7 +99,7 @@ AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and 
 
 **Semantic layer first (P4).** Genie and the agent are only as good as the metadata they read, so the gold layer carries:
 
-- Table and column comments in plain business language (for example, what `wadium_amount` means and in which currency).
+- Table and column comments in plain business language (for example, what `wadium_amount` means and in which currency), written in the pipeline's gold SQL, so every refresh keeps them.
 - Unity Catalog metric views as the source of every number the system reports ([metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/)).
 - Example SQL and text instructions inside the Genie Agent for the 10 to 15 most common questions.
 - Genie benchmarks: a fixed question set to test the Genie Agent after each curation change.
@@ -108,14 +112,14 @@ AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and 
 4. **Speed on a 2X-Small warehouse.** Materialization pre-computes aggregations and the engine rewrites queries to use them.
 5. **Evaluation ground truth.** Expected answers for the analytics questions in the evaluation set are computed by querying the metric view, not written by hand.
 
-**First metric views:**
+**The metric views** (built in 2.5, `src/semantics/`):
 
-| Metric view | Grain | Dimensions | Measures |
+| Metric view | Source, grain | Dimensions | Measures |
 | --- | --- | --- | --- |
-| `mv_tenders` | One row per lot | country, NUTS region, buyer type, CPV division, procedure type, publication month, open or closed, fit band | tender count, lot count, total and average estimated value (EUR and PLN), open value, share of lots above the fit threshold |
-| `mv_awards` | One row per awarded lot | the same, plus winner size where published and value status | awarded value of plausible lots, lots left out of it, median awarded value, bids received (average), single-bid share |
+| `mv_tenders` | `tender_lots`, one row per lot of a contract notice | voivodeship (Polish and English), buyer, buyer group, buyer legal type, CPV division and its name, contract nature, procedure type, status (open or closed), publication month and year, deadline date, framework agreement, EU funded, estimate status; fit band with 2.6 | tenders, lots, open lots, lots with an estimate, estimates left out, estimated value (PLN, EUR), open estimated value, average and median estimated value; share above the fit threshold with 2.6 |
+| `mv_awards` | `awarded_lots`, one row per won lot of a result notice | voivodeship (Polish and English), buyer, buyer group, CPV division and its name, contract nature, procedure type, award month and year, value status, single bid, won by an SME, framework agreement | awarded lots, awarded value (PLN, EUR), lots in the sum, lots left out, lots without a value, median awarded value, average bids, single-bid share, SME share of awards |
 
-`mv_awards` uses result notices only, so it covers past tenders, not open ones. Its sum counts the lots whose value status is `ok` and those reviewed as plausible, and gives the number of lots left out and a median beside it ([value status](2-lakehouse.md#coverage-and-value-status), DR-56). Joins are declared in the YAML (star schema over the lot fact); query-time joins are Beta, so the design avoids them. Window measures (such as a trailing 12-month value) are Experimental and need metric view YAML `version: 0.1`, while synonyms, display names and formats need `version: 1.1` (DBR 17.3+), so v1 uses 1.1 without window measures, and Genie answers "last 12 months" with a date filter. Metric views are not a bundle resource type, so a job SQL task applies their YAML. Certifying them, the Domain and the glossary Page that make them modeled knowledge for Genie One are in [part 7](7-genie-and-dashboards.md#genie-ontology).
+Each dimension and measure has a comment and, where people use other words, synonyms in Polish and English ("województwo", "zamawiający", "spend", "wartość szacunkowa"); values carry currency and percentage formats. `mv_awards` uses result notices only, so it covers past tenders, not open ones. Its sums count lots whose value status is `ok`, and the views' own comments ask for the count left out and the median beside every sum ([value status](2-lakehouse.md#coverage-and-value-status), DR-56); `mv_tenders` does the same for estimates (DR-62). Measured on 4 December 2026, after the rules were refined (D24): awarded value of 242.4, 299.4 and 360.9 billion PLN for 2024 to 2026, with 878, 1,523 and 1,525 lots left out and a median lot of 105,810, 110,089 and 125,653 PLN. The gold tables carry the labels as columns, so the views declare no joins; query-time joins are Beta, so the design avoids them. Window measures (such as a trailing 12-month value) are Experimental and need metric view YAML `version: 0.1`, while synonyms, display names and formats need `version: 1.1` (DBR 17.3+), so v1 uses 1.1 without window measures, and Genie answers "last 12 months" with a date filter. Metric views are not a bundle resource type, so a job SQL file task applies their YAML; it splits a file at every semicolon, even inside the YAML and in comments, so the files keep semicolons for statement ends only (2.5c). The catalog is written out, because a task parameter cannot reach inside the YAML. Certifying them, the Domain and the glossary Page that make them modeled knowledge for Genie One are in [part 7](7-genie-and-dashboards.md#genie-ontology).
 
 **How they are queried.** Every measure goes through `MEASURE()` and `SELECT *` is not allowed. The Genie Agent and dashboards handle that themselves. The code agent reaches metric views through the Genie tool (`tenders_analytics`). Phase 0 showed that a Unity Catalog SQL function can query a metric view (0.7), so a deterministic `tenders_metric` function is an experiment worth scoring against the Genie tool, but it is not a sixth tool by default.
 
@@ -141,19 +145,21 @@ One curated Genie Agent over the gold tables does three jobs: it is the analytic
 | Four consolidated retrieval tools, no raw SQL | A generic SQL tool; the `system.ai.dbsql` MCP for the agent; multi-agent designs | [DR-23](../decisions.md#dr-23-one-agent-four-retrieval-tools-no-raw-sql) |
 | Metric views as the single source of numbers, YAML 1.1, no window measures | An LLM adding numbers up; window measures (YAML 0.1, which lacks synonyms and formats) | [DR-19](../decisions.md#dr-19-metric-views-are-the-single-source-of-truth-for-numbers) |
 | Sums of plausible awarded values, with the count left out and a median | Summing every published value | [DR-56](../decisions.md#dr-56-awarded-values-that-are-publisher-errors-flag-never-change-review-the-large-ones) |
+| The same for estimated values | Summing every published estimate | [DR-62](../decisions.md#dr-62-estimated-values-get-the-same-status-and-review-as-awarded-values) |
 | The Genie Agent from the bundle's `genie_spaces` resource, with the two functions as SQL functions | The newer `genie_agents` resource, which returns 404 here | [DR-31](../decisions.md#dr-31-the-genie-agent-from-the-bundle) |
 
 ## Limits and open items
 
 - Free Edition allows one AI Search endpoint. In CLI v1.29.0 `vector-search-indexes query-index` fails to parse the response (the Python client and the REST API work), and `columns_to_sync` makes every redeploy want to recreate the index (0.17b).
 - Reranking: listed, no details; an experiment, not a dependency.
-- Metric views: query-time joins are Beta, window measures Experimental; neither is used.
+- Metric views: query-time joins are Beta, window measures Experimental; neither is used. Materialization is not switched on yet.
+- The job's SQL file task splits files at every semicolon (2.5c); `CREATE OR REPLACE VIEW` drops a view's tags, so the job tags the views again on every run, and certification runs as the owner, as the principal may not assign the certification tag (2.5d, 2.5e).
 - Genie questions were the largest quota item on 2 December 2026 (9.2 DBU), so variant A runs in the weekly evaluation, not per commit.
 - Not yet checked: a Genie Agent joining a Domain; the Genie Workbench installer.
-- Not yet built: all of this part (Phase 2 and 3).
+- Not yet built: the index, the two functions and the Genie Agent (Phase 2 and 3).
 
 ## Status and code
 
-- To build: the index (2.4), the semantics and metric views (2.5), the two functions (2.7) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search); the Genie Agent's curation (3.3) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines); tool descriptions tuned from evaluation failures (4.2) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c).
-- Code: `src/sql/agent_tools/` (the two functions), `src/sql/genie/` (`search_documents`), `src/semantics/` (comments, metric view YAML, the `.geniespace.json`), `resources/search.yml`.
-- Evidence: A2b in [round 1](../spike-results.md#round-1-installed-tooling-vs-plan-2-december-2026); B8 and B12 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.7, 0.8 and 0.17b in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026).
+- Built: the metric views and the semantics job (2.5, 4 December 2026). To build: the index (2.4), the two functions (2.7) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search); the Genie Agent's curation (3.3) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines); tool descriptions tuned from evaluation failures (4.2) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c).
+- Code: `src/sql/agent_tools/` (the two functions), `src/sql/genie/` (`search_documents`), `src/semantics/` (`mv_tenders.sql`, `mv_awards.sql`, `domain.sql`, `certify.sql`, the glossary, later the `.geniespace.json`), `resources/semantics_job.yml`, `resources/search.yml`.
+- Evidence: A2b in [round 1](../spike-results.md#round-1-installed-tooling-vs-plan-2-december-2026); B8 and B12 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.7, 0.8 and 0.17b in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 2.5c and 2.5e in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).

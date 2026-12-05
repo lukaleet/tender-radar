@@ -1,0 +1,123 @@
+-- Gold: every lot of every Polish TED tender, open or closed (build plan 2.5, DR-19).
+-- The latest version of each contract notice (form type competition), one row per lot, with
+-- the labels the semantic layer needs: voivodeship, buyer type, CPV division name. A lot is
+-- open when its deadline is still ahead and its procedure has no result notice yet, as of the
+-- last pipeline update; open_tenders is this table's open lots. mv_tenders reads it.
+-- Estimated values carry a status like awarded values in awarded_lots (D17, D23): silver
+-- keeps each as published, and sums count ok estimates only:
+--   ok           at most 1 billion PLN, or a review found it plausible
+--   implausible  a review in tender_radar/data/estimated_value_reviews.csv rejected it (a
+--                review whose lot_id is * covers every lot of the notice)
+--   unreviewed   over 1 billion PLN with no verdict yet, or a verdict of unsure
+--   no value     no estimate is published, it is 0 or below, or its currency has no ECB rate
+-- No rule flags estimates. Contract notices carry no total value in silver, so there is
+-- nothing to compare a lot's estimate with; and an estimate far above the award of the same
+-- lot is as often a correct estimate beside an award stated as a unit price (DR-62).
+CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
+  publication_number STRING COMMENT 'TED publication number of the contract notice',
+  lot_id STRING COMMENT 'Lot identifier within the notice (LOT-0001 in eForms, the lot number in the old schema)',
+  ted_url STRING COMMENT 'The notice on TED, the link to give with every answer',
+  notice_title STRING COMMENT 'Title of the procedure',
+  lot_title STRING COMMENT 'Title of the lot',
+  buyer_name STRING COMMENT 'Lead buyer',
+  buyer_city STRING COMMENT 'City of the lead buyer',
+  buyer_nuts STRING COMMENT 'NUTS region code of the lead buyer, for example PL213',
+  voivodeship STRING COMMENT 'Voivodeship (province) of the lead buyer, from its NUTS code, for example Śląskie; null when the code names no voivodeship or the buyer is abroad',
+  voivodeship_en STRING COMMENT 'The voivodeship in English, for example Silesian',
+  buyer_legal_type STRING COMMENT 'eForms buyer legal type code, for example body-pl or la',
+  buyer_type STRING COMMENT 'The buyer legal type in words, for example Local authority',
+  buyer_group STRING COMMENT 'Coarse buyer group: Central government, Regional authority, Local authority, Body governed by public law, Public undertaking, Subsidised organisation, International or Other',
+  notice_subtype STRING COMMENT 'eForms notice subtype, for example 16 (contract notice, standard regime)',
+  procedure_type STRING COMMENT 'eForms procedure type code, for example open or restricted',
+  contract_nature STRING COMMENT 'services, supplies or works',
+  main_cpv STRING COMMENT 'Main CPV code of the lot',
+  cpv_division STRING COMMENT 'First two digits of the main CPV code, for example 72 for IT services',
+  cpv_division_name STRING COMMENT 'Name of the CPV division, for example IT services: consulting, software development, Internet and support',
+  place_nuts ARRAY<STRING> COMMENT 'NUTS codes of the place of performance',
+  publication_date DATE COMMENT 'Date the notice was published on TED',
+  deadline TIMESTAMP COMMENT 'Deadline for tenders, or for requests to participate in two-stage procedures (UTC)',
+  deadline_kind STRING COMMENT 'tenders or participation: what the deadline is for',
+  has_result BOOLEAN COMMENT 'True when a result notice for the procedure has been published',
+  is_open BOOLEAN COMMENT 'True when the deadline is still ahead and the procedure has no result yet, as of the last pipeline update',
+  estimated_value DECIMAL(20,2) COMMENT 'Estimated value of the lot without VAT, in its own currency, as published; null when not published. Estimated value is not spend',
+  estimated_currency STRING COMMENT 'Currency of the estimated value',
+  estimated_value_eur DECIMAL(20,2) COMMENT 'Estimated value in euros at the ECB rate of the publication date',
+  estimated_value_pln DECIMAL(20,2) COMMENT 'Estimated value in Polish zloty at the ECB rate of the publication date, whatever its estimate status',
+  estimate_status STRING COMMENT 'Whether sums may include the estimated value: ok (they do), implausible (a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value. Sums of estimated value count ok lots only',
+  estimate_review_verdict STRING COMMENT 'Verdict of the review for estimates over 1 billion PLN: plausible, implausible or unsure; null when not reviewed',
+  estimate_review_reason STRING COMMENT 'Short reason for the review verdict',
+  duration_value DECIMAL(20,2) COMMENT 'Contract duration, in duration_unit',
+  duration_unit STRING COMMENT 'Unit of the duration, for example MONTH or DAY',
+  framework BOOLEAN COMMENT 'True when the lot is a framework agreement',
+  eu_funded BOOLEAN COMMENT 'True when EU funds finance the lot',
+  documents_url STRING COMMENT 'Where the procurement documents are published',
+  lot_count INT COMMENT 'Number of lots in the notice'
+)
+COMMENT 'Lots of Polish TED tenders, open or closed: the latest version of each contract notice, one row per lot. TED covers tenders above the EU thresholds and some voluntary ones, not Polish below-threshold tenders'
+AS WITH awarded_procedures AS (
+  SELECT DISTINCT procedure_id
+  FROM current_notices
+  WHERE form_type = 'result' AND procedure_id IS NOT NULL
+),
+lead_buyers AS (
+  SELECT * FROM ${silver_catalog}.tenders.buyers WHERE position = 0
+)
+SELECT
+  n.publication_number,
+  l.lot_id,
+  n.ted_url,
+  n.title AS notice_title,
+  l.title AS lot_title,
+  b.name AS buyer_name,
+  b.city AS buyer_city,
+  b.nuts AS buyer_nuts,
+  v.voivodeship,
+  v.voivodeship_en,
+  b.legal_type AS buyer_legal_type,
+  t.label AS buyer_type,
+  t.buyer_group,
+  n.notice_subtype,
+  n.procedure_type,
+  l.contract_nature,
+  l.main_cpv,
+  left(l.main_cpv, 2) AS cpv_division,
+  c.name AS cpv_division_name,
+  l.place_nuts,
+  n.publication_date,
+  coalesce(l.submission_deadline, l.participation_deadline) AS deadline,
+  CASE WHEN l.submission_deadline IS NOT NULL THEN 'tenders' ELSE 'participation' END AS deadline_kind,
+  a.procedure_id IS NOT NULL AS has_result,
+  a.procedure_id IS NULL
+    AND coalesce(coalesce(l.submission_deadline, l.participation_deadline) >= current_timestamp(), false)
+    AS is_open,
+  l.estimated_value,
+  l.estimated_currency,
+  CAST(l.estimated_value * fx.eur_per_unit AS DECIMAL(20,2)) AS estimated_value_eur,
+  CAST(l.estimated_value * fx.pln_per_unit AS DECIMAL(20,2)) AS estimated_value_pln,
+  CASE
+    WHEN l.estimated_value * fx.pln_per_unit IS NULL OR l.estimated_value <= 0 THEN 'no value'
+    WHEN r.verdict = 'plausible' THEN 'ok'
+    WHEN r.verdict = 'implausible' THEN 'implausible'
+    WHEN l.estimated_value * fx.pln_per_unit > 1000000000 THEN 'unreviewed'
+    ELSE 'ok'
+  END AS estimate_status,
+  r.verdict AS estimate_review_verdict,
+  r.reason AS estimate_review_reason,
+  l.duration_value,
+  l.duration_unit,
+  l.framework,
+  l.eu_funded,
+  l.documents_url,
+  n.lot_count
+FROM current_notices AS n
+JOIN ${silver_catalog}.tenders.lots AS l ON l.publication_number = n.publication_number
+LEFT JOIN lead_buyers AS b ON b.publication_number = n.publication_number
+LEFT JOIN voivodeships AS v ON v.nuts2 = left(b.nuts, 4)
+LEFT JOIN buyer_legal_types AS t ON t.code = b.legal_type
+LEFT JOIN cpv_divisions AS c ON c.division = left(l.main_cpv, 2)
+LEFT JOIN ${gold_catalog}.tenders.fx_rates AS fx
+  ON fx.currency = l.estimated_currency AND fx.day = n.publication_date
+LEFT JOIN awarded_procedures AS a ON a.procedure_id = n.procedure_id
+LEFT JOIN estimated_value_reviews AS r
+  ON r.publication_number = l.publication_number AND r.lot_id IN (l.lot_id, '*')
+WHERE n.form_type = 'competition';

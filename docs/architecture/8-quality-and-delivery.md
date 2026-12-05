@@ -84,7 +84,8 @@ sequenceDiagram
     GH->>CI: deploy.yml
     CI->>WS: sign in as tender-radar-ci (OAuth M2M, secret from GitHub)
     CI->>WS: databricks bundle validate, then deploy: schemas, Volumes, pipeline, jobs (run_as set on each),<br/>AI Search, Genie Agent, Lakebase, model service, app, dashboard
-    CI->>WS: setup script: certification tags, Domain, Page, prompt grants
+    CI->>WS: setup scripts: the Domain and Page (created once, Page updated), prompt grants
+    CI->>WS: run the semantics job: metric views, Domain tags, then the certify job (as the owner)
     CI->>APP: start the app if it is stopped
     CI->>APP: smoke subset, about 10 app-auth questions
     APP-->>CI: scores
@@ -174,7 +175,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 | --- | --- | --- |
 | `ingest.yml` | Daily schedule, as `tender-radar-ingest` | Fetch, upload and run the job `tender-radar-daily` ([part 1](1-ingest.md#how-it-runs)) |
 | `ci.yml` | Pull request, push to `develop` and `main` | ruff, unit tests (parsers, tool functions), the parsers' wheel, the bundle files against the CLI's JSON schema, the workflow files against GitHub's, and the documentation's links and anchors (`scripts/check_docs.py`); no secret, as the full `databricks bundle validate` needs a sign-in and runs before each deploy (DR-53) |
-| `deploy.yml` | Merge to main | `databricks bundle deploy`, the setup script, start the agent app if it is stopped, then the smoke evaluation; fail if scores drop below the last release |
+| `deploy.yml` | Merge to main | `databricks bundle deploy`, the setup script, the semantics job, start the agent app if it is stopped, then the smoke evaluation; fail if scores drop below the last release |
 | `eval.yml` | Weekly schedule | Runs the evaluation job (`run_as` the owner, D12): all variants, C scored in process |
 
 `deploy.yml` and `eval.yml` sign in as `tender-radar-ci`; `ingest.yml` signs in as `tender-radar-ingest` (D14); `ci.yml` signs in to nothing (D15).
@@ -200,7 +201,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 - Trace span data does not upload from the app, and Unity Catalog trace storage is Private Preview (and not offered in this workspace's region), so production monitoring reads trace records only until spans upload.
 - No Claude model is served, so judges run on a `system.ai` model.
 - Secretless CI needs account-level OIDC federation, which Free Edition lacks; the local `tender-radar-ci` secret expires on 2 January 2027 and is renewed before then.
-- Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources and running the setup script; whether the principal also exists at account level.
+- Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources; whether the principal also exists at account level.
 - Genie questions are the largest quota item, so variants A and D run only in the weekly evaluation.
 - About 80 questions show large differences between variants only; a small one, within a category of 16, cannot be told from noise (DR-60).
 

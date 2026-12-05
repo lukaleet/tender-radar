@@ -99,11 +99,16 @@ The agent remains the door for answers that need the company profile, cited docu
 
 Genie Ontology (GA since 11 November 2026, available in this workspace) is the context layer that Genie One and Genie Code search. It combines modeled knowledge, curated in Unity Catalog semantics (metric views, domains, Pages, certification), with learned knowledge that Genie extracts from metric views, dashboards, queries and Genie Agents, and it ranks modeled knowledge higher ([Genie Ontology](https://docs.databricks.com/aws/en/genie/genie-ontology/)). It starts empty and fills as assets appear. Three small additions turn Tender Radar's definitions into modeled knowledge:
 
-1. Certify `mv_tenders`, `mv_awards` and the gold tables they read.
-2. Create a Unity Catalog Domain "Public procurement" holding the metric views and the gold tables (assets join by carrying its governed tag, verified for tables and views); whether the Genie Agent can join is untested.
-3. Write a Page "Tender Radar glossary" that defines CPV code, lot, procedure type, award criteria, EU thresholds and the fit score, says that estimated value is not spend and that sums leave out implausible awarded values ([part 2](2-lakehouse.md#coverage-and-value-status)), and links to the metric views.
+1. Certify `mv_tenders`, `mv_awards` and the gold tables they read (`tender_lots`, `awarded_lots`).
+2. A Unity Catalog Domain for public procurement on the governed tag `public_procurement`, holding the metric views and the public gold tables (`tender_lots`, `open_tenders`, `awarded_lots`, `buyer_spend`, `fx_rates`), which join by carrying the tag; whether the Genie Agent can join is untested. The API gives a Domain no display name, only a subtitle and a description.
+3. A published Page "Tender Radar glossary" (`src/semantics/glossary.md`) that defines coverage and the EU thresholds, tender, notice and lot, open tender, CPV code and division, voivodeship and buyer group, procedure type, award criteria and framework agreements, says that estimated value is not spend and why sums leave out implausible values ([part 2](2-lakehouse.md#coverage-and-value-status)), and names the metric views; the fit score joins it with 2.6.
 
-All three work here (Phase 0, 0.8). Certification is the `system.certification_status` tag; the Domain needs a governed tag first, and assets join it by carrying that tag; Pages are created through `/api/2.0/knowledge/pages`. None is a bundle resource, so a setup script applies them after each deploy. In the spike, Genie One then answered with no table named: it found the certified metric view and cited the Page.
+All three worked in Phase 0 (0.8), and were built in 2.5 as follows. None is a bundle resource:
+
+- `scripts/setup_semantics.py`, run once as `tender-radar-ci`, creates the governed tag, the Domain and the Page; run again, it updates the Page from the file (2.5d).
+- The job `tender-radar-semantics` tags the assets on every run (`domain.sql`, `certify.sql`), because `CREATE OR REPLACE VIEW` drops a view's tags (2.5e). `domain.sql` runs as `tender-radar-ci`, which may assign the tag it created. Certifying needs the ASSIGN permission on `system.certification_status` besides rights on the object, and the principal lacks it even on views it owns, so the semantics job starts `tender-radar-certify`, which runs `certify.sql` as the owner (DR-20, as in DR-38). A pipeline update keeps the tags on the gold tables.
+
+In the spike, Genie One answered with no table named: it found the certified metric view and cited the Page.
 
 Snippets follow Unity Catalog permissions and cannot be edited directly, so a wrong snippet is fixed in its source asset or overridden by a modeled definition. Unity Catalog Metrics as a separate product is not relied on; plain metric views carry the numbers.
 
@@ -128,11 +133,12 @@ One AI/BI dashboard (step 5.5, D19) shows spend of plausible awarded values with
 - MCP tools in Genie run only in Agent mode, never for service principals, and need one approval per conversation; the weekly evaluation answers it from code as the owner ([part 8](8-quality-and-delivery.md#where-variant-c-is-scored)).
 - The Genie API's Agent mode (`POST /api/2.0/genie/agents/{space_id}/responses`) returns a server-sent event stream the CLI cannot parse.
 - Genie One is billed as Chat in Genie One, and Genie questions were the largest quota item on 2 December 2026 (9.2 DBU).
-- Not yet checked: a Genie Agent joining a Domain.
+- Not yet checked: a Genie Agent joining a Domain; Genie One on the built views and Page (with 3.5).
+- Certifying needs ASSIGN on `system.certification_status`, which the principal lacks and the owner cannot grant here, so certification runs as the owner (2.5d).
 - Not yet checked: the bundle's `dashboards` resource in this workspace (5.5); fallback, build the dashboard in the UI and keep its exported JSON in the repo.
 
 ## Status and code
 
-- To build: `search_documents` with the semantics (2.5, 2.7); the Genie Agent's curation and Agent mode guidance (3.3), variants A and D (3.4, 3.5) in [build-plan.md](../build-plan.md#phase-3-evaluation-set-and-baselines); the dashboard (5.5) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up); the setup script with the tags, the Domain and the Page runs after each deploy ([part 8](8-quality-and-delivery.md#continuous-delivery)).
-- Code: `src/sql/genie/search_documents.sql`, `src/semantics/` (the `.geniespace.json`, the glossary Page, the dashboard's `.lvdash.json`), `scripts/` (the setup script); the Genie Agent and the dashboard as bundle resources in `resources/`.
-- Evidence: B4, B12 and B13 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.8 and 0.17 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.17c to 0.17g in [round 4](../spike-results.md#round-4-text-search-in-the-genie-agent-through-mcp-3-december-2026).
+- Built in 2.5 (4 December 2026): the Domain, the glossary Page, the Domain tags and certification. To build: `search_documents` (2.7); the Genie Agent's curation and Agent mode guidance (3.3), variants A and D (3.4, 3.5) in [build-plan.md](../build-plan.md#phase-3-evaluation-set-and-baselines); the dashboard (5.5) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up); `deploy.yml` runs the semantics job after each deploy ([part 8](8-quality-and-delivery.md#continuous-delivery)).
+- Code: `src/sql/genie/search_documents.sql`, `src/semantics/` (`glossary.md`, `domain.sql`, `certify.sql`, later the `.geniespace.json` and the dashboard's `.lvdash.json`), `scripts/setup_semantics.py`, `resources/semantics_job.yml` (both jobs); the Genie Agent and the dashboard as bundle resources in `resources/`.
+- Evidence: B4, B12 and B13 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.8 and 0.17 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.17c to 0.17g in [round 4](../spike-results.md#round-4-text-search-in-the-genie-agent-through-mcp-3-december-2026); 2.5d and 2.5e in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).
