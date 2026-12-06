@@ -102,19 +102,21 @@ Plain Python, standard library only, so the pipeline calls them from a Python UD
 
 Only procurement documents go through `ai_parse_document`. The notice PDF that TED renders repeats the XML, so parsing it would pay for text the parser already has.
 
-**Extraction schema (first version):**
+**Extraction schema.** In `src/tender_radar/data/extraction_schema.json`, with the instructions in `extraction_instructions.md` beside it. Both ship in the parsers' wheel, so the pipeline reads exactly the committed text; `tender_radar.extraction` checks them against the limits `ai_extract` documents and names them with a version, a hash of the schema, the instructions and the options, which every extracted row carries. They were written from the labelling rules and committed before any extraction output is read (DR-60, DR-67).
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `min_annual_turnover` | number | With `currency` as an enum |
-| `required_references` | array of objects | Each with `scope`, `min_value`, `years_back` |
-| `required_certificates` | array of strings | For example ISO 9001, ISO 27001 |
-| `wadium_amount` | number | Bid security deposit |
-| `consortium_allowed` | boolean |  |
-| `subcontracting_limits` | string | Free text, cited. In the spike this came back null although the SWZ allows subcontracting (0.3), so the `instructions` spell out how SWZ documents phrase it |
-| `award_criteria` | array of objects | `criterion`, `weight_pct` |
+| `turnover_required`, `min_annual_turnover` | boolean; list of `{lot, amount, currency, basis}` | Turnover only: liability insurance and available funds are not turnover |
+| `references_required`, `required_references` | boolean; list of `{lot, alternative, count, scope, min_value, currency, vat, value_per, years_back}` | `alternative` numbers the sets where the SWZ accepts one set of references or another; `vat` is gross or net, `value_per` each or together |
+| `certificates_required`, `required_certificates` | boolean; list of `{lot, name, holder}` | `holder` is bidder, staff or service provider; certificates about the product are left out |
+| `wadium_required`, `wadium_amount` | boolean; list of `{lot, amount, currency}` | The bid deposit, not the performance security |
+| `consortium_allowed` | boolean | Every labelled document allows joint bids, so it is reported but left out of the gate (DR-60) |
+| `subcontracting_limited`, `subcontracting_limits` | boolean; text | Key tasks reserved to the bidder (art. 121 Pzp) or another limit; rules for the contract stage are not limits. Null in the spike although the SWZ addressed it (0.3), so the instructions spell out how SWZ documents phrase it |
+| `award_criteria` | list of `{lot, criterion, kind, weight_pct}` | `kind` is price, quality, time, warranty, staff, experience or other; sub-criteria count as their criterion's total weight |
 
-The `instructions` option (up to 20,000 characters) carries domain guidance, for example how Polish SWZ documents phrase financial standing.
+`lot` is empty for the whole tender, a part's number, or several numbers that share a value (`1,3`). Each flag is true, false when the SWZ says there is none, or empty when it does not say: with citations on, an empty list cites nothing, so the flag carries the answer "no deposit" and its citation, and matches the labels' `stated`. Text values are in Polish, condensed from the SWZ. With citations and confidence on, every value comes back with its citations and a confidence score.
+
+The `instructions` option (fewer than 20,000 characters; this one has about 8,200) says how Polish SWZ documents phrase each field: where the conditions for participation sit, what is and is not turnover, references against the experience of staff, certificates of the bidder against those of the product, the deposit against the performance security, and which kind each award criterion is.
 
 **What is deliberately not done.** CPV codes, buyer, country and dates come from the XML parser, not from an LLM (P1). `ai_classify` is used only for a custom label the source lacks, such as the company's own service lines.
 
@@ -156,6 +158,7 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
 | At most 10 new documents a day, to start | No cap | [DR-41](../decisions.md#dr-41-a-daily-cap-of-10-procurement-documents-to-start) |
 | A hand-curated document sample | Scraping every buyer platform now | [DR-14](../decisions.md#dr-14-procurement-documents-a-curated-sample-first) |
 | 40 tenders drawn at random within platform groups; the 35 with an SWZ labelled by Claude, a quote per value checked against its page | Documents chosen by hand; the owner labelling all 35, or 5 blind and checking Claude's drafts of the rest (D21) | [DR-59](../decisions.md#dr-59-the-document-sample-and-its-labels) |
+| The extraction schema per lot, a flag beside each list, enums for kinds, Polish text values, shipped in the parsers' wheel | The first, flat schema; English text values; a free-text value basis; the schema inline in the pipeline's SQL | [DR-67](../decisions.md#dr-67-the-extraction-schema-per-lot-a-flag-beside-each-list-in-the-parsers-wheel) |
 | Scores as counts with 95% intervals; one run on a committed schema before any tuning | Bare percentages; tuning on all 35 and reporting the best score; more documents before knowing which fields need them | [DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning) |
 | Fit scoring as an incremental job | `ai_query` in a materialized view, which could recompute every score | [DR-18](../decisions.md#dr-18-fit-scoring-as-an-incremental-job) |
 | Fit from the notice text, Qwen 3.5, four levels, answers appended to a log, 30 a run, a job of its own started by a table update trigger | A task of the daily job; a fixed schedule; a MERGE; a score from 0 to 100; gpt-oss-120b or Llama 3.3; the whole profile file | [DR-63](../decisions.md#dr-63-fit-scoring-from-the-notice-text-in-a-job-of-its-own) |
@@ -168,19 +171,19 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
 - Requirements are in the notice for under half of open tenders (0.13), so documents carry most extraction, and the sample is curated by hand (D8).
 - Not yet tried: `ai_classify`.
 - 35 documents tell a field that works from one that does not, not 85% from 92%, and the rare cases rest on fewer (a minimum turnover in 1 document, values per lot in 7, alternative references in 2). Documents are added, as a separate set, only if a field's result is borderline or the rare cases go wrong (DR-60).
-- The labels (2.1c) show that the schema above is too flat for 2.2, which settles it before extraction runs:
-  - values differ by lot in 7 of 35 documents (deposits, references, criteria), so list items need a lot, and the deposit and turnover become lists per lot;
-  - two documents accept one set of references or another, so references need an alternative group;
-  - a certificate belongs to the bidder, its staff or a service provider, and certificates about the product are not conditions for participation;
-  - a minimum turnover is asked for in 1 of 35 documents; most ask for liability insurance or for nothing, and the `instructions` must keep insurance out of turnover;
+- The labels (2.1c) showed that the first schema was too flat, and the schema above settles it before extraction runs (DR-67):
+  - values differ by lot in 7 of 35 documents (deposits, references, criteria), so every list item carries `lot`, and the deposit and turnover are lists;
+  - two documents accept one set of references or another, so references carry `alternative`;
+  - a certificate belongs to the bidder, its staff or a service provider (`holder`), and certificates about the product are not conditions for participation;
+  - a minimum turnover is asked for in 1 of 35 documents; most ask for liability insurance or for nothing, and the instructions keep insurance out of turnover;
   - every document allows joint bids (art. 58 Pzp), so `consortium_allowed` carries little signal;
   - a clarification made a certificate optional in one document, and another had eight changes to its SWZ; the extraction reads the SWZ only, so such values stay wrong until changes and clarifications are read too.
 - Fit scores judge the notice only, and a score is a shortlist hint, not a bid decision. With v2, 17 of 20 held-out notices get the label's level, but Claude wrote both the labels and v2's rules and no person has checked them, so the owner, who wrote the profile, is the one to confirm what fits (DR-65). The level of a single notice moves between runs: two v2 runs on identical inputs at temperature 0 agree on 50 of 60.
 - The cost per scored notice is not known yet: `system.billing.usage` lags by up to a day, so the cap of 30 a run is checked after the first week (DR-63).
-- Not yet built: the AI tables, sections and chunks (2.2, 2.3).
+- Not yet built: the AI tables, sections and chunks (2.2, 2.3). The schema and instructions of 2.2 are written and not yet run (DR-67).
 
 ## Status and code
 
-- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Done: the document sample and its labels (2.1), the company profile and fit scoring (2.6). To build: the AI tables (2.2), sections and chunks (2.3) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
-- Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`) with tests and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the company profile in `src/pipeline/bronze/company_profile.sql` and `src/pipeline/gold/company_profile.sql`, the scoring job in `src/jobs/fit_scoring.sql` and `resources/fit_scoring_job.yml`, its labels in `eval/labels/fit.jsonl` and its evaluation in `eval/fit/`.
+- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Done: the document sample and its labels (2.1), the company profile and fit scoring (2.6). Written: the extraction schema and instructions (2.2, DR-67). To build: the AI tables (2.2), sections and chunks (2.3) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
+- Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`; `extraction.py` with `data/extraction_schema.json` and `data/extraction_instructions.md`) with tests and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the company profile in `src/pipeline/bronze/company_profile.sql` and `src/pipeline/gold/company_profile.sql`, the scoring job in `src/jobs/fit_scoring.sql` and `resources/fit_scoring_job.yml`, its labels in `eval/labels/fit.jsonl` and its evaluation in `eval/fit/`.
 - Evidence: 0.3 to 0.6 and 0.13 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 1.4a, 1.4b and 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.6a to 2.6f in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).

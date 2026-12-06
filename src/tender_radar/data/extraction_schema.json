@@ -1,0 +1,204 @@
+{
+ "turnover_required": {
+  "type": "boolean",
+  "description": "true when a condition for participation asks for a minimum turnover (przychód, obrót). false when the document sets no condition on economic or financial standing, or sets one that is not turnover, such as liability insurance or available funds. Empty when the document does not address economic or financial standing"
+ },
+ "min_annual_turnover": {
+  "type": "array",
+  "description": "The minimum turnover a condition for participation asks for, one item per part where the parts differ. Empty when there is none",
+  "items": {
+   "type": "object",
+   "properties": {
+    "lot": {
+     "type": "string",
+     "description": "The part of the tender this item applies to, as the document numbers its parts (część, pakiet, zadanie): 2 for one part, 1,3 for several parts with the same value. Empty when it applies to the whole tender or the tender is not divided into parts"
+    },
+    "amount": {
+     "type": "number",
+     "description": "The minimum turnover, as a number"
+    },
+    "currency": {
+     "type": "enum",
+     "labels": [
+      "PLN",
+      "EUR",
+      "USD"
+     ],
+     "description": "The currency of the amount; zł is PLN"
+    },
+    "basis": {
+     "type": "string",
+     "description": "What the amount measures, in Polish: the period, an average or every year, net or gross, and the area of activity if the document limits it"
+    }
+   }
+  }
+ },
+ "references_required": {
+  "type": "boolean",
+  "description": "true when a condition for participation asks for contracts the bidder has performed. false when the document sets no condition on technical or professional capacity, or sets one about staff or equipment only. Empty when the document does not address technical or professional capacity"
+ },
+ "required_references": {
+  "type": "array",
+  "description": "The contracts the bidder must have performed to take part, one item for each kind of contract asked for and each part where the parts differ. Empty when there are none",
+  "items": {
+   "type": "object",
+   "properties": {
+    "lot": {
+     "type": "string",
+     "description": "The part of the tender this item applies to, as the document numbers its parts (część, pakiet, zadanie): 2 for one part, 1,3 for several parts with the same value. Empty when it applies to the whole tender or the tender is not divided into parts"
+    },
+    "alternative": {
+     "type": "integer",
+     "description": "Empty unless the document accepts one set of references or another: then 1 for every item of the first set, 2 for every item of the second, and so on"
+    },
+    "count": {
+     "type": "integer",
+     "description": "How many such contracts the bidder must show: 2 for co najmniej dwie usługi, 1 for one"
+    },
+    "scope": {
+     "type": "string",
+     "description": "What each contract must have covered, condensed in Polish from the document's wording"
+    },
+    "min_value": {
+     "type": "number",
+     "description": "The lowest value a contract, or all of them together, must reach, as a number. Empty when the document sets no value"
+    },
+    "currency": {
+     "type": "enum",
+     "labels": [
+      "PLN",
+      "EUR",
+      "USD"
+     ],
+     "description": "The currency of the amount; zł is PLN"
+    },
+    "vat": {
+     "type": "enum",
+     "labels": [
+      "gross",
+      "net"
+     ],
+     "description": "gross when min_value is brutto, net when it is netto. Empty when the document does not say or sets no value"
+    },
+    "value_per": {
+     "type": "enum",
+     "labels": [
+      "each",
+      "together"
+     ],
+     "description": "each when every contract must reach min_value (każda, każde), together when the contracts together must (łącznie). Empty when one contract is asked for or no value is set"
+    },
+    "years_back": {
+     "type": "integer",
+     "description": "The period, in years before the bid deadline, in which the contracts must have been performed: 3 for w okresie ostatnich 3 lat"
+    }
+   }
+  }
+ },
+ "certificates_required": {
+  "type": "boolean",
+  "description": "true when a condition for participation asks for a certificate held by the bidder, its staff or a firm that services what is delivered. false only when the document says no such certificate is required. Empty when the document does not address it"
+ },
+ "required_certificates": {
+  "type": "array",
+  "description": "Certificates the bidder, its staff or its service provider must hold to take part, one item per certificate and part. Not certificates about the product. Empty when there are none",
+  "items": {
+   "type": "object",
+   "properties": {
+    "lot": {
+     "type": "string",
+     "description": "The part of the tender this item applies to, as the document numbers its parts (część, pakiet, zadanie): 2 for one part, 1,3 for several parts with the same value. Empty when it applies to the whole tender or the tender is not divided into parts"
+    },
+    "name": {
+     "type": "string",
+     "description": "The certificate as the document names it, with lub równoważny when it accepts an equivalent, and for staff the role in brackets, for example ITIL 4 Foundation lub równoważny (kierownik usługi)"
+    },
+    "holder": {
+     "type": "enum",
+     "labels": [
+      "bidder",
+      "staff",
+      "service provider"
+     ],
+     "description": "bidder for the bidder's own certificates, staff for people who will perform the contract, service provider for a firm that services or supports what is delivered"
+    }
+   }
+  }
+ },
+ "wadium_required": {
+  "type": "boolean",
+  "description": "true when the document asks for a bid deposit (wadium). false when it says Zamawiający nie wymaga wniesienia wadium. Empty when it does not address the deposit"
+ },
+ "wadium_amount": {
+  "type": "array",
+  "description": "The bid deposit, one item per part where the amounts differ. Not the performance security. Empty when no deposit is asked for",
+  "items": {
+   "type": "object",
+   "properties": {
+    "lot": {
+     "type": "string",
+     "description": "The part of the tender this item applies to, as the document numbers its parts (część, pakiet, zadanie): 2 for one part, 1,3 for several parts with the same value. Empty when it applies to the whole tender or the tender is not divided into parts"
+    },
+    "amount": {
+     "type": "number",
+     "description": "The deposit, as a number"
+    },
+    "currency": {
+     "type": "enum",
+     "labels": [
+      "PLN",
+      "EUR",
+      "USD"
+     ],
+     "description": "The currency of the amount; zł is PLN"
+    }
+   }
+  }
+ },
+ "consortium_allowed": {
+  "type": "boolean",
+  "description": "true when bidders may bid jointly (wspólne ubieganie się o udzielenie zamówienia, konsorcjum, art. 58 Pzp). false only when the document excludes joint bids. Empty when it does not address them"
+ },
+ "subcontracting_limited": {
+  "type": "boolean",
+  "description": "true when the document reserves key tasks to the bidder (art. 121 Pzp) or otherwise stops subcontractors doing part of the work. false when it says it reserves none. Empty when it does not address subcontracting"
+ },
+ "subcontracting_limits": {
+  "type": "string",
+  "description": "The tasks the bidder must perform itself, or the other limit on subcontracting, condensed in Polish. Empty when there is none"
+ },
+ "award_criteria": {
+  "type": "array",
+  "description": "The criteria by which bids are scored (kryteria oceny ofert), one item per criterion and part where the parts differ",
+  "items": {
+   "type": "object",
+   "properties": {
+    "lot": {
+     "type": "string",
+     "description": "The part of the tender this item applies to, as the document numbers its parts (część, pakiet, zadanie): 2 for one part, 1,3 for several parts with the same value. Empty when it applies to the whole tender or the tender is not divided into parts"
+    },
+    "criterion": {
+     "type": "string",
+     "description": "The criterion as the document names it"
+    },
+    "kind": {
+     "type": "enum",
+     "labels": [
+      "price",
+      "quality",
+      "time",
+      "warranty",
+      "staff",
+      "experience",
+      "other"
+     ],
+     "description": "price for cena or koszt; time for delivery or completion dates and response or repair times; warranty for the length of warranty, guarantee or support after launch; staff for the experience or qualifications of the people who will perform the contract; experience for the bidder's own experience; quality for quality, functionality, a technical assessment, a sample or service levels; other for anything else"
+    },
+    "weight_pct": {
+     "type": "number",
+     "description": "The criterion's weight in percent; points out of 100 count as percent"
+    }
+   }
+  }
+ }
+}

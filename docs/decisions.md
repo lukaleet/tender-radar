@@ -13,7 +13,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
 | Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52, DR-54 to DR-55 |
-| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63, DR-65 |
+| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63, DR-65, DR-67 |
 | Semantics | DR-19 to DR-20, DR-56, DR-61 to DR-62 |
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66 |
@@ -320,6 +320,23 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** A random pick within platform groups covers the platforms and document styles the agent will meet, without anyone choosing easy documents. Labelling 35 SWZ documents of 15 to 162 pages by hand is days of work. The extraction runs on Databricks-hosted models, not on Claude, so Claude's labels do not share its errors by construction. A quote checked against its page makes every value traceable: a reader can confirm any field in a minute, and a value with no support on its page cannot get in. The cost, accepted by the owner: no person checked the values, so agreement with a human labeller is not measured, and Claude's judgement calls (what counts as turnover, which reading of a self-contradicting SWZ) stand unless someone checks them. The evaluation reports a disagreement between extraction and label per field with both values and the quote, so a wrong label shows up when it is read.
 - **Rejected:** choosing the documents by hand (biased toward clean ones); fetching them from code (DR-14: the platforms' terms come first); the owner labelling all 35 unaided (slow); the first plan of 4 December 2026, in which the owner labelled 5 blind, Claude drafted all 35 and the owner checked every field (the owner preferred to hand the labelling to Claude, D21); labels without a quote per value (nothing to check them against). After the `robots.txt` finding the owner weighed two smaller options and kept all 40 documents (4 December 2026): requirements extracted from notice text plus about 10 documents (the measure of the document path would rest on 10), and notices only (no PDF path at all).
 - **Evidence:** `eval/documents/sample.csv` and `sample.sql`, drawn on 4 December 2026 from gold `open_tenders`; `eval/labels/extraction.jsonl`, 35 documents and 259 quotes (2.1c). **Status:** Accepted, 4 December 2026 (D20); labelling by Claude end to end, the same day (D21).
+
+### DR-67 The extraction schema: per lot, a flag beside each list, in the parsers' wheel
+- **Decision:** `ai_extract` reads each SWZ with the schema in `src/tender_radar/data/extraction_schema.json` and the instructions in `extraction_instructions.md`, both shipped in the parsers' wheel and checked by `tender_radar.extraction`.
+  - The seven labelled fields keep the labels' names and shapes: every list item carries `lot`, references carry `alternative`, certificates `holder` and criteria `kind`.
+  - Each list field, and subcontracting, has a boolean beside it: true, false when the SWZ says there is none, or empty when it does not say.
+  - The labels' free-text `value_basis` becomes two enums, `vat` (gross, net) and `value_per` (each, together); sub-criteria count as their criterion's total weight.
+  - Text values are in Polish, condensed from the SWZ.
+  - Every extracted row carries `version()`, a hash of the schema, the instructions and the options of DR-15.
+- **Why:**
+  - The labels (2.1c) showed that the first schema was too flat: values per lot in 7 documents, alternative references in 2, certificates held by the bidder, its staff or a service provider.
+  - With the labels' names and shapes, scoring compares field by field, and a test checks that every label item fits the schema.
+  - With citations on, an empty list cites nothing, so the flag carries "the SWZ asks for no deposit" with its citation, apart from "not found"; the labels' `stated` records the same thing.
+  - Enums can be filtered in SQL and compared exactly; a free-text value basis could not.
+  - Polish keeps the values close to the SWZ's wording, which the citation backs, where translating while extracting would add an error. The labels' `scope` and certificate names are in English, so those are compared by meaning.
+  - In the wheel, like the reference files (DR-61): the pipeline reads exactly the committed text, the wheel's version changes with it, and tests check it against the limits `ai_extract` documents (its types, enums as `labels`, 12 levels, 256 fields, instructions under 20,000 characters) without Spark. The build plan had named `src/semantics/extraction/`, which holds what the semantics job applies and which the pipeline does not read.
+- **Rejected:** the first, flat schema; English text values; a free-text value basis; a status enum with a "not stated" value (an empty value says that, and a label to pick invites a guess); the schema inline in the pipeline's SQL.
+- **Evidence:** the `ai_extract` documentation (schema format, options and limits, read 6 December 2026); 2.1c. Not yet run. **Status:** Proposed, 6 December 2026: the owner reads it before the first run, which is the headline score; changes after any output is read count as tuning (DR-60).
 
 ## Semantics
 

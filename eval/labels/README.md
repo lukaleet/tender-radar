@@ -44,7 +44,7 @@ Every item in a list carries `lot`: `null` for the whole tender, `"2"` for one l
 
 | Field | `value` | Rules |
 | --- | --- | --- |
-| `min_annual_turnover` | List of `{lot, amount, currency}` | Turnover only (`przychód`, `obrót`). Liability insurance (OC), available funds and the client's own revenue are not turnover: the list is empty and `note` says what the economic condition is |
+| `min_annual_turnover` | List of `{lot, amount, currency, basis}`, `basis` saying what the amount measures | Turnover only (`przychód`, `obrót`). Liability insurance (OC), available funds and the client's own revenue are not turnover: the list is empty and `note` says what the economic condition is |
 | `required_references` | List of `{lot, count, scope, min_value, currency, value_basis, years_back}`, plus `alternative` (1, 2, ...) where the SWZ accepts one set of references or another | `scope` in English. `value_basis` says what `min_value` measures: `gross, each`, `gross, in total`, `net` and so on; `null` when the SWZ sets no value |
 | `required_certificates` | List of `{lot, name, holder}`, `holder` one of `bidder`, `staff`, `service provider` | Conditions for participation only. Certificates and declarations about the product (CE, energy labels, product test reports) are evidence about what is delivered, not about the bidder, so they are left out and noted |
 | `wadium_amount` | List of `{lot, amount, currency}` | The bid deposit. Empty with a quote means the SWZ asks for none |
@@ -53,6 +53,8 @@ Every item in a list carries `lot`: `null` for the whole tender, `"2"` for one l
 | `award_criteria` | List of `{lot, criterion, kind, weight_pct}`, `kind` one of `price`, `quality`, `time`, `warranty`, `staff`, `experience`, `other` | `criterion` as the SWZ names it. Points out of 100 count as percent |
 
 An empty list with a quote means the SWZ says there is none; an empty list with no quote and `stated: false` means the SWZ does not address the field.
+
+The extraction schema ([DR-67](../../docs/decisions.md#dr-67-the-extraction-schema-per-lot-a-flag-beside-each-list-in-the-parsers-wheel)) keeps these names and shapes, with three differences: a boolean beside each list field and `subcontracting_limits` plays the part of `stated` (true, false when the SWZ says there is none, empty when it does not say); `value_basis` becomes `vat` (gross or net) and `value_per` (each or together); and sub-criteria (`parts`) are not extracted, only the criterion's total weight. Its text values are in Polish, where `scope` and certificate names here are in English.
 
 ### Judgement calls
 
