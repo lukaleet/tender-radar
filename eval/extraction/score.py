@@ -116,7 +116,7 @@ def unwrap(node):
 
 def confidences(node) -> list[float]:
     if isinstance(node, dict):
-        own = [node["confidence_score"]] if "confidence_score" in node else []
+        own = [node["confidence_score"]] if node.get("confidence_score") is not None else []
         return own + [c for v in node.values() for c in confidences(v)]
     if isinstance(node, list):
         return [c for x in node for c in confidences(x)]

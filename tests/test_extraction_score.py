@@ -78,6 +78,15 @@ def test_a_perfect_extraction_is_right_everywhere():
             assert r["flag"] in (True, None), (doc["publication_number"], field)
 
 
+def test_an_empty_value_has_no_confidence():
+    # ai_extract 2.1 returns an empty value as {"citation_ids": [], "confidence_score": null,
+    # "value": null} (2.2a).
+    empty = {"citation_ids": [], "confidence_score": None, "value": None}
+    answer = {"wadium_amount": [{"lot": empty, "amount": {"value": 5000, "confidence_score": 1}}]}
+    assert score.confidences(answer) == [1]
+    assert score.unwrap(answer) == {"wadium_amount": [{"lot": None, "amount": 5000}]}
+
+
 def test_unwrap_and_confidences():
     answer = wrapped({"a": [{"b": 1}], "c": True})
     assert score.unwrap(answer) == {"a": [{"b": 1}], "c": True}

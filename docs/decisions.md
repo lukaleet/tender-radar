@@ -13,7 +13,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
 | Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52, DR-54 to DR-55 |
-| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63, DR-65, DR-67 |
+| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63, DR-65, DR-67, DR-69 |
 | Semantics | DR-19 to DR-20, DR-56, DR-61 to DR-62 |
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66 |
@@ -265,13 +265,13 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** AI Function tables are streaming tables with `pipelines.reset.allowed = false`, so each document is paid for once.
 - **Why:** A full refresh would otherwise re-run every AI call. In practice a full refresh is accepted but leaves these tables as they are, which is the outcome wanted.
 - **Rejected:** a job with a processed-files table (the fallback, not needed).
-- **Evidence:** 0.5. **Status:** Accepted, 3 December 2026.
+- **Evidence:** 0.5. **Status:** Accepted, 3 December 2026. Superseded on 6 December 2026 by DR-69 (D26): a pipeline update reads every file that is waiting, so streaming tables could not keep to the daily cap of DR-41, and documents are parsed and extracted in a job of their own with append-only logs.
 
 ### DR-41 A daily cap of 10 procurement documents, to start
 - **Decision:** The pipeline sends at most 10 new procurement documents a day to `ai_parse_document` and `ai_extract`, chosen in SQL before any AI call. Notices are not capped: their XML is parsed without AI Functions.
 - **Why:** A document costs about 0.4 to 0.8 DBU when parsed and extracted once (0.6), so 10 cost at most about 8 DBU, roughly what the SQL warehouse used on 3 December. That day came to about 48 DBU with no quota stop, but Free Edition does not publish its quota in DBU, and a stop would take the agent and Genie down for the rest of the day too. Repeated calls cost far more than single ones (12.3 DBU of test parsing on 3 December), which the reset guard (DR-17) prevents.
 - **Rejected:** no cap (one large batch could stop compute for the day).
-- **Next:** check billing after the first week of Phase 2 and raise the cap if days stay well clear of a stop.
+- **Next:** check billing after the first week of Phase 2 and raise the cap if days stay well clear of a stop. The cap is the documents job's `max_documents` parameter (DR-69).
 - **Evidence:** 0.6. **Status:** Accepted, 3 December 2026 (set from the measurement, as the build plan asked).
 
 ### DR-18 Fit scoring as an incremental job
@@ -337,6 +337,21 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - In the wheel, like the reference files (DR-61): the pipeline reads exactly the committed text, the wheel's version changes with it, and tests check it against the limits `ai_extract` documents (its types, enums as `labels`, 12 levels, 256 fields, instructions under 20,000 characters) without Spark. The build plan had named `src/semantics/extraction/`, which holds what the semantics job applies and which the pipeline does not read.
 - **Rejected:** the first, flat schema; English text values; a free-text value basis; a status enum with a "not stated" value (an empty value says that, and a label to pick invites a guess); the schema inline in the pipeline's SQL.
 - **Evidence:** the `ai_extract` documentation (schema format, options and limits, read 6 December 2026); 2.1c. Not yet run. **Status:** Proposed, 6 December 2026: the owner reads it before the first run, which is the headline score; changes after any output is read count as tuning (DR-60).
+
+### DR-69 Documents parsed and extracted in a job of its own, the file list in the wheel
+- **Decision:** The job `tender-radar-documents` (`src/jobs/documents.py`, `resources/documents_job.yml`) parses and extracts procurement documents, not the pipeline. It runs as `tender-radar-ci`, a Python file on serverless compute with the parsers' wheel installed, started by the same table update trigger as fit scoring.
+  - Parse: at most `max_documents` (10) SWZ files a day (UTC) that have no good parse and fewer than three failed ones, counting the rows that earlier runs and attempts wrote that day, because serverless retries a failed task on its own and a retry would otherwise take the next files (2.2b); each file's SHA-256 is checked against the file list before `ai_parse_document` reads it, and the output is appended to silver `documents.parse_log`.
+  - Extract: at most as many a day of the good parses with no good extraction under the current version (DR-67), appended to silver `documents.extraction_log`. The schema and instructions go to `ai_extract` as named parameters (2.2a).
+  - Both logs are only appended to, and the AI output is stored as returned and referenced once per statement; whether a row is good is read from it. New instructions extract again from the stored parse and pay for `ai_extract` alone.
+  - Which file is the SWZ comes from `src/tender_radar/data/document_files.csv`, moved from `eval/documents/files.csv` into the wheel: every downloaded file with its role, size, SHA-256 and whether it was uploaded.
+- **Why:**
+  - A triggered pipeline update reads every file that is waiting: Auto Loader's file limit sets the size of each batch, not the total (Auto Loader documentation, read 6 December 2026), so streaming tables could not keep to the cap of DR-41, and all 35 SWZ files would go in one update, about 14 to 28 DBU.
+  - A quota stop or a model error inside the pipeline would fail the daily run that the Phase 1 gate counts; in a job of its own it fails that job only, as with fit scoring (DR-63).
+  - Append-only logs keep each document paid for once, which was DR-17's aim, and keep every version's answers for evaluation.
+  - A Python task, not a SQL file task: the schema and instructions live in the wheel, and a SQL file task splits at every semicolon, which the instructions contain.
+  - The file list in the wheel: documents are downloaded by hand (D8) and a person decides each file's role, so a new tender's files come in through a reviewed commit, like the value reviews (DR-61), and the SHA-256 catches a file that changed in the Volume.
+- **Rejected:** streaming tables in the pipeline with a reset guard (DR-17: no cap, and a failure fails the gated run); a SQL file task; a manifest per tender folder in the Volume (its own reader and checks); `ai_classify` to find the SWZ (420 files parsed instead of 35).
+- **Evidence:** the Auto Loader and trigger documentation; 2.2a; the first run, 2.2b (the cap moved from per run to per day after a retry doubled it). **Status:** Accepted, 6 December 2026 (the owner accepted the recommendation, D26).
 
 ## Semantics
 

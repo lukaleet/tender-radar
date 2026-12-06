@@ -9,10 +9,10 @@ flowchart LR
     BR["2 Bronze<br/>notices_raw, docs landing Volume"]
     PROF[("Company profile<br/>gold tenders.company_profile")]
 
-    subgraph P3["3 Extract-first document intelligence, inside the pipeline and one job"]
+    subgraph P3["3 Extract-first document intelligence, in the pipeline and two jobs"]
         XP["XML parsers<br/>eForms and TED_EXPORT,<br/>plain Python in a UDF"]
         EX["Expectations and quarantine"]
-        DP["ai_parse_document 2.0<br/>procurement documents only"]
+        DP["ai_parse_document 2.0<br/>SWZ files, in the documents job"]
         AE["ai_extract 2.1<br/>citations, confidence"]
         CK["ai_prep_search<br/>context-enriched chunks"]
         RQ["Review queue<br/>low-confidence values"]
@@ -46,25 +46,26 @@ flowchart LR
 
 ## How it runs
 
-The XML parsers run in every pipeline update ([part 2](2-lakehouse.md#how-it-runs)). The AI steps run in the same pipeline as streaming tables with the reset guard, so each document is paid for once (DR-17). SQL filters first: open tenders, target divisions, not yet processed, under the daily cap.
+The XML parsers run in every pipeline update ([part 2](2-lakehouse.md#how-it-runs)). The AI steps run in a job of their own, `tender-radar-documents`, which each pipeline update starts, as it starts fit scoring: at most 10 SWZ files a run, chosen before any AI call, each parsed once and extracted once per schema version into logs that are only appended to. A pipeline update reads every file that is waiting, so it could not keep to the cap, and a quota stop inside it would fail the daily run (DR-69).
 
 ```mermaid
 flowchart TD
-    D0[("docs.landing Volume<br/>hand-curated SWZ files (D8)")]
+    D0[("docs.landing Volume<br/>hand-curated files (D8)")]
+    L0["document_files.csv in the wheel<br/>role and SHA-256 per file"]
     N0["silver notices<br/>free-text fields"]
-    F{"open, CPV 72 or 48,<br/>not processed, under cap?"}
-    D1["docs_parsed<br/>ai_parse_document 2.0<br/>elements with page boxes"]
-    D2["docs_extracted<br/>ai_extract 2.1, citations, confidence,<br/>precision mode, Polish instructions"]
-    D3["docs_chunks<br/>ai_prep_search, pinned<br/>chunk_to_embed, chunk_to_retrieve"]
+    F{"SWZ, not parsed yet,<br/>fewer than 3 failures,<br/>within max_documents?"}
+    D1["parse_log<br/>ai_parse_document 2.0<br/>elements with page boxes"]
+    D2["extraction_log<br/>ai_extract 2.1, citations, confidence,<br/>precision mode, schema from the wheel"]
+    D3["chunks (2.3)<br/>ai_prep_search, pinned<br/>chunk_to_embed, chunk_to_retrieve"]
     R["review schema<br/>low-confidence values"]
     GQ["gold requirements<br/>one value per field, source page"]
     D0 --> F
-    N0 --> F
-    F -->|"yes"| D1
-    F -->|"no: skipped, counted"| X(["no AI spend"])
+    L0 --> F
+    F -->|"yes, SHA-256 matches"| D1
+    F -->|"no: waits for a later run"| X(["no AI spend"])
     D1 --> D2
     D1 --> D3
-    N0 -->|"notice text only"| D2
+    N0 -.->|"notice text, not yet"| D2
     D2 -->|"confidence below threshold"| R
     D2 --> GQ
     D3 -->|"change data feed on"| IDX[("AI Search index<br/>part 4")]
@@ -94,7 +95,7 @@ Plain Python, standard library only, so the pipeline calls them from a Python UD
 
 ### Procurement documents
 
-**The chain, all in SQL inside the pipeline:**
+**The chain, in the documents job ([DR-69](../decisions.md#dr-69-documents-parsed-and-extracted-in-a-job-of-its-own-the-file-list-in-the-wheel)):**
 
 1. `ai_parse_document(content, map('version','2.0'))` turns PDFs and DOCX files into a VARIANT of typed elements (titles, section headers, tables as HTML, footnotes) with page bounding boxes. Limits: 500 pages and 100 MB per file; use `pageRange` for longer ones. [Docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_parse_document)
 2. `ai_extract(parsed, schema, map('version','2.1', ...))` fills a JSON schema. Version 2.1 adds per-field citations (bounding boxes for parsed PDFs) and confidence scores; v1 is legacy. Pin the version explicitly, and use `mode = precision` for long documents. [Docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_extract)
@@ -154,7 +155,7 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
 | eForms codes kept, placeholders null, strict awarded value, winners from signed contracts | Labels in the parser; zero estimates as values; a lot's listed tenders as winners | [DR-50](../decisions.md#dr-50-the-eforms-parser-what-it-reads-and-how-it-settles-unclear-cases) |
 | `ai_parse_document` 2.0 and `ai_extract` 2.1 with citations and confidence | `ai_query` with a hand-written prompt | [DR-15](../decisions.md#dr-15-ai-functions-for-parsing-and-extraction) |
 | `ai_prep_search`, version pinned | Fixed-size chunking in SQL (kept as the fallback) | [DR-16](../decisions.md#dr-16-chunking-with-ai_prep_search-pinned) |
-| Streaming tables with a reset guard | A job with a processed-files table | [DR-17](../decisions.md#dr-17-streaming-tables-with-a-reset-guard-for-ai-work) |
+| A job of its own with logs that are only appended to, at most 10 SWZ files a run, the file list in the wheel | Streaming tables in the pipeline with a reset guard (DR-17, superseded), which cannot keep to the cap; a manifest per tender folder | [DR-69](../decisions.md#dr-69-documents-parsed-and-extracted-in-a-job-of-its-own-the-file-list-in-the-wheel) |
 | At most 10 new documents a day, to start | No cap | [DR-41](../decisions.md#dr-41-a-daily-cap-of-10-procurement-documents-to-start) |
 | A hand-curated document sample | Scraping every buyer platform now | [DR-14](../decisions.md#dr-14-procurement-documents-a-curated-sample-first) |
 | 40 tenders drawn at random within platform groups; the 35 with an SWZ labelled by Claude, a quote per value checked against its page | Documents chosen by hand; the owner labelling all 35, or 5 blind and checking Claude's drafts of the rest (D21) | [DR-59](../decisions.md#dr-59-the-document-sample-and-its-labels) |
@@ -180,10 +181,10 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
   - a clarification made a certificate optional in one document, and another had eight changes to its SWZ; the extraction reads the SWZ only, so such values stay wrong until changes and clarifications are read too.
 - Fit scores judge the notice only, and a score is a shortlist hint, not a bid decision. With v2, 17 of 20 held-out notices get the label's level, but Claude wrote both the labels and v2's rules and no person has checked them, so the owner, who wrote the profile, is the one to confirm what fits (DR-65). The level of a single notice moves between runs: two v2 runs on identical inputs at temperature 0 agree on 50 of 60.
 - The cost per scored notice is not known yet: `system.billing.usage` lags by up to a day, so the cap of 30 a run is checked after the first week (DR-63).
-- Not yet built: the AI tables, sections and chunks (2.2, 2.3). The schema and instructions of 2.2 are written and not yet run (DR-67).
+- Running: the documents job (2.2, DR-69), deployed on 6 December 2026; its first run parsed 20 of the 35 SWZ files and extracted 16, all without error (2.2b), and it takes 10 a day until all 35 are done. Not yet built: the review queue and gold requirements, which wait for the first run to set the confidence threshold, and sections and chunks (2.3).
 
 ## Status and code
 
-- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Done: the document sample and its labels (2.1), the company profile and fit scoring (2.6). Written: the extraction schema and instructions (2.2, DR-67). To build: the AI tables (2.2), sections and chunks (2.3) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
-- Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`; `extraction.py` with `data/extraction_schema.json` and `data/extraction_instructions.md`, scored by `eval/extraction/score.py`) with tests and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the company profile in `src/pipeline/bronze/company_profile.sql` and `src/pipeline/gold/company_profile.sql`, the scoring job in `src/jobs/fit_scoring.sql` and `resources/fit_scoring_job.yml`, its labels in `eval/labels/fit.jsonl` and its evaluation in `eval/fit/`.
+- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Done: the document sample and its labels (2.1), the company profile and fit scoring (2.6). Written: the extraction schema and instructions, the scorer and the documents job (2.2; DR-67 to DR-69). To build: the review queue and gold requirements (2.2), sections and chunks (2.3) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
+- Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`; `extraction.py` with `data/extraction_schema.json` and `data/extraction_instructions.md`, scored by `eval/extraction/score.py`) with tests; the documents job in `src/jobs/documents.py` and `resources/documents_job.yml`, its file list in `src/tender_radar/data/document_files.csv` and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the company profile in `src/pipeline/bronze/company_profile.sql` and `src/pipeline/gold/company_profile.sql`, the scoring job in `src/jobs/fit_scoring.sql` and `resources/fit_scoring_job.yml`, its labels in `eval/labels/fit.jsonl` and its evaluation in `eval/fit/`.
 - Evidence: 0.3 to 0.6 and 0.13 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 1.4a, 1.4b and 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.6a to 2.6f in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).

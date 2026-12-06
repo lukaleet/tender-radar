@@ -1,0 +1,58 @@
+# The documents job (build plan 2.2; DR-15, DR-41, DR-67, DR-69): the SWZ files of the
+# hand-picked sample parsed with ai_parse_document and read with ai_extract, at most
+# max_documents files a step and run. A job of its own, like fit scoring, not a part of the
+# pipeline: a pipeline update reads every file that is waiting, so it cannot keep to the daily
+# cap, and a quota stop inside it would fail the daily run the Phase 1 gate counts.
+resources:
+  jobs:
+    tender_radar_documents:
+      name: tender-radar-documents
+      description: >-
+        Parses the next SWZ files of tender_radar/data/document_files.csv into silver
+        documents.parse_log and extracts each good parse under the current schema and
+        instructions into documents.extraction_log (src/jobs/documents.py), at most
+        max_documents files a step a day. Each file is parsed once and extracted once per version.
+      # Every job sets run_as (D12): this one runs as the principal that owns bronze docs and
+      # silver documents.
+      run_as:
+        service_principal_name: ${var.ci_principal}
+      max_concurrent_runs: 1
+      timeout_seconds: 7200
+      # Started by each pipeline update that changes open_tenders, as fit scoring is, so the
+      # sample is worked through max_documents files a day.
+      trigger:
+        pause_status: UNPAUSED
+        table_update:
+          table_names:
+            - ${var.gold_catalog}.tenders.open_tenders
+          condition: ANY_UPDATED
+          wait_after_last_change_seconds: 60
+      parameters:
+        - name: max_documents
+          # Files a step may take a day (UTC), counted across runs and retries: serverless
+          # retries a failed task on its own (2.2b). About 0.4 to 0.8 DBU a document parsed and
+          # extracted once (0.6, DR-41).
+          default: "10"
+      environments:
+        - environment_key: default
+          spec:
+            # 3 or later for ai_parse_document on serverless; 5 has Python 3.12.
+            environment_version: "5"
+            dependencies:
+              # The parsers' wheel (artifacts in databricks.yml): the extraction schema and
+              # instructions and the document file list ship in it (DR-67, DR-69).
+              - ../dist/*.whl
+      tasks:
+        - task_key: documents
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/documents.py
+            parameters:
+              - --max-documents
+              - "{{job.parameters.max_documents}}"
+              - --run-id
+              - "{{job.run_id}}"
+              - --bronze-catalog
+              - ${var.bronze_catalog}
+              - --silver-catalog
+              - ${var.silver_catalog}
