@@ -7,7 +7,7 @@ Four Unity Catalog objects hold all the context a question needs beyond the comp
 ```mermaid
 flowchart LR
     CH["3 docs_chunks<br/>change data feed on"]
-    GT["2 Gold tables<br/>open_tenders, buyer_spend, requirements,<br/>sections, fit_scores"]
+    GT["2 Gold tables<br/>tender_lots, tender_sections, fit_scores,<br/>requirements, awarded_lots"]
 
     subgraph P4["4 Context services in Unity Catalog"]
         IDX["Hybrid AI Search index<br/>Delta Sync, Qwen3 embeddings"]
@@ -37,7 +37,7 @@ flowchart LR
 
 ## How it runs
 
-Each service is built from code and refreshed after the pipeline. Metric views, the functions and their grants are SQL that a job task applies, because metric views are not a bundle resource; the index and the Genie Agent are bundle resources.
+Each service is built from code. Metric views, their tags and the two functions are SQL that the job `tender-radar-semantics` applies, because neither is a bundle resource (the grants are the bundle's, per schema); the index and the Genie Agent are bundle resources. A metric view or function reads its gold tables live, so the job runs after a deploy that changes them or the tables they read, not after every pipeline update: by hand until `deploy.yml` (5.1) runs it. The index syncs after each pipeline update.
 
 ```mermaid
 flowchart LR
@@ -45,13 +45,17 @@ flowchart LR
         R1["AI Search endpoint and HYBRID index"]
         R2["Genie Agent from its .geniespace.json"]
     end
+    subgraph AfterDeploy["After a deploy that changes them, as tender-radar-ci"]
+        S1["Semantics job, SQL file tasks:<br/>mv_tenders, mv_awards (YAML 1.1),<br/>Domain tags, the two functions (2.7)"]
+        S3["Certify job, as the owner:<br/>certification tags"]
+    end
     subgraph Daily["After each pipeline update"]
-        S1["Semantics job, SQL task:<br/>mv_tenders, mv_awards (YAML 1.1),<br/>column comments, the two functions"]
         S2["Index sync from docs_chunks"]
     end
     GOLD[("gold tables")] --> S1
     CH[("docs_chunks")] -->|"triggered sync"| S2
     R1 --> S2
+    S1 --> S3
     S1 --> R2
 ```
 
@@ -78,24 +82,38 @@ AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and 
 | Filter columns | `country`, `cpv_prefix`, `deadline`, `doc_type`, `tender_id` | Lets search follow the filter step |
 | Query mode | Hybrid (`index_subtype: HYBRID`, a Beta field, verified) | Exact identifiers (see step 2) |
 | Synced columns | All (no `columns_to_sync` in the bundle) | With `columns_to_sync`, CLI v1.29.0 plans to recreate the index on every redeploy |
+| Reranking | The built-in reranker on the chunk text, if 2.4 shows it helps | Per the docs it re-scores the hybrid results in under a second for about 10 to 15% better results; nothing states its languages, so it is measured on Polish against hybrid alone and stays optional (DR-21, 2.4a) |
 
-**How the agent calls it.** Through a small custom tool, `tenders_search_text`, that calls the index query API with `query_type = HYBRID`, metadata filters from the filter step and a low `num_results`, and returns tender ID, section, page and chunk text. The managed AI Search MCP server was tested and works, but its tool takes only a query string, with no filters and no result count, so it cannot follow the filters. The tool runs as the app's service principal, which needs `SELECT` on the index.
+**How the agent calls it.** Through a small custom tool, `tenders_search_text`, that calls the index query API with `query_type = HYBRID`, metadata filters from the filter step and a low `num_results`, and returns tender ID, section, page and chunk text. The model sets the filters as typed arguments (`tender_id`, one or several, `cpv`, `deadline_from`, `deadline_to`, `status`, `source`), the tool adds the reranker if 2.4 keeps it, and it traces its call as a retriever span for MLflow's retrieval judges (D25, DR-22). The managed AI Search MCP server was tested and works, but its tool takes only a query string, with no filters and no result count, so it cannot follow the filters. The tool runs as the app's service principal, which needs `SELECT` on the index. Since then the docs list filters, `num_results`, `HYBRID` and reranking for the managed tool as `_meta` parameters the client sets, and recommend the AI Bridge `VectorSearchRetrieverTool` for Python agents, so the choice was reopened (2.4a). Tried on models: with the AI Bridge format, where the model writes each filter as a key with its operator and a value, Qwen 3.5 122B and gpt-oss-120b each wrote 4 wrong filters that the typed tool avoided, for example "open" as a deadline equal to today, and Llama 4 Maverick none (2.4b). The owner kept the local tool (D25).
 
-**Not used, and why.** Reranking is listed as an AI Search feature but the page gives no details, so it is an experiment on variant C, not a dependency. Genie Search, which indexes Drive, Jira and Confluence for Genie One, needs an account admin, so it is out of reach and not needed here.
+**Not used, and why.** The reranker is not a dependency: if it is unavailable, the query returns hybrid results with a warning. `tenders_find` gets no ranking model: its filters are exact (a reference, a date, a region), and Genie's SQL, which calls the same function, cannot reach `vector_search()` (0.17). Genie Search, which indexes Drive, Jira and Confluence for Genie One, needs an account admin, so it is out of reach and not needed here.
 
 ### UC table functions
 
-`tenders_find` and `tenders_get` are SQL table functions in `tender_radar_gold.agent` that read the gold tables directly. The UC functions MCP server exposes every function in a schema, so `agent` holds only these two; `search_documents`, for the Genie Agent's Agent mode, sits in `genie` for the same reason ([part 7](7-genie-and-dashboards.md#conversations-in-genie)).
+`tenders_find` and `tenders_get` are SQL table functions in `tender_radar_gold.agent` (built in 2.7, `src/sql/agent_tools/`). The UC functions MCP server exposes every function in a schema, so `agent` holds only these two; `search_documents`, for the Genie Agent's Agent mode, sits in `genie` for the same reason ([part 7](7-genie-and-dashboards.md#conversations-in-genie)). The function's `COMMENT` is the tool description and each parameter's comment describes its argument, following Anthropic's tool-design guidance: say when to use the tool and what to do next, return human-readable IDs, page long results, and answer a wrong call with a message that says what to change. The UC functions MCP server passes them through word for word. `eval/tools/run.py` tries every change on three `system.ai` models with 24 questions before it is deployed: with the current text Qwen 3.5 122B and Llama 4 Maverick choose the right tool and arguments for 24 of 24, gpt-oss-120b for 23 (DR-66, 2.7d). The same functions are the Genie Agent's SQL functions (3.3).
 
-- `tenders_find` returns tender ID, title, buyer, deadline, value and fit score, paged 10 at a time.
-- `tenders_get` returns the extracted requirement fields with their citations, plus the raw text of the requested sections only, from the sections table ([part 3](3-document-intelligence.md#chunks-and-sections)).
-- Both take a `response_format` of `concise` or `detailed`, return human-readable IDs and specific, actionable error rows, following Anthropic's tool-design guidance. The function's `COMMENT` is the tool description; the same functions are the Genie Agent's SQL functions.
+**Rights.** They read `tender_lots`, `tender_sections` and `fit_scores` in gold and nothing else (a test checks it). A SQL function reads its tables with its owner's rights, so a caller needs only `EXECUTE` on it, with `USE CATALOG` and `USE SCHEMA`: a caller with `EXECUTE` alone got the rows and was refused `SELECT` on the table itself (2.7a). The app's service principal and Genie users therefore get no `SELECT` on gold for these tools, and a prompt injected into a tool argument reaches nothing but what the two functions return.
+
+**`tenders_find`** (`keywords`, `cpv`, `voivodeship`, `buyer`, `min_value_pln`, `max_value_pln`, `deadline_from`, `deadline_to`, `published_from`, `min_fit`, `status`, `sort_by`, `page`, `response_format`) returns one row per tender, 10 a page, by default the open ones with the best fit first and then the nearest deadline. Every filter is optional and they combine with AND.
+
+- Keywords must all appear in the title, a lot title, the buyer name, the buyer reference or a TED number of the tender, ignoring case and Polish letters; tenders where they appear as one phrase come first, so `ZP 59/26` puts that buyer reference first. They are for a tender the user can name; the description sends a subject or a requirement in the user's own words to `tenders_search_text`, so the two tools do not overlap (DR-66).
+- `published_from` finds tenders published or last changed since a date ("new this week"); `min_fit` is for questions about fit only, as it leaves out every tender without a score.
+- The voivodeship matches its Polish or English name by its start, with or without Polish letters; CPV takes code prefixes such as `72,48`.
+- The value is the sum of the lots' plausible estimates (status `ok`, DR-62). Most notices publish none, so a value filter leaves those out, and the no-match message says so.
+- Concise rows hold rank, tender ID, title, buyer and city, voivodeship, deadline, estimated value, lots, fit, TED link, the number of matches and a message; `detailed` adds the fit reason, main CPV, procedure type and documents link.
+- The last row of a page says how to get the next one. A wrong argument, no match or a page past the end returns one row whose message says what to change.
+
+**`tenders_get`** (`tender_id`, `sections`, `lot`, `response_format`) returns rows of `part`, `lot_id`, `name` and `content`. The long format lets the requirements extracted from procurement documents (2.2) join later as another part without changing the signature.
+
+- Without `sections` it returns an overview (title, buyer, buyer reference, procedure, deadline, status, estimated value, TED and documents links), the fit with its reason and blockers, one line per lot, and the list of the tender's sections with their sizes. The agent then asks for only the sections it needs (step 3 above).
+- Sections are the 15 fixed keys the parsers write (DR-50), from gold `tender_sections`; a test checks that the function knows every key. `concise` cuts each section at 2,000 characters and lists at most 20 lots; `detailed` allows 20,000 characters and every lot; a cut says where it cut and how to get more. A requested section the notice lacks gets a message that points to the sections that often hold the same text and to the procurement documents.
+- An earlier TED number works. A change notice replaces the contract notice it changes, and 74,634 of the 177,259 contract notices change another one (one swimming pool tender has 35 earlier versions). Gold `tender_lots.earlier_versions` lists them, so `tenders_get` answers with the current version and a message to cite its number, and `tenders_find` finds a tender by any of its numbers. The demo tender ZP 59/26 was published as 777986-2026 and replaced by 833977-2026 on 1 December 2026.
 
 ### Metric views
 
 **Semantic layer first (P4).** Genie and the agent are only as good as the metadata they read, so the gold layer carries:
 
-- Table and column comments in plain business language (for example, what `wadium_amount` means and in which currency).
+- Table and column comments in plain business language (for example, what `wadium_amount` means and in which currency), written in the pipeline's gold SQL, so every refresh keeps them.
 - Unity Catalog metric views as the source of every number the system reports ([metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/)).
 - Example SQL and text instructions inside the Genie Agent for the 10 to 15 most common questions.
 - Genie benchmarks: a fixed question set to test the Genie Agent after each curation change.
@@ -108,14 +126,14 @@ AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and 
 4. **Speed on a 2X-Small warehouse.** Materialization pre-computes aggregations and the engine rewrites queries to use them.
 5. **Evaluation ground truth.** Expected answers for the analytics questions in the evaluation set are computed by querying the metric view, not written by hand.
 
-**First metric views:**
+**The metric views** (built in 2.5, `src/semantics/`):
 
-| Metric view | Grain | Dimensions | Measures |
+| Metric view | Source, grain | Dimensions | Measures |
 | --- | --- | --- | --- |
-| `mv_tenders` | One row per lot | country, NUTS region, buyer type, CPV division, procedure type, publication month, open or closed, fit band | tender count, lot count, total and average estimated value (EUR and PLN), open value, share of lots above the fit threshold |
-| `mv_awards` | One row per awarded lot | the same, plus winner size where published and value status | awarded value of plausible lots, lots left out of it, median awarded value, bids received (average), single-bid share |
+| `mv_tenders` | `tender_lots`, one row per lot of a contract notice | voivodeship (Polish and English), buyer, buyer group, buyer legal type, CPV division and its name, contract nature, procedure type, status (open or closed), publication month and year, deadline date, framework agreement, EU funded, estimate status; fit band with 2.6 | tenders, lots, open lots, lots with an estimate, estimates left out, estimated value (PLN, EUR), open estimated value, average and median estimated value; share above the fit threshold with 2.6 |
+| `mv_awards` | `awarded_lots`, one row per won lot of a result notice | voivodeship (Polish and English), buyer, buyer group, CPV division and its name, contract nature, procedure type, award month and year, value status, single bid, won by an SME, framework agreement | awarded lots, awarded value (PLN, EUR), lots in the sum, lots left out, lots without a value, median awarded value, average bids, single-bid share, SME share of awards |
 
-`mv_awards` uses result notices only, so it covers past tenders, not open ones. Its sum counts the lots whose value status is `ok` and those reviewed as plausible, and gives the number of lots left out and a median beside it ([value status](2-lakehouse.md#coverage-and-value-status), DR-56). Joins are declared in the YAML (star schema over the lot fact); query-time joins are Beta, so the design avoids them. Window measures (such as a trailing 12-month value) are Experimental and need metric view YAML `version: 0.1`, while synonyms, display names and formats need `version: 1.1` (DBR 17.3+), so v1 uses 1.1 without window measures, and Genie answers "last 12 months" with a date filter. Metric views are not a bundle resource type, so a job SQL task applies their YAML. Certifying them, the Domain and the glossary Page that make them modeled knowledge for Genie One are in [part 7](7-genie-and-dashboards.md#genie-ontology).
+Each dimension and measure has a comment and, where people use other words, synonyms in Polish and English ("województwo", "zamawiający", "spend", "wartość szacunkowa"); values carry currency and percentage formats. `mv_awards` uses result notices only, so it covers past tenders, not open ones. Its sums count lots whose value status is `ok`, and the views' own comments ask for the count left out and the median beside every sum ([value status](2-lakehouse.md#coverage-and-value-status), DR-56); `mv_tenders` does the same for estimates (DR-62). Measured on 4 December 2026, after the rules were refined (D24): awarded value of 242.4, 299.4 and 360.9 billion PLN for 2024 to 2026, with 878, 1,523 and 1,525 lots left out and a median lot of 105,810, 110,089 and 125,653 PLN. The gold tables carry the labels as columns, so the views declare no joins; query-time joins are Beta, so the design avoids them. Window measures (such as a trailing 12-month value) are Experimental and need metric view YAML `version: 0.1`, while synonyms, display names and formats need `version: 1.1` (DBR 17.3+), so v1 uses 1.1 without window measures, and Genie answers "last 12 months" with a date filter. Metric views are not a bundle resource type, so a job SQL file task applies their YAML; it splits a file at every semicolon, even inside the YAML and in comments, so the files keep semicolons for statement ends only (2.5c). The catalog is written out, because a task parameter cannot reach inside the YAML. Certifying them, the Domain and the glossary Page that make them modeled knowledge for Genie One are in [part 7](7-genie-and-dashboards.md#genie-ontology).
 
 **How they are queried.** Every measure goes through `MEASURE()` and `SELECT *` is not allowed. The Genie Agent and dashboards handle that themselves. The code agent reaches metric views through the Genie tool (`tenders_analytics`). Phase 0 showed that a Unity Catalog SQL function can query a metric view (0.7), so a deterministic `tenders_metric` function is an experiment worth scoring against the Genie tool, but it is not a sixth tool by default.
 
@@ -141,19 +159,23 @@ One curated Genie Agent over the gold tables does three jobs: it is the analytic
 | Four consolidated retrieval tools, no raw SQL | A generic SQL tool; the `system.ai.dbsql` MCP for the agent; multi-agent designs | [DR-23](../decisions.md#dr-23-one-agent-four-retrieval-tools-no-raw-sql) |
 | Metric views as the single source of numbers, YAML 1.1, no window measures | An LLM adding numbers up; window measures (YAML 0.1, which lacks synonyms and formats) | [DR-19](../decisions.md#dr-19-metric-views-are-the-single-source-of-truth-for-numbers) |
 | Sums of plausible awarded values, with the count left out and a median | Summing every published value | [DR-56](../decisions.md#dr-56-awarded-values-that-are-publisher-errors-flag-never-change-review-the-large-ones) |
+| The same for estimated values | Summing every published estimate | [DR-62](../decisions.md#dr-62-estimated-values-get-the-same-status-and-review-as-awarded-values) |
+| Two table functions with their owner's rights, a long-format `tenders_get` that lists sections before returning them, earlier TED numbers accepted | `SELECT` on gold for the app; fixed wide columns; refusing a replaced notice's number | [DR-64](../decisions.md#dr-64-the-two-table-functions-owners-rights-a-long-format-tenders_get-earlier-ted-numbers) |
 | The Genie Agent from the bundle's `genie_spaces` resource, with the two functions as SQL functions | The newer `genie_agents` resource, which returns 404 here | [DR-31](../decisions.md#dr-31-the-genie-agent-from-the-bundle) |
 
 ## Limits and open items
 
 - Free Edition allows one AI Search endpoint. In CLI v1.29.0 `vector-search-indexes query-index` fails to parse the response (the Python client and the REST API work), and `columns_to_sync` makes every redeploy want to recreate the index (0.17b).
 - Reranking: listed, no details; an experiment, not a dependency.
-- Metric views: query-time joins are Beta, window measures Experimental; neither is used.
+- Metric views: query-time joins are Beta, window measures Experimental; neither is used. Materialization is not switched on yet.
+- The job's SQL file task splits files at every semicolon (2.5c); `CREATE OR REPLACE VIEW` drops a view's tags, so the job tags the views again on every run, and certification runs as the owner, as the principal may not assign the certification tag (2.5d, 2.5e).
 - Genie questions were the largest quota item on 2 December 2026 (9.2 DBU), so variant A runs in the weekly evaluation, not per commit.
 - Not yet checked: a Genie Agent joining a Domain; the Genie Workbench installer.
-- Not yet built: all of this part (Phase 2 and 3).
+- The functions read `fit_scores`, which the fit scoring job creates, so on a new workspace that job runs before the semantics job.
+- Not yet built: the index and the Genie Agent (Phase 2 and 3); the requirements part of `tenders_get` (2.2).
 
 ## Status and code
 
-- To build: the index (2.4), the semantics and metric views (2.5), the two functions (2.7) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search); the Genie Agent's curation (3.3) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines); tool descriptions tuned from evaluation failures (4.2) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c).
-- Code: `src/sql/agent_tools/` (the two functions), `src/sql/genie/` (`search_documents`), `src/semantics/` (comments, metric view YAML, the `.geniespace.json`), `resources/search.yml`.
-- Evidence: A2b in [round 1](../spike-results.md#round-1-installed-tooling-vs-plan-2-december-2026); B8 and B12 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.7, 0.8 and 0.17b in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026).
+- Built: the metric views and the semantics job (2.5, 4 December 2026); the two functions (2.7, 6 December 2026). To build: the index (2.4) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search); the Genie Agent's curation (3.3) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines); tool descriptions tuned from evaluation failures (4.2) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c).
+- Code: `src/sql/agent_tools/` (the two functions), `src/sql/genie/` (`search_documents`), `src/semantics/` (`mv_tenders.sql`, `mv_awards.sql`, `domain.sql`, `certify.sql`, the glossary, later the `.geniespace.json`), `resources/semantics_job.yml`, `resources/search.yml`.
+- Evidence: A2b in [round 1](../spike-results.md#round-1-installed-tooling-vs-plan-2-december-2026); B8 and B12 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.7, 0.8 and 0.17b in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 2.5c, 2.5e and 2.7a in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).

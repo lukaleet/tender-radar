@@ -189,18 +189,19 @@ tender-radar/
 ├── databricks.yml              # bundle: one target, variables
 ├── resources/                  # schemas, Volumes, pipeline, jobs, AI Search, Genie Agent, Lakebase project, model service, experiments, agent app, AI/BI dashboard
 ├── src/
-│   ├── tender_radar/           # notice parsers (eForms, old schema): plain Python the pipeline calls, tested in tests/
+│   ├── tender_radar/           # notice parsers (eForms, old schema) and reference data with the value reviews (data/): plain Python the pipeline calls, tested in tests/
 │   ├── pipeline/               # bronze/silver/gold as .py/.sql source files
+│   ├── jobs/                   # SQL the jobs run: fit scoring (fit_scoring.sql)
 │   ├── sql/agent_tools/        # UC table functions: tenders_find, tenders_get
 │   ├── sql/genie/              # search_documents, for the Genie Agent's Agent mode
-│   └── semantics/              # table comments, metric view YAML, Genie Agent and dashboard JSON
+│   └── semantics/              # metric views, Domain and certification tags (SQL the semantics job runs), the glossary Page, Genie Agent and dashboard JSON
 ├── agent/                      # created by `agentbricks init --framework langgraph` (default template)
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
 ├── eval/                       # evaluation set, labels, scorers, run_eval.py
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
-├── tests/                      # unit tests for src/ (the parsers), with redacted fixtures
+├── tests/                      # unit tests for src/ (the parsers, reference data, job SQL), with redacted fixtures
 ├── docs/                       # plan.md (this overview), architecture/ (a document per part, the diagram's source), decisions, build plan, spike results, company profile
-├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup script (tags, Domain, Page, prompt grants), render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs)
+├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup_semantics.py (governed tag, Domain, glossary Page), later the prompt grants, render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs)
 └── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```
 
@@ -216,7 +217,7 @@ The evaluation set is written before the agent is built.
 | --- | --- | --- |
 | 0. Verification spike | Five rounds on 2 and 3 December 2026 (tooling, packaging, data and documents, semantics, Genie doors, MLflow 3, CI identity), and the cost per document from billing data (0.6) | Every check passes or has a chosen fallback |
 | 1. Data foundation | TED fetcher, Volumes, pipeline from bronze to gold with both XML parsers, bundle and CI as `tender-radar-ci`, the daily upload as `tender-radar-ingest` | A week of green daily runs |
-| 2. Document intelligence and search | ai_parse_document, ai_extract v2.1, ai_prep_search, AI Search index, metric views, Domain and glossary Page | Per-field extraction accuracy measured on 30 labelled documents |
+| 2. Document intelligence and search | ai_parse_document, ai_extract v2.1, ai_prep_search, AI Search index, metric views, Domain and glossary Page | Per-field extraction accuracy measured on 35 labelled documents |
 | 3. Evaluation set and baselines | About 80 questions as an MLflow evaluation dataset; tune the Genie Agent (A) with the tool functions; build the RAG chain (B); score A, B and Genie One (D) | Evaluation set frozen; A tuned on separate questions; A, B and D scored |
 | 4. Just-in-time agent | Agent Bricks project: three tool bindings and two local tools (search and memory), chat UI, prompt in the Prompt Registry, Lakebase sessions and memory, bundle deploy, variant C scored in process | C compared with the baselines on quality, latency and cost; winner chosen |
 | 5. Ship and write up | Smoke evaluation per deploy, weekly full evaluation, MLflow monitoring and feedback, an AI/BI dashboard over the metric views, write-up of the RAG vs just-in-time results and of which door suits which question | |
@@ -236,14 +237,14 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | MLflow 3 datasets, version tracking and labeling on Free Edition | Not tried | Settled: all work from a serverless job (0.18) |
 | Managed sessions and memory on Free Edition | Beta, enabled from the Previews page | Settled: not on, and the Previews page is not available; sessions and memory use a Lakebase project |
 | Managed MCP Servers preview | Public Preview | Settled: verified for UC functions, a Genie Agent and AI Search (query only) |
-| Search tool | The managed AI Search MCP tool takes no filters | Settled: a custom tool over the index query API |
+| Search tool | The managed AI Search MCP tool took no filters; since then the docs give it `_meta` filters set by the client and recommend the AI Bridge `VectorSearchRetrieverTool` (2.4a) | Settled (D25, 6 December 2026): a local tool over the index query API with typed filters (DR-22). With the AI Bridge filter format two of three models wrote wrong filters on 4 of 34 questions each where the typed tool was right (2.4b) |
 | Which LLMs Free Edition serves, and whether Unity AI Gateway fronts them | Not stated | Settled: the gateway serves 8 chat models, no Claude model |
 | Genie tool on behalf of the user from a bundle-deployed app | `user_api_scopes` is Public Preview | Settled: verified with `user_api_scopes: [genie]` (B7) |
 | Lakebase project from the bundle | `postgres_projects` fields are Beta; scale-to-zero is required | Settled: works, suspend at least 300 s (0.9) |
 | Trace span data | Trace records reach the experiment, but span data does not upload from the app; Unity Catalog trace storage needs the OpenTelemetry on Databricks preview and is offered in us-east-1 and us-west-2 only, while this workspace is in us-east-2 | Settled: spans upload from a serverless job (0.18); the app keeps trace records only |
 | AI Functions availability and quota | Free Edition stops compute for the day when quota runs out | Settled: AI Functions work (0.3); about 0.4 to 0.8 DBU per document parsed and extracted once (0.6); daily cap of 10 documents to start (DR-41) |
 | `ai_prep_search` | Beta; output schema may change on a major version | Works (0.3, 0.4); pin the version, check chunk length, keep a fixed-size chunking fallback |
-| Domains, Pages and certification for a Free Edition user | GA, but they may need privileges a Free Edition user lacks | Settled: all three work, by script (0.8) |
+| Domains, Pages and certification for a Free Edition user | GA, but they may need privileges a Free Edition user lacks | Settled: all three work, by script (0.8). As `tender-radar-ci`, the Domain and Page work; certifying needs ASSIGN on `system.certification_status`, which only the owner holds, so a job run as the owner certifies (2.5d) |
 | Target CPV divisions and company profile | Not decided | Settled (D6): the fictional Radarek Software, divisions 72 and 48; see [company-profile.md](company-profile.md) |
 | Genie cost on the Free Edition quota | Genie One is billed as Chat in Genie One; on 2 December a handful of Genie questions came to 9.2 DBU (`GENIE_FREE_USAGE`), the largest item that day (0.6) | Run variants A and D only in the weekly evaluation and watch the quota |
 | Clearing old tool results | No built-in in the CLI templates | Implement in the graph; watch token counts in traces |
@@ -252,7 +253,7 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | Jobs that need a user identity when CI deploys | A non-admin principal can set `run_as` only to itself (0.19e) | Settled (D12): `tender-radar-ci` is a workspace admin; the evaluation job runs as the owner and reaches Genie's MCP tools (0.19g, 0.19h) |
 | Long-term memory tools | The template's memory tools need the managed memory store | Settled (D10): memories up front plus one `memory_update` tool over `AsyncPostgresStore` |
 | Prompt injection into memory | A tender document can carry instructions; Unity Gateway guardrails are not available here | Settled (D13): every memory write needs the user's approval; fallback, a quote check in code |
-| AI Search reranking | Listed as a feature, no details on the page | Treat as an experiment on variant C |
+| AI Search reranking | The docs give the parameters (`columns_to_rerank`), latency and a gain of about 10 to 15%, but no languages, price or release status (2.4a) | Measured on Polish against hybrid alone with the known-item queries of the Phase 2 gate; kept only if it helps, and optional, as the query falls back to unreranked results (DR-21) |
 | AI/BI dashboard from the bundle | The `dashboards` resource is in the v1.29.0 bundle schema but not yet deployed here | Deploy it in 5.5 (D19); fallback: build it in the UI and keep its exported JSON in the repo |
 
 ## Sources

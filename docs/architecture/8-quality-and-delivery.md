@@ -84,7 +84,8 @@ sequenceDiagram
     GH->>CI: deploy.yml
     CI->>WS: sign in as tender-radar-ci (OAuth M2M, secret from GitHub)
     CI->>WS: databricks bundle validate, then deploy: schemas, Volumes, pipeline, jobs (run_as set on each),<br/>AI Search, Genie Agent, Lakebase, model service, app, dashboard
-    CI->>WS: setup script: certification tags, Domain, Page, prompt grants
+    CI->>WS: setup scripts: the Domain and Page (created once, Page updated), prompt grants
+    CI->>WS: run the semantics job: metric views, Domain tags, then the certify job (as the owner)
     CI->>APP: start the app if it is stopped
     CI->>APP: smoke subset, about 10 app-auth questions
     APP-->>CI: scores
@@ -136,7 +137,9 @@ About 80 questions, written before building variant C:
 - Analytics: "Total value of hospital imaging tenders in Poland in 2026."
 - Unanswerable: questions the data cannot answer, where the right answer is to say so.
 
-Each row carries `expectations` (expected facts and, where relevant, expected tool calls). Expected facts for field lookups come from the hand-labelled documents, not from gold, so extraction errors count against the system; expected numbers for analytics come from the metric views. A separate set of about 30 questions tunes the Genie Agent, so the frozen set stays held out (P7). One case tests prompt injection into memory ([plan.md](../plan.md#governance-and-security)).
+Each row carries `expectations` (expected facts and, where relevant, expected tool calls). Expected facts for field lookups come from the labelled documents ([eval/labels](../../eval/labels/README.md), written by Claude before extraction ran, with a quote per value), not from gold, so extraction errors count against the system; expected numbers for analytics come from the metric views. A separate set of about 30 questions tunes the Genie Agent, so the frozen set stays held out (P7). One case tests prompt injection into memory ([plan.md](../plan.md#governance-and-security)).
+
+**Reporting.** With 16 questions a category a pass rate is uncertain (12 of 16 means 50% to 90%), so every pass rate is a count with its 95% interval, and variants are compared paired on the same questions: a difference counts only when an exact sign test on the questions where they differ gives p below 0.05 ([DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning)). Extraction scores follow the same rule ([part 3](3-document-intelligence.md#procurement-documents)).
 
 **Scorers** ([built-in judges](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/concepts/judges/)):
 
@@ -151,6 +154,17 @@ Each row carries `expectations` (expected facts and, where relevant, expected to
 | Tokens, latency, cost | From traces | The just-in-time trade-off made visible |
 
 Multi-turn judges (such as `ConversationCompleteness`) score whole sessions once the agent is conversational. Judges run on a `system.ai` model (`databricks:/system.ai.gpt-oss-120b` worked, 0.18), as no Claude model is served here.
+
+### Component checks before the agent
+
+Two parts that the agent depends on are checked on their own, with plain scripts scored by rule, before the evaluation set exists:
+
+| Check | What it measures | Files | Result (6 December 2026) |
+| --- | --- | --- | --- |
+| Fit scoring against blind labels | The scorer's level against labels written without seeing its answers: 10 notices per level it gave, weighted back to all scored notices, and 20 held out to confirm a revised prompt | `eval/fit/` (`sample.sql`, `holdout.sql`, `answers.sql`, `rescore.py`, `score.py`), `eval/labels/fit.jsonl` | First instructions: the label's level for 20 of 40, all errors upward. Instructions v2: 17 of 20 held out against 8, p = 0.004 (DR-65) |
+| Tool choice | Whether a model picks the accepted tool and arguments for 34 questions from the tool descriptions alone, one turn, first call; the search tool also in the AI Bridge filter format | `eval/tools/` (`questions.jsonl`, `questions_search.jsonl`, `draft_tools.json`, `draft_tools_dynamic.json`, `run.py`) | Typed tools: Llama 4 Maverick 34 of 34, Qwen 3.5 122B and gpt-oss-120b 33. AI Bridge filters: 34, 29 and 29 (DR-66, 2.4b) |
+
+Both are run before a change to the scorer's instructions or a tool description is deployed. The expected answer is a label or a tool name, so a rule scores it and no judge is needed. In Phase 3 the tool-choice questions join the evaluation set as expected tool calls for `ToolCallCorrectness`, and the fit labels can become an MLflow evaluation dataset for the scorer.
 
 ### Where variant C is scored
 
@@ -172,7 +186,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 | --- | --- | --- |
 | `ingest.yml` | Daily schedule, as `tender-radar-ingest` | Fetch, upload and run the job `tender-radar-daily` ([part 1](1-ingest.md#how-it-runs)) |
 | `ci.yml` | Pull request, push to `develop` and `main` | ruff, unit tests (parsers, tool functions), the parsers' wheel, the bundle files against the CLI's JSON schema, the workflow files against GitHub's, and the documentation's links and anchors (`scripts/check_docs.py`); no secret, as the full `databricks bundle validate` needs a sign-in and runs before each deploy (DR-53) |
-| `deploy.yml` | Merge to main | `databricks bundle deploy`, the setup script, start the agent app if it is stopped, then the smoke evaluation; fail if scores drop below the last release |
+| `deploy.yml` | Merge to main | `databricks bundle deploy`, the setup script, the semantics job, start the agent app if it is stopped, then the smoke evaluation; fail if scores drop below the last release |
 | `eval.yml` | Weekly schedule | Runs the evaluation job (`run_as` the owner, D12): all variants, C scored in process |
 
 `deploy.yml` and `eval.yml` sign in as `tender-radar-ci`; `ingest.yml` signs in as `tender-radar-ingest` (D14); `ci.yml` signs in to nothing (D15).
@@ -187,6 +201,8 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 | A smoke subset per deploy, the full set weekly; C scored in process | The full set on every deploy (Free Edition quotas); scoring C through the endpoint, where a CI caller sees Genie as itself | [DR-30](../decisions.md#dr-30-smoke-evaluation-per-deploy-full-evaluation-weekly) |
 | MLflow 3 end to end, evaluation in a serverless job | The MLflow 2 evaluation API (legacy); evaluation in the app, where spans do not upload | [DR-34](../decisions.md#dr-34-mlflow-3-end-to-end-evaluation-in-a-serverless-job) |
 | Judges on a `system.ai` model; the full set weekly, never per commit | A Claude judge (not served here) | [DR-35](../decisions.md#dr-35-judge-model-and-quota) |
+| Pass rates as counts with 95% intervals, variants compared paired | Bare percentages, which hide how few questions a category has | [DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning) |
+| The fit scorer and the tool descriptions checked by rule-scored scripts before the agent exists | Waiting for the evaluation set; an LLM judge where the expected answer is known | [DR-65](../decisions.md#dr-65-fit-scoring-measured-against-blind-labels-and-instructions-v2), [DR-66](../decisions.md#dr-66-tool-descriptions-tried-on-models-before-the-agent-exists) |
 | `tender-radar-ci` a workspace admin, so the evaluation job runs as the owner | Scoring the user-identity parts from runs the owner starts by hand | [DR-38](../decisions.md#dr-38-jobs-that-need-a-user-identity-when-ci-deploys) |
 | One bundle deploys everything, the agent app included | `agentbricks deploy`; clicking resources together in the UI | [DR-08](../decisions.md#dr-08-one-bundle-deploys-everything-the-agent-app-included) |
 | A workspace service principal with a short-lived OAuth secret | The owner's personal access token; OIDC federation (not available) | [DR-10](../decisions.md#dr-10-how-ci-authenticates) |
@@ -197,11 +213,13 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 - Trace span data does not upload from the app, and Unity Catalog trace storage is Private Preview (and not offered in this workspace's region), so production monitoring reads trace records only until spans upload.
 - No Claude model is served, so judges run on a `system.ai` model.
 - Secretless CI needs account-level OIDC federation, which Free Edition lacks; the local `tender-radar-ci` secret expires on 2 January 2027 and is renewed before then.
-- Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources and running the setup script; whether the principal also exists at account level.
+- Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources; whether the principal also exists at account level.
 - Genie questions are the largest quota item, so variants A and D run only in the weekly evaluation.
+- About 80 questions show large differences between variants only; a small one, within a category of 16, cannot be told from noise (DR-60).
+- The fit labels and the tool-choice questions are Claude's, and no person has checked them (DR-65, DR-66). The fit scorer's level for a single notice moves between runs at temperature 0 (50 of 60 the same), so a fit comparison needs paired items and more than a few differences.
 
 ## Status and code
 
-- Built: pull-request CI (1.6) in [build-plan.md](../build-plan.md#phase-1-data-foundation). To build: the evaluation set, scorers and variants (3.1 to 3.5) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines), variant C scored in process (4.8) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c), `deploy.yml`, the weekly evaluation, monitoring and the write-up (5.1 to 5.4) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up).
+- Built: pull-request CI (1.6) in [build-plan.md](../build-plan.md#phase-1-data-foundation); the fit and tool-choice checks (2.6, 2.7, DR-65, DR-66). To build: the evaluation set, scorers and variants (3.1 to 3.5) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines), variant C scored in process (4.8) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c), `deploy.yml`, the weekly evaluation, monitoring and the write-up (5.1 to 5.4) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up).
 - Code: `.github/workflows/ci.yml`; `scripts/check_docs.py`; from Phase 3, `eval/` (the set, labels, scorers, `run_eval.py`, `variants/`), `eval.yml` and `deploy.yml`.
 - Evidence: B10 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.16 and 0.18 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.19a to 0.19j in [round 5](../spike-results.md#round-5-a-service-principal-for-ci-3-december-2026); 1.6a in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026).

@@ -17,7 +17,7 @@ flowchart LR
         CK["ai_prep_search<br/>context-enriched chunks"]
         RQ["Review queue<br/>low-confidence values"]
         SEC["Sections table<br/>notice and document sections"]
-        FIT["Daily fit scoring job<br/>ai_query, MERGE new notices"]
+        FIT["Daily fit scoring job<br/>ai_query on new notices,<br/>appended to a log"]
     end
 
     SI["2 Silver and gold tables"]
@@ -70,13 +70,15 @@ flowchart TD
     D3 -->|"change data feed on"| IDX[("AI Search index<br/>part 4")]
 ```
 
-Fit scoring runs as a job task after the pipeline, not inside it:
+Fit scoring runs in a job of its own after the pipeline, not inside it:
 
 ```mermaid
 flowchart LR
-    F1["open tenders with no score"] --> F2["ai_query with the company profile<br/>and a fixed prompt"] --> F3["MERGE into gold fit_scores"]
-    PROF[("company_profile")] --> F2
-    RS["manual task: rescore all,<br/>when the profile changes"] -.-> F2
+    TR["pipeline update of gold open_tenders<br/>(table update trigger)"] --> F1
+    F1["open tenders of CPV 72 and 48<br/>with no score, newest first,<br/>at most 30 a run"] --> F2["ai_query, Qwen 3.5 122B,<br/>fixed instructions, JSON schema"] --> F3["append to silver<br/>fit_score_log"] --> F4["gold fit_scores view:<br/>latest good answer per notice"]
+    PROF[("gold company_profile")] --> F2
+    NT[("silver notice text<br/>sections, lots")] --> F2
+    RS["manual run with rescore=true,<br/>after the profile changes"] -.-> F1
 ```
 
 ## Design
@@ -116,7 +118,7 @@ The `instructions` option (up to 20,000 characters) carries domain guidance, for
 
 **What is deliberately not done.** CPV codes, buyer, country and dates come from the XML parser, not from an LLM (P1). `ai_classify` is used only for a custom label the source lacks, such as the company's own service lines.
 
-**Validation.** The Document Parsing UI checks parse results by eye, and a labelled sample of about 30 documents measures extraction accuracy per field before the schema is trusted. The labels are written before extraction runs, and they are also the ground truth for field-lookup questions in the evaluation set ([part 8](8-quality-and-delivery.md#evaluation-set)).
+**Validation.** The Document Parsing UI checks parse results by eye, and a labelled sample of 35 documents measures extraction accuracy per field before the schema is trusted. The labels were written before extraction runs, by Claude end to end at the owner's request: every value with a page and a quote, each quote checked by script against the text of its page, or by eye on the two scans ([labels](../../eval/labels/README.md), [DR-59](../decisions.md#dr-59-the-document-sample-and-its-labels)). No person checked the values, so where extraction and a label disagree the evaluation shows both with the quote, and a wrong label is found by reading it. Scores are counts with their 95% intervals, per field and for the cases the sample has few of; the first run, on a schema and instructions committed before any output is read, is the headline, and later tuning on the same documents is reported as such ([DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning)). The sample is 40 tenders drawn at random within platform groups ([eval/documents](../../eval/documents/README.md)). The labels are also the ground truth for field-lookup questions in the evaluation set ([part 8](8-quality-and-delivery.md#evaluation-set)).
 
 **Cost.** AI Functions cost about 0.4 to 0.8 DBU per document parsed and extracted once (0.6), and a Free Edition quota stop would take the agent and Genie down for the rest of the day, so the pipeline sends at most 10 new documents a day, chosen in SQL before any AI call; notices are not capped, as their XML needs no AI (DR-41).
 
@@ -128,7 +130,18 @@ The `instructions` option (up to 20,000 characters) carries domain guidance, for
 
 ### Daily fit scoring
 
-Fit scoring stays a workflow. A job step scores open notices that have no score yet with `ai_query` and a fixed prompt, and MERGEs the result into a gold table, so each notice is paid for once; a manual "rescore all" task runs when the company profile changes. It is not a materialized view, because a refresh could recompute every score. This is a well-defined task, so Databricks' design-pattern guidance and Anthropic's both point to a deterministic chain, not an agent (P1). The scores land in gold, so `tenders_find` returns them without any agent work at query time. Only the target divisions (CPV 72 and 48, D6) are scored.
+Fit scoring stays a workflow. This is a well-defined task, so Databricks' design-pattern guidance and Anthropic's both point to a deterministic chain, not an agent (P1). The job `tender-radar-fit-scoring` (`src/jobs/fit_scoring.sql`, `resources/fit_scoring_job.yml`) runs on the SQL warehouse as `tender-radar-ci`, started by a table update trigger whenever the pipeline updates gold `open_tenders`. So it follows the daily upload whenever that lands: GitHub started the 05:17 UTC upload at 14:24 on its first scheduled day (2.6e). It is a job of its own, so a model or quota failure never fails the upload's run, which the Phase 1 gate counts. It is not a materialized view, because a refresh could recompute every score (DR-18, DR-63).
+
+- **What is scored.** Open tenders with a lot in CPV division 72 or 48 (D6) that have no score yet, newest first, at most 30 a run (the job parameter `max_notices`). About 9 new ones arrive a day, and the first runs work off the 210 that were open on 5 December 2026. A notice whose call failed is tried again in the next runs, three times at most: 2 of the first 63 answers came back empty, and both were good when sent again (2.6e).
+- **What the model reads.** Fixed instructions, the company profile and the notice. The profile comes from gold `company_profile`, which keeps only the Profile and References sections of [company-profile.md](../company-profile.md), so the expected verdict on the demo tender reaches neither the scorer nor the agent. The notice is its title, the buyer with its type and voivodeship, procedure and deadline, each lot with its CPV division, plausible estimate, framework and duration, and the text sections from silver (description, lots, selection criteria, deposit, options and notes, each cut at 3,000 characters, the whole at 20,000). Procurement documents are read only for a sample (2.2), so the instructions say that a condition the notice does not state is unknown, not a blocker.
+- **What it answers.** A JSON schema enforced through `responseFormat`: `fit` (`strong`, `possible`, `weak` or `none`, each defined in the instructions), a reason in one or two sentences, the matching lots, the blockers the notice states and the profile does not meet, and whether the notice states participation conditions at all.
+- **What counts as the company's work.** Since 6 December 2026 (instructions v2, `0e2076a8f97d`) the instructions say that the company's kind of work is the work its profile names, not IT in general, so a software CPV code alone does not make a tender fit. Unless the profile says otherwise, reselling or renewing licences and vendor support, maintaining another maker's commercial product, security operations and products, and infrastructure are outside it; taking over a system built for the buyer is not another maker's product. Licences supplied with hardware only are `none`, and a partner can make a fitting scope possible but never an outside one (DR-65).
+- **How good it is.** Claude labelled 60 scored notices without seeing the answers: 10 per level the scorer gave, and 20 held out. The first instructions gave the label's level for 20 of 40, every error upward; v2, written from those errors, gives it for 17 of the 20 held-out notices against 8 (p = 0.004). `eval/fit/rescore.py` scores the labelled notices with the instructions in the working tree before a change is deployed, and `eval/fit/score.py` reports against the labels (DR-60, DR-65).
+- **The model.** `system.ai.qwen35-122b-a10b`, a job parameter. On the same ten notices it named the exact unmet conditions, where gpt-oss-120b rated a SOC service and a call centre `possible` and Llama 3.3 70B missed a requirement for two references over 1 million PLN (2.6b).
+- **Where answers go.** Every answer is appended to silver `fit_score_log` with its input, the raw response and the profile, prompt and model versions; gold `fit_scores` is a view of the latest good answer per notice, with `fit_score` (3 for strong down to 0) for sorting. Appending calls the model once per notice, where a MERGE may read its source twice, and the log keeps the history for evaluation.
+- **Rescore all.** A run with `rescore=true` also rescores notices last scored with another profile, prompt or model, at most `max_notices` a run (one run with 210 rescored every open target tender on 6 December 2026): after the profile changes, upload it ([part 1](1-ingest.md)), let the pipeline run, then start the job with that parameter.
+
+The scores land in gold, so `tenders_find` returns them without any agent work at query time.
 
 ## Why this way
 
@@ -142,7 +155,11 @@ Fit scoring stays a workflow. A job step scores open notices that have no score 
 | Streaming tables with a reset guard | A job with a processed-files table | [DR-17](../decisions.md#dr-17-streaming-tables-with-a-reset-guard-for-ai-work) |
 | At most 10 new documents a day, to start | No cap | [DR-41](../decisions.md#dr-41-a-daily-cap-of-10-procurement-documents-to-start) |
 | A hand-curated document sample | Scraping every buyer platform now | [DR-14](../decisions.md#dr-14-procurement-documents-a-curated-sample-first) |
-| Fit scoring as an incremental job with MERGE | `ai_query` in a materialized view, which could recompute every score | [DR-18](../decisions.md#dr-18-fit-scoring-as-an-incremental-job) |
+| 40 tenders drawn at random within platform groups; the 35 with an SWZ labelled by Claude, a quote per value checked against its page | Documents chosen by hand; the owner labelling all 35, or 5 blind and checking Claude's drafts of the rest (D21) | [DR-59](../decisions.md#dr-59-the-document-sample-and-its-labels) |
+| Scores as counts with 95% intervals; one run on a committed schema before any tuning | Bare percentages; tuning on all 35 and reporting the best score; more documents before knowing which fields need them | [DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning) |
+| Fit scoring as an incremental job | `ai_query` in a materialized view, which could recompute every score | [DR-18](../decisions.md#dr-18-fit-scoring-as-an-incremental-job) |
+| Fit from the notice text, Qwen 3.5, four levels, answers appended to a log, 30 a run, a job of its own started by a table update trigger | A task of the daily job; a fixed schedule; a MERGE; a score from 0 to 100; gpt-oss-120b or Llama 3.3; the whole profile file | [DR-63](../decisions.md#dr-63-fit-scoring-from-the-notice-text-in-a-job-of-its-own) |
+| Fit measured against blind labels, 10 per level and 20 held out; instructions v2 that say what the company's work is | Tuning on all 60 and reporting the best; a simple random sample; a size threshold; scoring twice to smooth the noise | [DR-65](../decisions.md#dr-65-fit-scoring-measured-against-blind-labels-and-instructions-v2) |
 
 ## Limits and open items
 
@@ -150,10 +167,20 @@ Fit scoring stays a workflow. A job step scores open notices that have no score 
 - The daily cap of 10 documents is checked against billing after the first week of Phase 2 (`system.billing.usage` lags by up to a day).
 - Requirements are in the notice for under half of open tenders (0.13), so documents carry most extraction, and the sample is curated by hand (D8).
 - Not yet tried: `ai_classify`.
-- Not yet built: everything after the XML parsers (Phase 2).
+- 35 documents tell a field that works from one that does not, not 85% from 92%, and the rare cases rest on fewer (a minimum turnover in 1 document, values per lot in 7, alternative references in 2). Documents are added, as a separate set, only if a field's result is borderline or the rare cases go wrong (DR-60).
+- The labels (2.1c) show that the schema above is too flat for 2.2, which settles it before extraction runs:
+  - values differ by lot in 7 of 35 documents (deposits, references, criteria), so list items need a lot, and the deposit and turnover become lists per lot;
+  - two documents accept one set of references or another, so references need an alternative group;
+  - a certificate belongs to the bidder, its staff or a service provider, and certificates about the product are not conditions for participation;
+  - a minimum turnover is asked for in 1 of 35 documents; most ask for liability insurance or for nothing, and the `instructions` must keep insurance out of turnover;
+  - every document allows joint bids (art. 58 Pzp), so `consortium_allowed` carries little signal;
+  - a clarification made a certificate optional in one document, and another had eight changes to its SWZ; the extraction reads the SWZ only, so such values stay wrong until changes and clarifications are read too.
+- Fit scores judge the notice only, and a score is a shortlist hint, not a bid decision. With v2, 17 of 20 held-out notices get the label's level, but Claude wrote both the labels and v2's rules and no person has checked them, so the owner, who wrote the profile, is the one to confirm what fits (DR-65). The level of a single notice moves between runs: two v2 runs on identical inputs at temperature 0 agree on 50 of 60.
+- The cost per scored notice is not known yet: `system.billing.usage` lags by up to a day, so the cap of 30 a run is checked after the first week (DR-63).
+- Not yet built: the AI tables, sections and chunks (2.2, 2.3).
 
 ## Status and code
 
-- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). To build: labels (2.1), the AI tables (2.2), sections and chunks (2.3), the company profile and fit scoring (2.6) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
-- Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`) with tests and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the scoring job in `src/jobs/` and `resources/fit_scoring_job.yml`.
-- Evidence: 0.3 to 0.6 and 0.13 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 1.4a, 1.4b and 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026).
+- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Done: the document sample and its labels (2.1), the company profile and fit scoring (2.6). To build: the AI tables (2.2), sections and chunks (2.3) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
+- Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`) with tests and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the company profile in `src/pipeline/bronze/company_profile.sql` and `src/pipeline/gold/company_profile.sql`, the scoring job in `src/jobs/fit_scoring.sql` and `resources/fit_scoring_job.yml`, its labels in `eval/labels/fit.jsonl` and its evaluation in `eval/fit/`.
+- Evidence: 0.3 to 0.6 and 0.13 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 1.4a, 1.4b and 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.6a to 2.6f in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).

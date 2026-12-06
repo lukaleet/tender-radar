@@ -1,0 +1,19 @@
+publication_number,lot_id,verdict,reason,estimated_value,currency,title,reviewed_by,reviewed_on
+260645-2024,LOT-0026,implausible,"framework: the lot states the whole framework's ceiling, as in the OCRE result notices, so a sum counts it once per country lot",450000000.00,EUR,Open Cloud for Research and Education (OCRE) - IaaS+ Cloud Tender 2024 (the Netherlan,claude,2026-12-04
+260645-2024,LOT-0039,implausible,"framework: the lot states the whole framework's ceiling, as in the OCRE result notices, so a sum counts it once per country lot",550000000.00,EUR,Open Cloud for Research and Education (OCRE) - IaaS+ Cloud Tender 2024 (United Kingdo,claude,2026-12-04
+642860-2024,LOT-0001,implausible,ready meals for the schools of one Warsaw district at 1.4 billion PLN,1428571571.43,PLN,Sukcesywne dostawy dań gotowych i garmażerki do szkół i placówek oświatowych prowadzą,claude,2026-12-04
+449544-2025,LOT-0001,plausible,framework for the European Commission's work travel services,408700000.00,EUR,Travel-related services in connection with missions and authorised travel,claude,2026-12-04
+531744-2025,LOT-0001,implausible,one heavy fire engine at 1.7 billion PLN,1707315000.00,PLN,Część A – dostawa 1 sztuki ciężkiego samochodu ratowniczo-gaśniczego z funkcją dostar,claude,2026-12-04
+613471-2025,*,implausible,a platform test notice: 250 identical lots of 22 billion PLN,22222222222.00,PLN,TEST 250 cześci,claude,2026-12-04
+625954-2025,LOT-0001,plausible,the European Commission's framework for high-level IT advice and consultancy,243317267.00,EUR,High-level advice and consultancy services (HACS),claude,2026-12-04
+710257-2025,LOT-0001,unsure,"AI laboratory kits bought by a national research network, possibly for many schools: large but possible; left for a person",1647246120.00,PLN,Dostawa Zestawów Laboratoriów Sztucznej Inteligencji (Laboratoria AI),claude,2026-12-04
+761228-2025,*,implausible,a test notice: 230 identical lots of drugs at 6 billion PLN each,6000000000.00,PLN,Dostawa leków 230 cześci.,claude,2026-12-04
+150172-2026,LOT-0012,implausible,one cardiac monitoring system for one hospital at 1.5 billion PLN,1478172330.00,PLN,Część 11. System monitorowania kardiologicznego - 1 szt,claude,2026-12-04
+151178-2026,LOT-0005,implausible,one lot of drugs for one hospital at 8 billion PLN,7963280000.00,PLN,Część 5,claude,2026-12-04
+180785-2026,LOT-0002,implausible,ad hoc crane rental with an operator at 3.3 billion PLN,3262953600.00,PLN,Usługa w zakresie doraźnego wynajmu dźwigu wraz z obsługą i operatorem(EDCA),claude,2026-12-04
+515869-2026,LOT-0001,plausible,framework for an EU agency's long-range maritime surveillance aircraft services,522600000.00,EUR,Frontex Surveillance Aircraft Services with long range maritime surveillance fixed wi,claude,2026-12-04
+534038-2026,*,implausible,fortification materials for one regional military logistics unit at up to 9.7 billion PLN per lot and 59 billion PLN in all,9677308000.00,PLN,Dostawa materiałów fortyfikacyjnych Tarcza Wschód,claude,2026-12-04
+609844-2026,LOT-0001,plausible,framework for the European Commission's financial and accounting support,265000000.00,EUR,Financial and Accounting Support,claude,2026-12-04
+706319-2026,LOT-0001,implausible,maintenance and development of one agency's IT system at 3.9 billion PLN,3944100000.00,PLN,Świadczenie usługi utrzymania i wsparcia technicznego oraz usługi rozwoju dla posiada,claude,2026-12-04
+811566-2026,LOT-0001,plausible,framework for an EU agency's return flights on scheduled services,350000000.00,EUR,Provision of travel services related to returns by scheduled flights supported by Fro,claude,2026-12-04
+819731-2026,LOT-0001,plausible,framework for the European Commission's financial and accounting support,265000000.00,EUR,Financial and accounting support,claude,2026-12-04

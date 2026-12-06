@@ -1,4 +1,4 @@
-# Daily ingest (docs/plan.md, Ingestion; build plan 1.3): TED notices of Polish buyers from
+# Daily ingest (docs/architecture/1-ingest.md; build plan 1.3): TED notices of Polish buyers from
 # TED's daily XML packages, checked against TED search, and ECB euro rates, uploaded to the
 # bronze landing Volumes. Free Edition compute cannot reach TED, so this runs here (DR-11,
 # DR-44). The run fetches the seven publication dates before today that have not landed;

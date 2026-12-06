@@ -1,0 +1,38 @@
+[
+ {
+  "name": "tenders_search_text",
+  "description": "Search the text of Polish TED tender notices, and of the procurement documents (SWZ and annexes) where they were loaded, by meaning and by exact words together (hybrid search). Use it to find tenders by a subject or a requirement described in words, for example tenders asking for ISO 27001, tenders where a consortium may meet the references, or migrations of an EZD system, and to find the passage of one tender that answers a question about it (filter on its tender_id). Returns the 5 best matching passages, each with its tender_id, doc_type, file_name, page and section, and the text. Filter columns: tender_id is the TED publication number, for example 833977-2026; doc_type is notice (the TED notice), swz (the specification of the terms of the contract) or annex; cpv_division is the first two digits of the main CPV code, for example 72 (IT services) or 48 (software); deadline is the date bids are due, so open tenders have a deadline on or after today. Put known filters in filters, not in the query. To list tenders by known fields (buyer, voivodeship, deadline, value, buyer reference, TED number) use tenders_find; for counts, sums and trends use the analytics tool. Read a tender with tenders_get. Quote the passage you rely on and cite its tender_id",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string",
+     "description": "The string used to query the index with and identify the most similar vectors and return the associated documents."
+    },
+    "filters": {
+     "type": "array",
+     "description": "Optional filters to refine vector search results as an array of key-value pairs. IMPORTANT: If unsure about filter values, try searching WITHOUT filters first to get broad results, then optionally add filters to narrow down if needed. This ensures you don't miss relevant results due to incorrect filter values. Available columns for filtering: chunk_id (STRING), tender_id (STRING), doc_type (STRING), cpv_division (STRING), deadline (DATE), file_name (STRING), page (INT), section (STRING), chunk_to_retrieve (STRING), chunk_to_embed (STRING). Supports the following operators:\n\n- Inclusion: [{\"key\": \"column\", \"value\": value}] or [{\"key\": \"column\", \"value\": [value1, value2]}] (matches if the column equals any of the provided values)\n- Exclusion: [{\"key\": \"column NOT\", \"value\": value}]\n- Comparisons: [{\"key\": \"column <\", \"value\": value}], [{\"key\": \"column >=\", \"value\": value}], etc.\n- Pattern match: [{\"key\": \"column LIKE\", \"value\": \"word\"}] (matches full tokens separated by whitespace)\n- OR logic: [{\"key\": \"column1 OR column2\", \"value\": [value1, value2]}] (matches if column1 equals value1 or column2 equals value2; matches are position-specific)\n\nExamples:\n- Filter by category: [{\"key\": \"category\", \"value\": \"electronics\"}]\n- Filter by price range: [{\"key\": \"price >=\", \"value\": 100}, {\"key\": \"price <\", \"value\": 500}]\n- Exclude specific status: [{\"key\": \"status NOT\", \"value\": \"archived\"}]\n- Pattern matching: [{\"key\": \"description LIKE\", \"value\": \"wireless\"}]",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string",
+        "description": "The filter key, which includes the column name and can include operators like 'NOT', '<', '>=', 'LIKE', 'OR'"
+       },
+       "value": {
+        "description": "The filter value, which can be a single value or an array of values"
+       }
+      },
+      "required": [
+       "key",
+       "value"
+      ]
+     }
+    }
+   },
+   "required": [
+    "query"
+   ]
+  }
+ }
+]

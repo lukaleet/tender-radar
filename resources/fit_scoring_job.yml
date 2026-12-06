@@ -1,0 +1,43 @@
+# Daily fit scoring (build plan 2.6, D4, DR-18, DR-63): open tenders in CPV divisions 72 and
+# 48 scored against the company profile with ai_query on the SQL warehouse. A job of its own,
+# started when the pipeline updates gold open_tenders, not a task of tender-radar-daily, so a
+# model or quota failure never fails the upload's run (the Phase 1 gate counts those). A run
+# that finds nothing new costs no model call.
+resources:
+  jobs:
+    tender_radar_fit_scoring:
+      name: tender-radar-fit-scoring
+      description: >-
+        Scores open tenders of CPV divisions 72 and 48 that have no score yet against gold
+        company_profile, at most max_notices a run, newest first (src/jobs/fit_scoring.sql).
+        Rescore all after a profile change: run it with rescore=true.
+      # Every job sets run_as (D12): this one runs as the principal that owns gold and silver.
+      run_as:
+        service_principal_name: ${var.ci_principal}
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      # Started by each pipeline update that changes open_tenders, whenever the upload lands:
+      # GitHub started the 05:17 UTC ingest schedule at 14:24 on its first day (2.6e).
+      trigger:
+        pause_status: UNPAUSED
+        table_update:
+          table_names:
+            - ${var.gold_catalog}.tenders.open_tenders
+          condition: ANY_UPDATED
+          wait_after_last_change_seconds: 60
+      parameters:
+        - name: max_notices
+          # About 9 new target notices a day; the first runs work off the 210 open ones.
+          # Checked against system.billing.usage after the first week (DR-63).
+          default: "30"
+        - name: rescore
+          default: "false"
+        - name: model
+          # Chosen on ten notices against gpt-oss-120b and Llama 3.3 70B (2.6b).
+          default: system.ai.qwen35-122b-a10b
+      tasks:
+        - task_key: score
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/jobs/fit_scoring.sql

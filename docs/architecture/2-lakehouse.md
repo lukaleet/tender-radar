@@ -13,15 +13,15 @@ flowchart LR
         direction LR
         subgraph BR["tender_radar_bronze"]
             B1[("ted, fx, docs, profile<br/>landing Volumes")]
-            B2["notices_raw, rates_raw<br/>Auto Loader streaming tables"]
+            B2["notices_raw, rates_raw, profile_raw<br/>Auto Loader streaming tables"]
         end
         subgraph SI["tender_radar_silver"]
-            S1["tenders: eight parsed tables, quarantine"]
+            S1["tenders: eight parsed tables, quarantine,<br/>fit_score_log"]
             S2["documents: parsed, extracted, chunks"]
             S3["review: low-confidence values"]
         end
         subgraph GO["tender_radar_gold"]
-            G1["tenders: open_tenders, buyer_spend,<br/>fx_rates, fit_scores, metric views"]
+            G1["tenders: tender_lots, tender_sections,<br/>open_tenders, awarded_lots, buyer_spend,<br/>fx_rates, company_profile, fit_scores,<br/>metric views"]
             G2["agent, genie, ai, eval"]
         end
     end
@@ -60,9 +60,14 @@ flowchart LR
         SN["notices, buyers, lots,<br/>selection_criteria, award_criteria,<br/>winners, cpv_codes, sections"]
         Q["quarantine<br/>refused, crashed or no date"]
     end
+    WH[("tender_radar wheel<br/>data/*.csv")]
     subgraph G["tender_radar_gold.tenders"]
         CN["current_notices (private)<br/>latest version of each notice"]
+        RF["reference views (private)<br/>CPV names, voivodeships, buyer types,<br/>value reviews"]
+        GL["tender_lots<br/>every lot, estimate status,<br/>earlier versions"]
+        GT["tender_sections<br/>text of the latest contract notices"]
         GO["open_tenders"]
+        GA["awarded_lots<br/>won lots, value status"]
         GS["buyer_spend"]
         GR["fx_rates<br/>one rate per currency and day"]
     end
@@ -72,11 +77,18 @@ flowchart LR
     UDF --> SN
     UDF -.->|"defence or MOVE form,<br/>parser crash, no date"| Q
     SN --> CN
-    CN -->|"deadline ahead, no result"| GO
-    CN -->|"lots won, lead buyer"| GS
+    WH --> RF
+    CN -->|"contract notices"| GL
+    SN -->|"sections"| GT
+    GL -->|"their notices"| GT
+    CN -->|"lots won, lead buyer"| GA
+    RF --> GL
+    RF --> GA
+    GL -->|"deadline ahead, no result"| GO
+    GA -->|"ok values only"| GS
     BX --> GR
-    GR -->|"EUR and PLN"| GO
-    GR -->|"EUR and PLN"| GS
+    GR -->|"EUR and PLN"| GL
+    GR -->|"EUR and PLN"| GA
 ```
 
 Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes, one with 231,972 notices 6 minutes 32 seconds, and a full rebuild of every silver table from bronze (330,708 notices) 8 minutes 9 seconds, well within the job's 60-minute timeout.
@@ -88,7 +100,7 @@ Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes
 | Catalog | Schemas | Holds |
 | --- | --- | --- |
 | `tender_radar_bronze` | `ted`, `fx`, `docs`, `profile` | One schema per source, each with a `landing` Volume and its Auto Loader tables: TED notices (a gzip JSON-lines file per publication date), ECB rates, hand-picked procurement documents, the company profile file |
-| `tender_radar_silver` | `tenders`, `documents`, `review` | Parsed notices, lots, buyers, CPV codes and sections; AI extractions, chunks and the AI Search index; low-confidence extractions |
+| `tender_radar_silver` | `tenders`, `documents`, `review` | Parsed notices, lots, buyers, CPV codes and sections, and every fit scoring answer (`fit_score_log`); AI extractions, chunks and the AI Search index; low-confidence extractions |
 | `tender_radar_gold` | `tenders`, `agent`, `genie`, `ai`, `eval` | Fact and dimension tables, metric views, fit scores, company profile (`tenders.company_profile`); the two tool functions only; `search_documents` for the Genie Agent's Agent mode, kept apart because the UC functions MCP server exposes every function in a schema; the Prompt Registry prompts and the model service, kept out of `agent` for the same reason; evaluation sets and results |
 
 `tender-radar-ci` owns every schema it deploys, and owning the catalogs gives the owner no rights inside them (1.1d), so the bundle grants the owner's rights per schema (DR-43). Who may do what is in [plan.md](../plan.md#governance-and-security).
@@ -100,7 +112,7 @@ Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes
 | Bronze | Streaming table via Auto Loader | One row per notice from the `notices.jsonl.gz` files, with the raw XML as text; raw bytes for documents; file path, ingest time | Incremental: each file is read once |
 | Silver | Streaming tables | Deterministic XML parsing ([part 3](3-document-intelligence.md#the-xml-parsers)) into notices, buyers, lots with their criteria, results and winners, CPV codes and text sections, the same records for both schemas (`notices.parse` picks the parser); placeholders become null and contact details stay out. Each notice is parsed once into a private table that the published tables unpack; the parsers reach the pipeline as a wheel the bundle builds. Expectations count rows that miss a field; notices no parser reads, a parser error and a notice with no publication date go to `quarantine` with the reason (DR-52) | No LLM where a parser is exact (P1); one odd notice cannot stop a day |
 | Silver (AI) | Streaming tables | `ai_parse_document` on procurement documents, `ai_extract` on notice free text and parsed documents ([part 3](3-document-intelligence.md)) | Streaming means each document is paid for once; `pipelines.reset.allowed = false` stops a full refresh from paying again (a full refresh is not refused; it leaves these tables as they are) |
-| Gold | Materialized views | Open tenders (`open_tenders`: lots of the latest contract notices with the deadline ahead and no result), requirements, buyer spend (`buyer_spend`: won lots per buyer and month, converted with the rate of the publication date and filed under the lead buyer), exchange rates (`fx_rates`: one rate per currency and day, EUR and PLN), every column commented (DR-52) | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
+| Gold | Materialized views | Every lot of the latest contract notices (`tender_lots`, with an estimate status, `is_open`: deadline ahead, no result, and the earlier versions that change notices replaced), their text sections (`tender_sections`, which `tenders_get` reads) and the open ones (`open_tenders`, read from it, so "open" is written once); every won lot of the latest result notices (`awarded_lots`, with a value status); buyer spend (`buyer_spend`: won lots per buyer and month from `awarded_lots`, filed under the lead buyer); exchange rates (`fx_rates`: one rate per currency and day, EUR and PLN); the company profile (`company_profile`: the Profile and References sections of the latest upload, with a version hash); requirements from Phase 2. Values are converted with the rate of the publication date, and lots carry the labels the metric views group by: voivodeship, buyer type and group, CPV division name, from private reference views over CSV files in the wheel (DR-61). Every column is commented (DR-52) | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
 
 **One pipeline, three catalogs.** Free Edition allows one active pipeline per type, so a single pipeline publishes to the bronze, silver and gold catalogs. Verified: the pipeline's default catalog takes bronze, and silver and gold tables are named `catalog.schema.table` (B2). Its private datasets are stored as hidden tables in `tender_radar_bronze.ted`. The current bundle template already follows this layout: the default Python template moved pipeline source code out of notebooks into source files ([bundle release notes](https://docs.databricks.com/aws/en/release-notes/dev-tools/bundles)).
 
@@ -112,7 +124,16 @@ Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes
 
 TED publishes tenders above the EU thresholds, plus some voluntary ones; Polish below-threshold tenders are published nationally, not on TED. Analytics from this data cover TED notices only, and estimated value is not spend: "spend" means awarded value in TED result notices. The glossary Page, the metric view comments and the system prompt say so.
 
-Some awarded values are publisher errors large enough to dominate a sum: a lost decimal point turns about 113,000 PLN into 11.3 billion, and one notice alone sums to 258 trillion PLN (1.7e). Gold flags them and never changes silver (D17): each won lot gets a value status, `ok`, `implausible` (worth more than its notice's total in the same currency, or more than 10 times its own estimate or its lot's lowest tender) or `unreviewed` (over 1 billion PLN until a verdict is in the review file in the repo, about 160 lots now and 5 a month). Sums count `ok` values and those reviewed as plausible, and say how many lots they leave out; medians and counts sit beside every sum ([part 4](4-context-services.md#metric-views)). Built with the metric views in 2.5, with `buyer_spend` changed to match.
+Some awarded values are publisher errors large enough to dominate a sum: a lost decimal point turns about 113,000 PLN into 11.3 billion, and one notice alone sums to 258 trillion PLN (1.7e). Gold flags them and never changes silver (D17): each won lot in `awarded_lots` gets a value status:
+
+- `ok`: summed. A value up to 1 billion PLN that no rule flags, or one a review found plausible.
+- `implausible`: worth more than 1.25 times its notice's total in the same currency (the margin lets through a value one figure states with VAT), more than 10 times its own estimate, more than 10 times its lot's lowest tender, or, with several winning tenders, more than 1.5 times its estimate (a framework that adds up every supplier's offer); `value_check` names the rule. Or rejected by a review. A total or lowest tender of 0 or below is a placeholder and ignored (D24).
+- `unreviewed`: over 1 billion PLN with no verdict yet, or a verdict of `unsure`.
+- `no value`: no value is published, it is 0 or below (a placeholder, mostly -1), or its currency has no ECB rate.
+
+The reviews are `src/tender_radar/data/awarded_value_reviews.csv`: a verdict and a short reason per lot, or `*` for every lot of a notice. Claude's first pass covers the 142 lots over 1 billion PLN that the rules pass in the latest notice versions (48 plausible, 91 implausible, 3 unsure), of which the owner spot-checked 139 on 4 December 2026; the daily run adds about 5 a month. Sums count `ok` values and say how many lots they leave out (3,926 now); medians and counts sit beside every sum ([part 4](4-context-services.md#metric-views)). A recomputation written apart from gold gave every lot the same status (2.5g). `buyer_spend` sums `ok` values only, with `lots_in_sums` and `lots_left_out`; it leaves out the 2 lots whose lead buyer has neither a registration number nor a name, which `awarded_lots` and `mv_awards` keep. An award stated as a unit or monthly price (common for drugs) is too small and still summed: no rule tells it from a real small award.
+
+Estimates have the same errors, worse: two platform test notices alone state 6,936 billion PLN (2.5f). So each lot in `tender_lots` gets an estimate status with the same meanings, from `estimated_value_reviews.csv`, and estimate sums count `ok` estimates only (DR-62). No rule fires on estimates: contract notices carry no total value, and an estimate far above the award of the same lot is as often right beside an award stated as a unit price (2.5g), so some inflated estimates below 1 billion PLN stay in the sums.
 
 **Platform services in this part of the diagram.** Delta tables with change data feed (the chunk table, for the AI Search index); Unity Catalog for governance, lineage and grants; the Lakebase project that holds the agent's state ([part 5](5-agent-and-chat-app.md#sessions-and-memory)); the MLflow 3 experiments ([part 8](8-quality-and-delivery.md)); serverless compute for everything.
 
@@ -126,6 +147,8 @@ Some awarded values are publisher errors large enough to dominate a sum: a lost 
 | Parse once into a private table, unpack, quarantine; the parsers as a wheel whose version hashes the source | An editable install of the project, which installs but does not import (1.5a) | [DR-52](../decisions.md#dr-52-the-pipeline-parse-once-unpack-quarantine-parsers-as-a-hashed-wheel) |
 | Streaming tables with a reset guard for AI work | A job with a processed-files table | [DR-17](../decisions.md#dr-17-streaming-tables-with-a-reset-guard-for-ai-work) |
 | Publisher errors flagged in gold, large values reviewed, sums of plausible values with the count left out | Changing or dropping values in silver; a plain ceiling; rules alone; medians alone | [DR-56](../decisions.md#dr-56-awarded-values-that-are-publisher-errors-flag-never-change-review-the-large-ones) |
+| The same status and review for estimated values, a review per notice for test notices | Summing estimates as published (7,160 billion PLN) | [DR-62](../decisions.md#dr-62-estimated-values-get-the-same-status-and-review-as-awarded-values) |
+| Reference data and reviews as CSV files in the wheel, checked by a loader with tests | A Volume upload; a hand-edited table; `VALUES` in SQL | [DR-61](../decisions.md#dr-61-reference-data-and-reviews-ship-in-the-parsers-wheel) |
 
 ## Limits and open items
 
@@ -134,11 +157,11 @@ Some awarded values are publisher errors large enough to dominate a sum: a lost 
 - An editable install in the pipeline's `environment` installs but does not import, and the bundle's `dynamic_version` does not reach a pipeline (CLI v1.29.0), so the wheel's version carries a source hash (DR-52).
 - Auto Loader with `availableNow` does not pick up files uploaded during an update; they wait for the next one.
 - A full refresh is accepted on tables with `pipelines.reset.allowed = false` and leaves them as they are (0.5); no table carries the guard until the AI tables of Phase 2.
-- To build in 2.5: the value status per won lot, the review file and `buyer_spend` to match (D17).
+- Value reviews are Claude's first pass, spot-checked by the owner, not checked one by one; a new lot over 1 billion PLN stays out of sums until someone adds a verdict. Test notices still count as tenders and lots (480 lots of the two found); only their values are left out.
 
 ## Status and code
 
-- Built in Phase 1: the bundle skeleton and bootstrap (1.1), the pipeline and the daily job (1.5), the backfill and the silver rebuild (1.7) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Phase 2 adds the AI tables (2.2, 2.3) and the value status (2.5) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
-- Code: `src/pipeline/bronze/`, `src/pipeline/silver/notices.py`, `src/pipeline/gold/`; `scripts/bootstrap.sql` and `bootstrap.py`; `scripts/wheel_version.py`.
+- Built in Phase 1: the bundle skeleton and bootstrap (1.1), the pipeline and the daily job (1.5), the backfill and the silver rebuild (1.7) in [build-plan.md](../build-plan.md#phase-1-data-foundation). In Phase 2: `tender_lots`, `awarded_lots`, the reference views and the value and estimate statuses (2.5); `tender_sections`, the buyer reference and earlier versions in `tender_lots` (2.7); the AI tables come with 2.2 and 2.3 in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
+- Code: `src/pipeline/bronze/`, `src/pipeline/silver/notices.py`, `src/pipeline/gold/` (`reference.py` for the reference views); `src/tender_radar/reference.py` and `src/tender_radar/data/`; `scripts/bootstrap.sql` and `bootstrap.py`; `scripts/wheel_version.py`.
 - Resources: `databricks.yml` (target, variables, the wheel artifact), `resources/schemas.yml` (12 schemas, 4 Volumes, grants), `resources/pipeline.yml` (the pipeline and the job).
-- Evidence: B1 and B2 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026), 0.5 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026), 1.1a to 1.1e, 1.5a to 1.5c and 1.7a, 1.7d to 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026).
+- Evidence: B1 and B2 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026), 0.5 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026), 1.1a to 1.1e, 1.5a to 1.5c and 1.7a, 1.7d to 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.5a, 2.5b and 2.5f in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).

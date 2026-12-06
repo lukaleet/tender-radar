@@ -1,6 +1,7 @@
 -- Gold: lots that can still be bid for (build plan 1.5, DR-52).
--- The latest version of each contract notice (form type competition) whose procedure has no
--- result notice yet and whose lot deadline is still ahead, as of the last pipeline update.
+-- The open lots of tender_lots: the latest version of each contract notice whose procedure
+-- has no result notice yet and whose lot deadline is still ahead, as of the last pipeline
+-- update. tender_lots holds that rule (build plan 2.5), so it is written once.
 CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.open_tenders (
   publication_number STRING COMMENT 'TED publication number of the contract notice',
   lot_id STRING COMMENT 'Lot identifier within the notice (LOT-0001 in eForms, the lot number in the old schema)',
@@ -24,6 +25,7 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.open_tenders (
   estimated_currency STRING COMMENT 'Currency of the estimated value',
   estimated_value_eur DECIMAL(20,2) COMMENT 'Estimated value in euros at the ECB rate of the publication date',
   estimated_value_pln DECIMAL(20,2) COMMENT 'Estimated value in Polish zloty at the ECB rate of the publication date',
+  estimate_status STRING COMMENT 'ok, implausible (a review rejected the estimate), unreviewed (over 1 billion PLN, waiting for a verdict) or no value; quote an estimate that is not ok only with that warning',
   duration_value DECIMAL(20,2) COMMENT 'Contract duration, in duration_unit',
   duration_unit STRING COMMENT 'Unit of the duration, for example MONTH or DAY',
   framework BOOLEAN COMMENT 'True when the lot is a framework agreement',
@@ -32,48 +34,35 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.open_tenders (
   lot_count INT COMMENT 'Number of lots in the notice'
 )
 COMMENT 'Lots of Polish TED tenders still open for bids: the latest version of each contract notice, deadline ahead, no result yet. One row per lot'
-AS WITH awarded_procedures AS (
-  SELECT DISTINCT procedure_id
-  FROM current_notices
-  WHERE form_type = 'result' AND procedure_id IS NOT NULL
-),
-lead_buyers AS (
-  SELECT * FROM ${silver_catalog}.tenders.buyers WHERE position = 0
-)
-SELECT
-  n.publication_number,
-  l.lot_id,
-  n.ted_url,
-  n.title AS notice_title,
-  l.title AS lot_title,
-  b.name AS buyer_name,
-  b.city AS buyer_city,
-  b.nuts AS buyer_nuts,
-  b.legal_type AS buyer_legal_type,
-  n.notice_subtype,
-  n.procedure_type,
-  l.contract_nature,
-  l.main_cpv,
-  left(l.main_cpv, 2) AS cpv_division,
-  l.place_nuts,
-  n.publication_date,
-  coalesce(l.submission_deadline, l.participation_deadline) AS deadline,
-  CASE WHEN l.submission_deadline IS NOT NULL THEN 'tenders' ELSE 'participation' END AS deadline_kind,
-  l.estimated_value,
-  l.estimated_currency,
-  CAST(l.estimated_value * fx.eur_per_unit AS DECIMAL(20,2)) AS estimated_value_eur,
-  CAST(l.estimated_value * fx.pln_per_unit AS DECIMAL(20,2)) AS estimated_value_pln,
-  l.duration_value,
-  l.duration_unit,
-  l.framework,
-  l.eu_funded,
-  l.documents_url,
-  n.lot_count
-FROM current_notices AS n
-JOIN ${silver_catalog}.tenders.lots AS l ON l.publication_number = n.publication_number
-LEFT JOIN lead_buyers AS b ON b.publication_number = n.publication_number
-LEFT JOIN ${gold_catalog}.tenders.fx_rates AS fx
-  ON fx.currency = l.estimated_currency AND fx.day = n.publication_date
-LEFT ANTI JOIN awarded_procedures AS a ON a.procedure_id = n.procedure_id
-WHERE n.form_type = 'competition'
-  AND coalesce(l.submission_deadline, l.participation_deadline) >= current_timestamp();
+AS SELECT
+  publication_number,
+  lot_id,
+  ted_url,
+  notice_title,
+  lot_title,
+  buyer_name,
+  buyer_city,
+  buyer_nuts,
+  buyer_legal_type,
+  notice_subtype,
+  procedure_type,
+  contract_nature,
+  main_cpv,
+  cpv_division,
+  place_nuts,
+  publication_date,
+  deadline,
+  deadline_kind,
+  estimated_value,
+  estimated_currency,
+  estimated_value_eur,
+  estimated_value_pln,
+  estimate_status,
+  duration_value,
+  duration_unit,
+  framework,
+  eu_funded,
+  documents_url,
+  lot_count
+FROM ${gold_catalog}.tenders.tender_lots
+WHERE is_open;
