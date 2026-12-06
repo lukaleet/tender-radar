@@ -55,7 +55,8 @@
   - The tool descriptions were tried with three models before the agent exists (`eval/tools/`): the right tool for 71 of 72 questions; `tenders_find` gained `published_from`, and `keywords` and `min_fit` say when to use them, which leaves 71 of 72 right in tool and arguments (DR-66, 2.7d).
   - Search: a reranker belongs behind `tenders_search_text`, measured in 2.4, while `tenders_find` stays exact SQL; the docs now give the managed search tool filters set by code, which reopened DR-22; after a model test of the AI Bridge filter format (2.4b) the owner kept the local tool with typed filters (D25).
 - Step 2.2 started on 6 December 2026 on `feature/phase2-extraction`: the extraction schema and instructions are written from the labelling rules, per lot, with a flag beside each list field that says whether the SWZ asks for it, and ship in the parsers' wheel (DR-67). Not yet run: the owner reads them first, as the first run is the headline score (D22).
-- Next: the scoring rules for extraction against the labels, committed before the first run too, then the pipeline's document tables and the first run on the 35 documents.
+- The scoring rules followed the same day, also before any run (DR-68): `eval/extraction/score.py` compares structured keys per field, lists text beside its label for reading, and shows what each confidence threshold would send to review.
+- Next: the pipeline's document tables (parse, extract, the extraction table that `eval/extraction/answers.sql` exports), then the first run on the 35 documents.
 
 ## Decisions made on 2 December 2026
 

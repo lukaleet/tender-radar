@@ -65,7 +65,7 @@ The extraction schema ([DR-67](../../docs/decisions.md#dr-67-the-extraction-sche
 
 ### Adding or correcting a label
 
-The labelling scripts are not in the repository: they read the untrusted documents, and a correction is small enough to make by hand. Change the value, keep or replace the evidence with a quote that is on the page it names, and say who changed what, and when, in `note`. A label changed after extraction output has been read is counted, and the count is reported with the scores ([DR-60](../../docs/decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning)): a quote on the page is what keeps such a change from leaning toward the model.
+The labelling scripts are not in the repository: they read the untrusted documents, and a correction is small enough to make by hand. Change the value, keep or replace the evidence with a quote that is on the page it names, add `"corrected_by"` and `"corrected_on"` (a date) to the field, and say what changed in `note`; `eval/extraction/score.py` counts the fields corrected since the first run. A label changed after extraction output has been read is counted, and the count is reported with the scores ([DR-60](../../docs/decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning)): a quote on the page is what keeps such a change from leaning toward the model.
 
 ## Fit labels
 

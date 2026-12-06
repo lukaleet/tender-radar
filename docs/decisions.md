@@ -18,7 +18,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66 |
 | Genie doors | DR-31 to DR-33, DR-58 |
-| Quality | DR-34 to DR-35, DR-60 |
+| Quality | DR-34 to DR-35, DR-60, DR-68 |
 | Paths not taken | DR-36 to DR-37 |
 | Documentation | DR-40, DR-57 |
 
@@ -542,6 +542,22 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** 35 documents catch errors that repeat and tell a field that works from one that does not, but no finer: 31 of 35 right means a true rate between about 74% and 95%, and 12 of 16 questions in one category of the evaluation set means 50% to 90%. Some fields rest on far fewer cases (a minimum turnover in 1 document, values per lot in 7, alternative references in 2). Tuning on the documents that then score the result makes it look better than it is. No person checked the labels (D21), so changing them while reading extraction output could pull them toward the model. Each added document costs a hand download, labelling and 0.4 to 0.8 DBU (DR-41).
 - **Rejected:** bare percentages (they hide how little some fields rest on); more documents now (cost, before knowing which fields need them); splitting the 35 into a tuning half and a test half (both too small to use); tuning freely on all 35 and reporting the best score.
 - **Evidence:** 2.1c. **Status:** Accepted, 4 December 2026 (the owner accepted the recommendation, D22).
+
+### DR-68 Extraction scored by rules written before the first run
+- **Decision:** `eval/extraction/score.py` scores `ai_extract` against `eval/labels/extraction.jsonl` with rules committed before any output is read.
+  - A list item matches a label item on structured keys: lots, amount and currency for turnover and the deposit; lots, count, minimum value with its currency and VAT basis, years back and membership of an alternative group for references, with `value_per` only where the label asks for several contracts and says each or in total; lots, holder and a shared identifier in the name for certificates (a word with a digit if the label's name has one, else an acronym); lots, kind and weight for award criteria.
+  - Lots compare as sets of part numbers, and a set that names every lot of the notice counts as the whole tender. Amounts match within 1; an amount with no currency is in PLN.
+  - A list field is right on a document when its items and the label's pair off one to one; items found and extracted items that match are counted too. Flags are right when they equal the label's true, false or empty. Subcontracting is right when both agree whether there is a limit; `consortium_allowed` is reported and left out of the gate.
+  - Text (reference scope, turnover basis, certificate names, subcontracting limits) is listed beside its label for reading, not scored.
+  - A document with no answer or an error is wrong on every field. The earliest version is the headline; later ones are compared with it paired, with an exact sign test, as tuned. Label fields corrected since the first run (`corrected_on`) are counted.
+  - The report shows what each confidence threshold would send to review: wrong fields caught against right fields sent.
+- **Why:**
+  - DR-60 commits the schema and instructions before the first run; rules written after reading the output could lean toward it in the same way.
+  - The structured keys carry what a bidder decides on (how many references of what value, the deposit, the weights), compare exactly, and need no model. The labels write scope and certificate names in English and the extraction in Polish (DR-67), so string comparison of text would score the language, not the content; a judge would add calls, cost and its own variance to 35 documents, where reading the pairs takes minutes.
+  - "All lots" and "the whole tender" mean the same, and the labels use either; the notice's lot count settles it without a judgement call.
+  - The review threshold for low confidence (DR-15) is set from the first run's numbers, before any value reaches gold.
+- **Rejected:** an LLM judge for text equivalence (cost and variance, and nothing it decides is in the gate); exact string comparison of text (it would score the language); lots compared as written (a right answer written "1,2" for a two-lot tender would count as wrong).
+- **Evidence:** tests on answers made from the labels themselves, all 35 right, and on small changes to them (`tests/test_extraction_score.py`). No run yet. **Status:** Proposed, 6 December 2026, with DR-67.
 
 ## Paths not taken
 
