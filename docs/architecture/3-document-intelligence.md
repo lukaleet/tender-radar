@@ -46,12 +46,12 @@ flowchart LR
 
 ## How it runs
 
-The XML parsers run in every pipeline update ([part 2](2-lakehouse.md#how-it-runs)). The AI steps run in a job of their own, `tender-radar-documents`, which each pipeline update starts, as it starts fit scoring: at most 10 SWZ files a run, chosen before any AI call, each parsed once and extracted once per schema version into logs that are only appended to. A pipeline update reads every file that is waiting, so it could not keep to the cap, and a quota stop inside it would fail the daily run (DR-69).
+The XML parsers run in every pipeline update ([part 2](2-lakehouse.md#how-it-runs)). The AI steps run in a job of their own, `tender-radar-documents`, which each pipeline update starts, as it starts fit scoring: at most 10 SWZ files a run, chosen before any AI call, each parsed once and extracted once per schema version into logs that are only appended to. A pipeline update reads every file that is waiting, so it could not keep to the cap, and a quota stop inside it would fail the daily run (DR-69). The same job extracts the same fields from the requirement sections of contract notices, so every open target tender gets requirements without a document, and an SWZ adds the rest with page citations: a person loads it by dropping the file into `<publication number>/swz/` in the Volume, which the next run reads (DR-70).
 
 ```mermaid
 flowchart TD
-    D0[("docs.landing Volume<br/>hand-curated files (D8)")]
-    L0["document_files.csv in the wheel<br/>role and SHA-256 per file"]
+    D0[("docs.landing Volume<br/>hand-curated files (D8),<br/>uploads to swz/ folders")]
+    L0["document_files.csv in the wheel<br/>the labelled sample: role and SHA-256"]
     N0["silver notices<br/>free-text fields"]
     F{"SWZ, not parsed yet,<br/>fewer than 3 failures,<br/>within max_documents?"}
     D1["parse_log<br/>ai_parse_document 2.0<br/>elements with page boxes"]
@@ -61,11 +61,12 @@ flowchart TD
     GQ["gold requirements<br/>one value per field, source page"]
     D0 --> F
     L0 --> F
-    F -->|"yes, SHA-256 matches"| D1
+    F -->|"yes, SHA-256 matches if listed"| D1
     F -->|"no: waits for a later run"| X(["no AI spend"])
     D1 --> D2
     D1 --> D3
-    N0 -.->|"notice text, not yet"| D2
+    N0 -->|"requirement sections, up to 40 a day:<br/>the sample, then open CPV 72 and 48"| DN["notice_extraction_log<br/>same schema and version"]
+    DN --> GQ
     D2 -->|"confidence below threshold"| R
     D2 --> GQ
     D3 -->|"change data feed on"| IDX[("AI Search index<br/>part 4")]
@@ -155,7 +156,8 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
 | eForms codes kept, placeholders null, strict awarded value, winners from signed contracts | Labels in the parser; zero estimates as values; a lot's listed tenders as winners | [DR-50](../decisions.md#dr-50-the-eforms-parser-what-it-reads-and-how-it-settles-unclear-cases) |
 | `ai_parse_document` 2.0 and `ai_extract` 2.1 with citations and confidence | `ai_query` with a hand-written prompt | [DR-15](../decisions.md#dr-15-ai-functions-for-parsing-and-extraction) |
 | `ai_prep_search`, version pinned | Fixed-size chunking in SQL (kept as the fallback) | [DR-16](../decisions.md#dr-16-chunking-with-ai_prep_search-pinned) |
-| A job of its own with logs that are only appended to, at most 10 SWZ files a run, the file list in the wheel | Streaming tables in the pipeline with a reset guard (DR-17, superseded), which cannot keep to the cap; a manifest per tender folder | [DR-69](../decisions.md#dr-69-documents-parsed-and-extracted-in-a-job-of-its-own-the-file-list-in-the-wheel) |
+| A job of its own with logs that are only appended to, at most 10 SWZ files a day, the file list in the wheel for the labelled sample | Streaming tables in the pipeline with a reset guard (DR-17, superseded), which cannot keep to the cap; a manifest per tender folder | [DR-69](../decisions.md#dr-69-documents-parsed-and-extracted-in-a-job-of-its-own-the-file-list-in-the-wheel) |
+| Requirements from the notice for every target tender, and from the SWZ where someone uploads one to `swz/` | Requirements from hand-loaded SWZ files only; fetching documents by script; extraction for every Polish notice | [DR-70](../decisions.md#dr-70-requirements-from-the-notice-for-every-target-tender-the-swz-where-someone-uploads-it) |
 | At most 10 new documents a day, to start | No cap | [DR-41](../decisions.md#dr-41-a-daily-cap-of-10-procurement-documents-to-start) |
 | A hand-curated document sample | Scraping every buyer platform now | [DR-14](../decisions.md#dr-14-procurement-documents-a-curated-sample-first) |
 | 40 tenders drawn at random within platform groups; the 35 with an SWZ labelled by Claude, a quote per value checked against its page | Documents chosen by hand; the owner labelling all 35, or 5 blind and checking Claude's drafts of the rest (D21) | [DR-59](../decisions.md#dr-59-the-document-sample-and-its-labels) |
@@ -181,7 +183,7 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
   - a clarification made a certificate optional in one document, and another had eight changes to its SWZ; the extraction reads the SWZ only, so such values stay wrong until changes and clarifications are read too.
 - Fit scores judge the notice only, and a score is a shortlist hint, not a bid decision. With v2, 17 of 20 held-out notices get the label's level, but Claude wrote both the labels and v2's rules and no person has checked them, so the owner, who wrote the profile, is the one to confirm what fits (DR-65). The level of a single notice moves between runs: two v2 runs on identical inputs at temperature 0 agree on 50 of 60.
 - The cost per scored notice is not known yet: `system.billing.usage` lags by up to a day, so the cap of 30 a run is checked after the first week (DR-63).
-- Running: the documents job (2.2, DR-69), deployed on 6 December 2026; its first run parsed 20 of the 35 SWZ files and extracted 16, all without error (2.2b), and it takes 10 a day until all 35 are done. Not yet built: the review queue and gold requirements, which wait for the first run to set the confidence threshold, and sections and chunks (2.3).
+- Running: the documents job (2.2, DR-69), deployed on 6 December 2026; its first run parsed 20 of the 35 SWZ files and extracted 16, all without error (2.2b), and it takes 10 a day until all 35 are done. The notices of the 35 tenders were extracted the same evening (2.2d): award criteria and the deposit nearly as well as from the SWZ, references half as often, certificates rarely; every open target tender follows once their cost is known. Not yet built: the review queue and gold requirements, which wait for the first run to set the confidence threshold, and sections and chunks (2.3).
 
 ## Status and code
 

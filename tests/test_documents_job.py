@@ -130,3 +130,74 @@ def test_the_cap_holds_for_the_day_across_runs_and_retries():
 def test_the_script_does_not_end_with_sys_exit():
     source = Path(documents.__file__).read_text()
     assert "sys.exit" not in source.split("def main", 1)[1].replace("without sys.exit", "")
+
+
+def test_uploads_in_swz_folders_are_picked_up_once():
+    listed = {("777986-2026", "swz/ZP_59_26_SWZ.pdf")}
+    paths = [
+        "900001-2026/swz/SWZ.pdf",
+        "900001-2026/swz/Załącznik nr 1.docx",
+        "900001-2026/swz/notes.txt",
+        "900001-2026/SWZ.pdf",
+        "900001-2026/swz/deeper/SWZ.pdf",
+        "not-a-number/swz/SWZ.pdf",
+        "777986-2026/swz/ZP_59_26_SWZ.pdf",
+    ]
+    sizes = {"900001-2026/swz/SWZ.pdf": 1234}
+    assert documents.uploaded_files(paths, listed, sizes) == [
+        ("900001-2026", "swz/SWZ.pdf", "swz", 1234, None, True),
+        ("900001-2026", "swz/Załącznik nr 1.docx", "swz", 0, None, True),
+    ]
+
+
+def test_uploads_without_a_checksum_are_parsed_after_the_list():
+    files = [("1-2026", "SWZ.pdf", "swz", 10, "a" * 64, True)]
+    files += documents.uploaded_files(["2-2026/swz/SWZ.pdf"], set())
+    assert documents.pick_parses(files, {}, 10) == [
+        ("1-2026", "SWZ.pdf", "swz", "a" * 64),
+        ("2-2026", "swz/SWZ.pdf", "swz", None),
+    ]
+
+
+def test_notice_text_orders_sections_and_leaves_out_change_history():
+    rows = [
+        ("LOT-0002", "guarantee", 6, "Lot LOT-0002: tender guarantee", "Wadium 2 000 PLN"),
+        ("LOT-0001", "award_criteria", 5, "Lot LOT-0001: award criteria", "Cena 60%"),
+        (None, "change", 2, "Change", "Zmiana terminu"),
+        (None, "notice_note", 1, "Additional information", "Warunki udziału"),
+        ("LOT-0001", "lot", 3, "Lot LOT-0001", "Opis"),
+        (None, "notice", 0, "Description", "ZP 59/26"),
+        ("LOT-0001", "guarantee", 6, None, "  "),
+    ]
+    text = documents.notice_text(rows)
+    assert text.split("\n\n") == [
+        "## Description\nZP 59/26",
+        "## Additional information\nWarunki udziału",
+        "## Lot LOT-0001\nOpis",
+        "## Lot LOT-0001: award criteria\nCena 60%",
+        "## Lot LOT-0002: tender guarantee\nWadium 2 000 PLN",
+    ]
+    assert documents.notice_text([]) == ""
+
+
+def test_notices_are_picked_once_in_order_within_the_cap():
+    state = {"2-2026": (True, 0), "3-2026": (False, 3)}
+    candidates = ["1-2026", "2-2026", "3-2026", "4-2026", "1-2026", "5-2026"]
+    assert documents.pick_notices(candidates, state, 10) == ["1-2026", "4-2026", "5-2026"]
+    assert documents.pick_notices(candidates, state, 2) == ["1-2026", "4-2026"]
+    assert documents.pick_notices(candidates, state, 0) == []
+
+
+def test_notice_statements_fill_every_column_and_name_their_values():
+    select = documents.EXTRACT_NOTICE.split("SELECT", 1)[1]
+    assert documents.EXTRACT_NOTICE.count("ai_extract(") == 1
+    assert len(top_level_items(select)) == columns(documents.NOTICE_LOG) == 8
+    values = documents.EXTRACT_NOTICE_FAILED.split("VALUES (", 1)[1].rsplit(")", 1)[0]
+    assert len(top_level_items(values)) == 8
+    params = {"publication_number", "content", "run_id"} | set(
+        ["version", "schema", "instructions", "ai_version", "citations", "confidence", "mode"]
+    )
+    assert documents.markers(documents.EXTRACT_NOTICE) <= params
+    assert documents.markers(documents.EXTRACT_NOTICE_FAILED) <= params | {"error"}
+    state = documents.NOTICE_STATE.format(silver="s", good=documents.GOOD_EXTRACTION)
+    assert documents.markers(state) == {"version"}

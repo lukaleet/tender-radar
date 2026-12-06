@@ -1,6 +1,6 @@
-# The documents job (build plan 2.2; DR-15, DR-41, DR-67, DR-69): the SWZ files of the
-# hand-picked sample parsed with ai_parse_document and read with ai_extract, at most
-# max_documents files a step and run. A job of its own, like fit scoring, not a part of the
+# The documents job (build plan 2.2; DR-15, DR-41, DR-67, DR-69, DR-70): SWZ files parsed with
+# ai_parse_document and read with ai_extract, at most max_documents files a step a day, and
+# the requirement sections of contract notices read with ai_extract, at most max_notices a day. A job of its own, like fit scoring, not a part of the
 # pipeline: a pipeline update reads every file that is waiting, so it cannot keep to the daily
 # cap, and a quota stop inside it would fail the daily run the Phase 1 gate counts.
 resources:
@@ -8,10 +8,13 @@ resources:
     tender_radar_documents:
       name: tender-radar-documents
       description: >-
-        Parses the next SWZ files of tender_radar/data/document_files.csv into silver
-        documents.parse_log and extracts each good parse under the current schema and
-        instructions into documents.extraction_log (src/jobs/documents.py), at most
-        max_documents files a step a day. Each file is parsed once and extracted once per version.
+        Parses the next SWZ files (the labelled sample of tender_radar/data/document_files.csv,
+        then files uploaded to <publication number>/swz/ in the docs landing Volume) into
+        silver documents.parse_log and extracts each good parse under the current schema and
+        instructions into documents.extraction_log, at most max_documents files a step a day.
+        Then extracts the same fields from the requirement sections of contract notices into
+        documents.notice_extraction_log, at most max_notices a day: the sample's notices, and
+        with notice_scope open also the open tenders of CPV 72 and 48 (src/jobs/documents.py).
       # Every job sets run_as (D12): this one runs as the principal that owns bronze docs and
       # silver documents.
       run_as:
@@ -33,6 +36,14 @@ resources:
           # retries a failed task on its own (2.2b). About 0.4 to 0.8 DBU a document parsed and
           # extracted once (0.6, DR-41).
           default: "10"
+        - name: max_notices
+          # Notices are short texts, so ai_extract on one costs far less than a document
+          # (not yet measured from billing, 2.2d).
+          default: "40"
+        - name: notice_scope
+          # sample: only the notices of the labelled tenders, to measure what a notice alone
+          # gives (2.2d); open: also every open tender of CPV 72 and 48 (DR-70).
+          default: sample
       environments:
         - environment_key: default
           spec:
@@ -50,9 +61,15 @@ resources:
             parameters:
               - --max-documents
               - "{{job.parameters.max_documents}}"
+              - --max-notices
+              - "{{job.parameters.max_notices}}"
+              - --notice-scope
+              - "{{job.parameters.notice_scope}}"
               - --run-id
               - "{{job.run_id}}"
               - --bronze-catalog
               - ${var.bronze_catalog}
               - --silver-catalog
               - ${var.silver_catalog}
+              - --gold-catalog
+              - ${var.gold_catalog}

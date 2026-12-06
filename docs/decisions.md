@@ -13,7 +13,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
 | Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52, DR-54 to DR-55 |
-| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63, DR-65, DR-67, DR-69 |
+| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63, DR-65, DR-67, DR-69, DR-70 |
 | Semantics | DR-19 to DR-20, DR-56, DR-61 to DR-62 |
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66 |
@@ -352,6 +352,19 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - The file list in the wheel: documents are downloaded by hand (D8) and a person decides each file's role, so a new tender's files come in through a reviewed commit, like the value reviews (DR-61), and the SHA-256 catches a file that changed in the Volume.
 - **Rejected:** streaming tables in the pipeline with a reset guard (DR-17: no cap, and a failure fails the gated run); a SQL file task; a manifest per tender folder in the Volume (its own reader and checks); `ai_classify` to find the SWZ (420 files parsed instead of 35).
 - **Evidence:** the Auto Loader and trigger documentation; 2.2a; the first run, 2.2b (the cap moved from per run to per day after a retry doubled it). **Status:** Accepted, 6 December 2026 (the owner accepted the recommendation, D26).
+
+### DR-70 Requirements from the notice for every target tender, the SWZ where someone uploads it
+- **Decision:** The documents job extracts the same fields, with the same schema, instructions and version, from two inputs:
+  - **Notices:** the requirement sections of the latest contract notice (gold `tender_sections`: the notice and lot descriptions and notes, selection and award criteria, contract conditions, guarantee, options, payment terms; not change history or exclusion grounds), at most `max_notices` (40) a day, into silver `documents.notice_extraction_log` with the text read. `notice_scope` sets which: `sample`, the notices of the 35 labelled tenders, until their score shows what a notice alone gives (2.2d); then `open`, also every open tender of CPV divisions 72 and 48, newest first, as fit scoring takes them.
+  - **SWZ files:** the labelled sample from `document_files.csv` as before, and any PDF or DOCX a person uploads to `<publication number>/swz/` in the `docs` landing Volume, with no commit: such a file has no SHA-256 to check, and its SHA-256 is stored when it is parsed.
+  - Gold requirements (still to build) will say which input each value came from, and the SWZ wins where both give one.
+- **Why:**
+  - Procurement documents cannot be fetched by script (DR-59), and of the 212 open target tenders on 6 December 2026 the two largest document hosts are the two that refuse it (2.2c). Requirements only from hand-loaded SWZ files would cover the 35 of the sample, so questions on fields across open tenders would answer for almost none of them.
+  - The notice already holds part of the answer: award criteria in 201 of the 212, a guarantee section in 97 and selection criteria in 66, and conditions also sit in the notes, as the reference condition of ZP 59/26 does (2.2c).
+  - A bid manager downloads the SWZ of a tender they consider anyway; a drop into a folder, read by the next run, keeps that step to one action.
+  - Same schema and version on both inputs: one scorer, one gold table, and the labels measure the notice too, as the share of each tender's requirements its notice states.
+- **Rejected:** fetching documents by script (DR-59, 2.2c); extraction for every Polish notice (quota; the use case is CPV 72 and 48); separate notice labels (the SWZ labels are the truth for the tender); a file list entry and a commit for every new SWZ (kept for the labelled sample only, whose checksums keep the measurement fixed); `ai_classify` for file roles.
+- **Evidence:** 2.2c; 2.2d: the notices of the 35 labelled tenders give award criteria and the deposit nearly as well as the SWZ, references half as often and certificates rarely, and a silent notice mostly comes back as unknown, not as "not required". **Status:** Accepted, 6 December 2026 (the owner accepted the recommendation, D27). The switch to `notice_scope: open`, and `max_notices`, wait for the notices' cost in billing (7 December).
 
 ## Semantics
 
