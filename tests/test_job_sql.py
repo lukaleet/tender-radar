@@ -12,7 +12,14 @@ import re
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TASK_SQL = sorted([*ROOT.glob("src/semantics/*.sql"), *ROOT.glob("src/jobs/*.sql")])
+TASK_SQL = sorted(
+    [
+        *ROOT.glob("src/semantics/*.sql"),
+        *ROOT.glob("src/jobs/*.sql"),
+        *ROOT.glob("src/sql/**/*.sql"),
+    ]
+)
+AGENT_TOOLS = ROOT / "src" / "sql" / "agent_tools"
 
 
 @pytest.mark.parametrize("path", TASK_SQL, ids=lambda p: p.name)
@@ -45,3 +52,33 @@ def test_profile_keeps_profile_and_references_only():
     assert "| Name | Radarek Software" in joined
     # The demo tender's expected verdict must not reach the agent or the scorer.
     assert "777986-2026" not in joined and "Expected verdict" not in joined
+
+
+def _parser_section_keys():
+    keys = set()
+    for path in (ROOT / "src" / "tender_radar").glob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        keys |= set(re.findall(r'add_section\(\s*[^,]+,\s*"([a-z_]+)"', text))
+    return keys
+
+
+def test_tenders_get_knows_every_section_key():
+    text = (AGENT_TOOLS / "tenders_get.sql").read_text(encoding="utf-8")
+    known = re.search(r"array\((.*?)\) AS known", text, re.S).group(1)
+    assert set(re.findall(r"'([a-z_]+)'", known)) == _parser_section_keys()
+    assert len(_parser_section_keys()) == 15
+
+
+def test_agent_tools_read_gold_only():
+    """The functions run with their owner's rights (2.7a), so they may read only these."""
+    allowed = {
+        "tender_radar_gold.tenders.tender_lots",
+        "tender_radar_gold.tenders.tender_sections",
+        "tender_radar_gold.tenders.fit_scores",
+        "tender_radar_gold.agent.tenders_find",
+        "tender_radar_gold.agent.tenders_get",
+    }
+    for path in sorted(AGENT_TOOLS.glob("*.sql")):
+        names = set(re.findall(r"tender_radar_\w+\.\w+\.\w+", path.read_text(encoding="utf-8")))
+        assert names <= allowed, (path.name, names - allowed)
+        assert "SELECT *" not in path.read_text(encoding="utf-8")

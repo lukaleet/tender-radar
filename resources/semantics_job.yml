@@ -1,7 +1,8 @@
-# The semantic layer's metric views, applied on the SQL warehouse (build plan 2.5, DR-19).
-# Metric views are not a bundle resource, so this job runs their CREATE OR REPLACE
-# statements. They read the gold tables live, so the job runs after a deploy that changes
-# them, not after every pipeline update: by hand until deploy.yml (5.1) runs it. Its last two
+# The semantic layer's metric views and the agent's two table functions, applied on the SQL
+# warehouse (build plan 2.5 and 2.7, DR-19, DR-64). Neither is a bundle resource, so this job
+# runs their CREATE OR REPLACE statements. They read the gold tables live, so the job runs
+# after a deploy that changes them, not after every pipeline update: by hand until
+# deploy.yml (5.1) runs it. Its last two
 # tasks tag the views into the Domain that scripts/setup_semantics.py creates once beforehand,
 # and certify them by running tender-radar-certify (DR-20). The SQL file task splits a file at
 # every semicolon, even inside the YAML of a metric view, so the files keep semicolons for
@@ -12,7 +13,9 @@ resources:
       name: tender-radar-semantics
       description: >-
         Applies the metric views mv_tenders and mv_awards in tender_radar_gold.tenders from
-        src/semantics/. Run after a deploy that changes them or the gold tables they read.
+        src/semantics/, and the agent's table functions tenders_find and tenders_get in
+        tender_radar_gold.agent from src/sql/agent_tools/. Run after a deploy that changes
+        them or the gold tables they read.
       # Every job sets run_as (D12): this one runs as the principal that owns gold.
       run_as:
         service_principal_name: ${var.ci_principal}
@@ -29,6 +32,19 @@ resources:
             warehouse_id: ${var.warehouse_id}
             file:
               path: ../src/semantics/mv_awards.sql
+        # The agent's tools (DR-64). A SQL function reads its tables with its owner's rights, so
+        # a caller needs only EXECUTE on it (2.7a). Both read gold fit_scores, which the fit
+        # scoring job creates, so on a new workspace that job runs first.
+        - task_key: tenders_find
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/sql/agent_tools/tenders_find.sql
+        - task_key: tenders_get
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/sql/agent_tools/tenders_get.sql
         - task_key: domain
           depends_on:
             - task_key: mv_tenders

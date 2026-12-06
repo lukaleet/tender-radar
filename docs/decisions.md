@@ -13,10 +13,10 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
 | Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52, DR-54 to DR-55 |
-| Document intelligence | DR-15 to DR-18, DR-41, DR-59 |
+| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63 |
 | Semantics | DR-19 to DR-20, DR-56, DR-61 to DR-62 |
 | Search | DR-21 to DR-22 |
-| Agent | DR-23 to DR-30, DR-39 |
+| Agent | DR-23 to DR-30, DR-39, DR-64 |
 | Genie doors | DR-31 to DR-33, DR-58 |
 | Quality | DR-34 to DR-35, DR-60 |
 | Paths not taken | DR-36 to DR-37 |
@@ -380,6 +380,22 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Why:** Few, consolidated tools (P5); analytics through curated semantics instead of model-written SQL (P4); prompt injection inside a PDF cannot reach other tables.
 - **Rejected:** multi-agent designs; a generic SQL tool; the `system.ai.dbsql` MCP for the agent.
 - **Evidence:** B6, B7, B8. **Status:** Accepted, 2 December 2026 (decision 4). A fifth tool for memory, `memory_update`, was added on 3 December (DR-27).
+
+### DR-64 The two table functions: owner's rights, a long-format `tenders_get`, earlier TED numbers
+- **Decision:**
+  - `tenders_find` and `tenders_get` are SQL table functions in `tender_radar_gold.agent`, owned by `tender-radar-ci` and applied by two SQL file tasks of `tender-radar-semantics` from `src/sql/agent_tools/`. They read gold `tender_lots`, `tender_sections` and `fit_scores` only.
+  - `tenders_find` returns one row per tender, 10 a page, open tenders with the best fit first by default, with optional filters on keywords, CPV prefixes, voivodeship, buyer, estimated value, deadline, fit and status, four sort orders, and a message row for the next page or for what to change.
+  - `tenders_get` returns rows of `part`, `lot_id`, `name` and `content`: without `sections`, an overview, the fit, the lots and the list of sections with their sizes; with `sections`, the text of those sections only, cut at 2,000 characters (`concise`) or 20,000 (`detailed`).
+  - Gold `tender_lots` gains `buyer_reference` and `earlier_versions`, the contract notices of the same procedure that change notices replaced; `tenders_get` answers an earlier number with the current version and says so, and `tenders_find` finds a tender by any of its numbers. Gold `tender_sections` publishes the silver sections of the notices in `tender_lots`.
+- **Why:**
+  - A caller needs only `EXECUTE` on a SQL function, which reads its tables with its owner's rights (2.7a), so the app and Genie users get no `SELECT` on gold for these tools, and the injection boundary of DR-23 holds.
+  - A long format lets the extracted requirements (2.2) and document sections (2.3) join as further parts without changing the signature the agent and the Genie Agent were tuned on.
+  - Listing the sections first and returning only those asked for is the progressive disclosure of part 4: a notice's text runs to tens of thousands of characters, and a 309-lot tender has 619 sections.
+  - 74,634 of 177,259 contract notices change another one, so a TED number from an alert, an e-mail or the evaluation labels is often an earlier version: the demo tender's label, 777986-2026, was replaced by 833977-2026 on 1 December 2026.
+  - Ranking a whole-phrase match first lets a buyer reference such as `ZP 59/26` find its tender, though its words alone also match other references.
+  - Gold `tender_sections` keeps the functions inside gold, so their owner's rights never reach silver.
+- **Rejected:** grants of `SELECT` on gold to the app (the functions need none); a fixed set of wide columns for `tenders_get` (each new part would change the signature); returning all sections by default; refusing an earlier TED number; reading silver from the functions.
+- **Evidence:** 2.7a to 2.7c. **Status:** Accepted by Claude, 6 December 2026, while building 2.7.
 
 ### DR-24 Agent Bricks default template, LangGraph
 - **Decision:** The agent is the Agent Bricks default template (`DurableAgentServer`, LangGraph); `agent.toml` declares tools, tracing and prompts; the CLI (pinned 0.11.0, runtime library pinned too) scaffolds, binds, runs locally and inspects.

@@ -18,6 +18,8 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
   lot_id STRING COMMENT 'Lot identifier within the notice (LOT-0001 in eForms, the lot number in the old schema)',
   ted_url STRING COMMENT 'The notice on TED, the link to give with every answer',
   notice_title STRING COMMENT 'Title of the procedure',
+  buyer_reference STRING COMMENT 'Reference the buyer gives the procedure, for example ZP 59/26',
+  earlier_versions ARRAY<STRING> COMMENT 'Publication numbers of earlier versions of this contract notice that change notices replaced, for example 777986-2026 for 833977-2026',
   lot_title STRING COMMENT 'Title of the lot',
   buyer_name STRING COMMENT 'Lead buyer',
   buyer_city STRING COMMENT 'City of the lead buyer',
@@ -61,12 +63,29 @@ AS WITH awarded_procedures AS (
 ),
 lead_buyers AS (
   SELECT * FROM ${silver_catalog}.tenders.buyers WHERE position = 0
+),
+-- A change notice replaces the contract notice of the same procedure, so a TED number from an
+-- earlier alert names a version this table leaves out (74,634 of 177,259 contract notices
+-- change another, 6 December 2026). tenders_get and tenders_find accept those numbers.
+earlier AS (
+  SELECT c.publication_number, array_sort(collect_set(o.publication_number)) AS earlier_versions
+  FROM current_notices AS c
+  JOIN ${silver_catalog}.tenders.notices AS o
+    ON o.procedure_id = c.procedure_id
+    AND o.form_type = 'competition'
+    AND o.publication_number <> c.publication_number
+    AND o.publication_date <= c.publication_date
+  LEFT ANTI JOIN current_notices AS k ON k.publication_number = o.publication_number
+  WHERE c.form_type = 'competition'
+  GROUP BY c.publication_number
 )
 SELECT
   n.publication_number,
   l.lot_id,
   n.ted_url,
   n.title AS notice_title,
+  n.internal_id AS buyer_reference,
+  coalesce(e.earlier_versions, array()) AS earlier_versions,
   l.title AS lot_title,
   b.name AS buyer_name,
   b.city AS buyer_city,
@@ -112,6 +131,7 @@ SELECT
 FROM current_notices AS n
 JOIN ${silver_catalog}.tenders.lots AS l ON l.publication_number = n.publication_number
 LEFT JOIN lead_buyers AS b ON b.publication_number = n.publication_number
+LEFT JOIN earlier AS e ON e.publication_number = n.publication_number
 LEFT JOIN voivodeships AS v ON v.nuts2 = left(b.nuts, 4)
 LEFT JOIN buyer_legal_types AS t ON t.code = b.legal_type
 LEFT JOIN cpv_divisions AS c ON c.division = left(l.main_cpv, 2)

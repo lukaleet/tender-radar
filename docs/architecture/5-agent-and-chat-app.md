@@ -69,10 +69,13 @@ sequenceDiagram
     G->>ST: load the conversation checkpoint and the user's memories
     Note over G: context up front: system prompt from the Prompt Registry,<br/>company profile, memories, glossary
     G->>LLM: question with the context and five tool definitions
-    LLM-->>G: call tenders_get for 777986-2026, requirements section
+    LLM-->>G: call tenders_get for 777986-2026
     G->>F: tenders_get
-    F-->>G: deposit, references, criteria, each with its page
-    LLM-->>G: call tenders_search_text for consortium rules, tender 777986-2026
+    F-->>G: current version 833977-2026: overview, fit, lots, list of sections
+    LLM-->>G: call tenders_get for 833977-2026, sections selection_criteria and guarantee
+    G->>F: tenders_get
+    F-->>G: those sections only; from 2.2 also requirements, each with its page
+    LLM-->>G: call tenders_search_text for consortium rules, tender 833977-2026
     G->>S: hybrid query with filters
     S-->>G: two chunks with section and page
     opt market question, such as "how often does this buyer tender for EZD?"
@@ -120,15 +123,15 @@ P5: few, consolidated, concise.
 
 | Tool | How it is wired | Runs as | Returns |
 | --- | --- | --- | --- |
-| `tenders_find` | `uc_function` binding in `agent.toml` (the runtime calls the managed UC functions MCP server); a SQL table function on gold | App service principal | Tender ID, title, buyer, deadline, value, fit score; paged, 10 per page |
-| `tenders_get` | Same | App service principal | Extracted requirement fields with citations, plus raw text of the requested sections only |
+| `tenders_find` | `uc_function` binding in `agent.toml` (the runtime calls the managed UC functions MCP server); a SQL table function on gold | App service principal, with `EXECUTE` only | One row per tender: ID, title, buyer, voivodeship, deadline, estimated value, lots, fit, TED link; 10 per page, and a message for the next page or for what to change |
+| `tenders_get` | Same | App service principal, with `EXECUTE` only | First an overview, the fit, the lots and the list of sections; then the text of the requested sections only; the extracted requirement fields with citations join with 2.2 |
 | `tenders_search_text` | Local tool in `agent/tools/` over the AI Search query API: hybrid, with metadata filters | App service principal | Tender ID, section, page, chunk text; few results |
 | `tenders_analytics` | `genie_agent` binding (the runtime calls the Genie Conversation API) | The signed-in user, through `user_api_scopes: [genie]` (verified) | Genie's answer and its SQL, as a short summary |
 | `memory_update` | Local tool in `agent/tools/` over LangGraph's `AsyncPostgresStore` on Lakebase (D10) | App service principal, writing only the signed-in user's namespace | The fact stored or removed |
 
 Why these four for retrieval: each maps to one step of the retrieval design ([part 4](4-context-services.md#how-it-runs)), none overlaps, and the shared `tenders_` prefix namespaces them. `tenders_find`, `tenders_get` and `tenders_search_text` take a `response_format` of `concise` or `detailed`; the Genie tool's interface is fixed. There is no raw-SQL tool: Databricks' tool-selection guidance says curated semantics are more accurate than an agent writing SQL against raw tables.
 
-**What the app declares.** The bundle's app resource names the source folder (the Agent Bricks project with its `agent.toml`), the environment (`AGENT_MODEL_SERVICE_AGENT`, the MLflow experiment, the index name, the Lakebase endpoint), the resources its service principal may use (the two UC functions with `EXECUTE`, the AI Search index with `SELECT`, the model service and its destination model with `EXECUTE`, the MLflow experiment with `CAN_EDIT`, the Lakebase database with `CAN_CONNECT_AND_CREATE`) and `user_api_scopes: [genie]` (Public Preview) for the Genie binding; the prompt schema's grants come from SQL. All of these were verified in spike rounds 2 and 3 (B5 to B8, 0.15, 0.16). `forward_user_access_token` is Private Preview and is not needed.
+**What the app declares.** The bundle's app resource names the source folder (the Agent Bricks project with its `agent.toml`), the environment (`AGENT_MODEL_SERVICE_AGENT`, the MLflow experiment, the index name, the Lakebase endpoint), the resources its service principal may use (the two UC functions with `EXECUTE`, all they need, as a SQL function reads its tables with its owner's rights (2.7a), the AI Search index with `SELECT`, the model service and its destination model with `EXECUTE`, the MLflow experiment with `CAN_EDIT`, the Lakebase database with `CAN_CONNECT_AND_CREATE`) and `user_api_scopes: [genie]` (Public Preview) for the Genie binding; the prompt schema's grants come from SQL. All of these were verified in spike rounds 2 and 3 (B5 to B8, 0.15, 0.16). `forward_user_access_token` is Private Preview and is not needed.
 
 **Agent Bricks features used:**
 

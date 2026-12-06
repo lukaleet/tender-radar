@@ -69,7 +69,7 @@ flowchart LR
 | UC7 Review and label | Labeling sessions in MLflow; the `review` schema for low-confidence values | | | 3, 8 |
 | UC8 Evaluate and release | | | | 8 |
 
-The demo case for UC2 is ZP 59/26 (TED 777986-2026): the expected answer is "bid in a consortium or with a partner's reference", because Radarek Software has 2 of the 3 references required ([company-profile.md](../company-profile.md)).
+The demo case for UC2 is ZP 59/26 (TED 777986-2026, replaced by its change notice 833977-2026 on 1 December 2026; both numbers lead to it, DR-64): the expected answer is "bid in a consortium or with a partner's reference", because Radarek Software has 2 of the 3 references required ([company-profile.md](../company-profile.md)).
 
 ## How the parts connect
 

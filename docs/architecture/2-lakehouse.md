@@ -21,7 +21,7 @@ flowchart LR
             S3["review: low-confidence values"]
         end
         subgraph GO["tender_radar_gold"]
-            G1["tenders: tender_lots, open_tenders,<br/>awarded_lots, buyer_spend, fx_rates,<br/>company_profile, fit_scores, metric views"]
+            G1["tenders: tender_lots, tender_sections,<br/>open_tenders, awarded_lots, buyer_spend,<br/>fx_rates, company_profile, fit_scores,<br/>metric views"]
             G2["agent, genie, ai, eval"]
         end
     end
@@ -64,7 +64,8 @@ flowchart LR
     subgraph G["tender_radar_gold.tenders"]
         CN["current_notices (private)<br/>latest version of each notice"]
         RF["reference views (private)<br/>CPV names, voivodeships, buyer types,<br/>value reviews"]
-        GL["tender_lots<br/>every lot, estimate status"]
+        GL["tender_lots<br/>every lot, estimate status,<br/>earlier versions"]
+        GT["tender_sections<br/>text of the latest contract notices"]
         GO["open_tenders"]
         GA["awarded_lots<br/>won lots, value status"]
         GS["buyer_spend"]
@@ -78,6 +79,8 @@ flowchart LR
     SN --> CN
     WH --> RF
     CN -->|"contract notices"| GL
+    SN -->|"sections"| GT
+    GL -->|"their notices"| GT
     CN -->|"lots won, lead buyer"| GA
     RF --> GL
     RF --> GA
@@ -109,7 +112,7 @@ Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes
 | Bronze | Streaming table via Auto Loader | One row per notice from the `notices.jsonl.gz` files, with the raw XML as text; raw bytes for documents; file path, ingest time | Incremental: each file is read once |
 | Silver | Streaming tables | Deterministic XML parsing ([part 3](3-document-intelligence.md#the-xml-parsers)) into notices, buyers, lots with their criteria, results and winners, CPV codes and text sections, the same records for both schemas (`notices.parse` picks the parser); placeholders become null and contact details stay out. Each notice is parsed once into a private table that the published tables unpack; the parsers reach the pipeline as a wheel the bundle builds. Expectations count rows that miss a field; notices no parser reads, a parser error and a notice with no publication date go to `quarantine` with the reason (DR-52) | No LLM where a parser is exact (P1); one odd notice cannot stop a day |
 | Silver (AI) | Streaming tables | `ai_parse_document` on procurement documents, `ai_extract` on notice free text and parsed documents ([part 3](3-document-intelligence.md)) | Streaming means each document is paid for once; `pipelines.reset.allowed = false` stops a full refresh from paying again (a full refresh is not refused; it leaves these tables as they are) |
-| Gold | Materialized views | Every lot of the latest contract notices (`tender_lots`, with an estimate status and `is_open`: deadline ahead, no result) and the open ones (`open_tenders`, read from it, so "open" is written once); every won lot of the latest result notices (`awarded_lots`, with a value status); buyer spend (`buyer_spend`: won lots per buyer and month from `awarded_lots`, filed under the lead buyer); exchange rates (`fx_rates`: one rate per currency and day, EUR and PLN); the company profile (`company_profile`: the Profile and References sections of the latest upload, with a version hash); requirements from Phase 2. Values are converted with the rate of the publication date, and lots carry the labels the metric views group by: voivodeship, buyer type and group, CPV division name, from private reference views over CSV files in the wheel (DR-61). Every column is commented (DR-52) | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
+| Gold | Materialized views | Every lot of the latest contract notices (`tender_lots`, with an estimate status, `is_open`: deadline ahead, no result, and the earlier versions that change notices replaced), their text sections (`tender_sections`, which `tenders_get` reads) and the open ones (`open_tenders`, read from it, so "open" is written once); every won lot of the latest result notices (`awarded_lots`, with a value status); buyer spend (`buyer_spend`: won lots per buyer and month from `awarded_lots`, filed under the lead buyer); exchange rates (`fx_rates`: one rate per currency and day, EUR and PLN); the company profile (`company_profile`: the Profile and References sections of the latest upload, with a version hash); requirements from Phase 2. Values are converted with the rate of the publication date, and lots carry the labels the metric views group by: voivodeship, buyer type and group, CPV division name, from private reference views over CSV files in the wheel (DR-61). Every column is commented (DR-52) | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
 
 **One pipeline, three catalogs.** Free Edition allows one active pipeline per type, so a single pipeline publishes to the bronze, silver and gold catalogs. Verified: the pipeline's default catalog takes bronze, and silver and gold tables are named `catalog.schema.table` (B2). Its private datasets are stored as hidden tables in `tender_radar_bronze.ted`. The current bundle template already follows this layout: the default Python template moved pipeline source code out of notebooks into source files ([bundle release notes](https://docs.databricks.com/aws/en/release-notes/dev-tools/bundles)).
 
@@ -158,7 +161,7 @@ Estimates have the same errors, worse: two platform test notices alone state 6,9
 
 ## Status and code
 
-- Built in Phase 1: the bundle skeleton and bootstrap (1.1), the pipeline and the daily job (1.5), the backfill and the silver rebuild (1.7) in [build-plan.md](../build-plan.md#phase-1-data-foundation). In Phase 2: `tender_lots`, `awarded_lots`, the reference views and the value and estimate statuses (2.5); the AI tables come with 2.2 and 2.3 in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
+- Built in Phase 1: the bundle skeleton and bootstrap (1.1), the pipeline and the daily job (1.5), the backfill and the silver rebuild (1.7) in [build-plan.md](../build-plan.md#phase-1-data-foundation). In Phase 2: `tender_lots`, `awarded_lots`, the reference views and the value and estimate statuses (2.5); `tender_sections`, the buyer reference and earlier versions in `tender_lots` (2.7); the AI tables come with 2.2 and 2.3 in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
 - Code: `src/pipeline/bronze/`, `src/pipeline/silver/notices.py`, `src/pipeline/gold/` (`reference.py` for the reference views); `src/tender_radar/reference.py` and `src/tender_radar/data/`; `scripts/bootstrap.sql` and `bootstrap.py`; `scripts/wheel_version.py`.
 - Resources: `databricks.yml` (target, variables, the wheel artifact), `resources/schemas.yml` (12 schemas, 4 Volumes, grants), `resources/pipeline.yml` (the pipeline and the job).
 - Evidence: B1 and B2 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026), 0.5 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026), 1.1a to 1.1e, 1.5a to 1.5c and 1.7a, 1.7d to 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.5a, 2.5b and 2.5f in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).

@@ -7,7 +7,7 @@ Four Unity Catalog objects hold all the context a question needs beyond the comp
 ```mermaid
 flowchart LR
     CH["3 docs_chunks<br/>change data feed on"]
-    GT["2 Gold tables<br/>open_tenders, buyer_spend, requirements,<br/>sections, fit_scores"]
+    GT["2 Gold tables<br/>tender_lots, tender_sections, fit_scores,<br/>requirements, awarded_lots"]
 
     subgraph P4["4 Context services in Unity Catalog"]
         IDX["Hybrid AI Search index<br/>Delta Sync, Qwen3 embeddings"]
@@ -37,7 +37,7 @@ flowchart LR
 
 ## How it runs
 
-Each service is built from code. Metric views, their tags, the functions and their grants are SQL that the job `tender-radar-semantics` applies, because metric views are not a bundle resource; the index and the Genie Agent are bundle resources. A metric view reads its gold table live, so the job runs after a deploy that changes the views or the tables they read, not after every pipeline update: by hand until `deploy.yml` (5.1) runs it. The index syncs after each pipeline update.
+Each service is built from code. Metric views, their tags and the two functions are SQL that the job `tender-radar-semantics` applies, because neither is a bundle resource (the grants are the bundle's, per schema); the index and the Genie Agent are bundle resources. A metric view or function reads its gold tables live, so the job runs after a deploy that changes them or the tables they read, not after every pipeline update: by hand until `deploy.yml` (5.1) runs it. The index syncs after each pipeline update.
 
 ```mermaid
 flowchart LR
@@ -89,11 +89,23 @@ AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and 
 
 ### UC table functions
 
-`tenders_find` and `tenders_get` are SQL table functions in `tender_radar_gold.agent` that read the gold tables directly. The UC functions MCP server exposes every function in a schema, so `agent` holds only these two; `search_documents`, for the Genie Agent's Agent mode, sits in `genie` for the same reason ([part 7](7-genie-and-dashboards.md#conversations-in-genie)).
+`tenders_find` and `tenders_get` are SQL table functions in `tender_radar_gold.agent` (built in 2.7, `src/sql/agent_tools/`). The UC functions MCP server exposes every function in a schema, so `agent` holds only these two; `search_documents`, for the Genie Agent's Agent mode, sits in `genie` for the same reason ([part 7](7-genie-and-dashboards.md#conversations-in-genie)). The function's `COMMENT` is the tool description and each parameter's comment describes its argument, following Anthropic's tool-design guidance: say when to use the tool and what to do next, return human-readable IDs, page long results, and answer a wrong call with a message that says what to change. The same functions are the Genie Agent's SQL functions (3.3).
 
-- `tenders_find` returns tender ID, title, buyer, deadline, value and fit score, paged 10 at a time.
-- `tenders_get` returns the extracted requirement fields with their citations, plus the raw text of the requested sections only, from the sections table ([part 3](3-document-intelligence.md#chunks-and-sections)).
-- Both take a `response_format` of `concise` or `detailed`, return human-readable IDs and specific, actionable error rows, following Anthropic's tool-design guidance. The function's `COMMENT` is the tool description; the same functions are the Genie Agent's SQL functions.
+**Rights.** They read `tender_lots`, `tender_sections` and `fit_scores` in gold and nothing else (a test checks it). A SQL function reads its tables with its owner's rights, so a caller needs only `EXECUTE` on it, with `USE CATALOG` and `USE SCHEMA`: a caller with `EXECUTE` alone got the rows and was refused `SELECT` on the table itself (2.7a). The app's service principal and Genie users therefore get no `SELECT` on gold for these tools, and a prompt injected into a tool argument reaches nothing but what the two functions return.
+
+**`tenders_find`** (`keywords`, `cpv`, `voivodeship`, `buyer`, `min_value_pln`, `max_value_pln`, `deadline_from`, `deadline_to`, `min_fit`, `status`, `sort_by`, `page`, `response_format`) returns one row per tender, 10 a page, by default the open ones with the best fit first and then the nearest deadline. Every filter is optional and they combine with AND.
+
+- Keywords must all appear in the title, a lot title, the buyer name, the buyer reference or a TED number of the tender, ignoring case and Polish letters; tenders where they appear as one phrase come first, so `ZP 59/26` puts that buyer reference first.
+- The voivodeship matches its Polish or English name by its start, with or without Polish letters; CPV takes code prefixes such as `72,48`.
+- The value is the sum of the lots' plausible estimates (status `ok`, DR-62). Most notices publish none, so a value filter leaves those out, and the no-match message says so.
+- Concise rows hold rank, tender ID, title, buyer and city, voivodeship, deadline, estimated value, lots, fit, TED link, the number of matches and a message; `detailed` adds the fit reason, main CPV, procedure type and documents link.
+- The last row of a page says how to get the next one. A wrong argument, no match or a page past the end returns one row whose message says what to change.
+
+**`tenders_get`** (`tender_id`, `sections`, `lot`, `response_format`) returns rows of `part`, `lot_id`, `name` and `content`. The long format lets the requirements extracted from procurement documents (2.2) join later as another part without changing the signature.
+
+- Without `sections` it returns an overview (title, buyer, buyer reference, procedure, deadline, status, estimated value, TED and documents links), the fit with its reason and blockers, one line per lot, and the list of the tender's sections with their sizes. The agent then asks for only the sections it needs (step 3 above).
+- Sections are the 15 fixed keys the parsers write (DR-50), from gold `tender_sections`; a test checks that the function knows every key. `concise` cuts each section at 2,000 characters and lists at most 20 lots; `detailed` allows 20,000 characters and every lot; a cut says where it cut and how to get more. A requested section the notice lacks gets a message that points to the sections that often hold the same text and to the procurement documents.
+- An earlier TED number works. A change notice replaces the contract notice it changes, and 74,634 of the 177,259 contract notices change another one (one swimming pool tender has 35 earlier versions). Gold `tender_lots.earlier_versions` lists them, so `tenders_get` answers with the current version and a message to cite its number, and `tenders_find` finds a tender by any of its numbers. The demo tender ZP 59/26 was published as 777986-2026 and replaced by 833977-2026 on 1 December 2026.
 
 ### Metric views
 
@@ -146,6 +158,7 @@ One curated Genie Agent over the gold tables does three jobs: it is the analytic
 | Metric views as the single source of numbers, YAML 1.1, no window measures | An LLM adding numbers up; window measures (YAML 0.1, which lacks synonyms and formats) | [DR-19](../decisions.md#dr-19-metric-views-are-the-single-source-of-truth-for-numbers) |
 | Sums of plausible awarded values, with the count left out and a median | Summing every published value | [DR-56](../decisions.md#dr-56-awarded-values-that-are-publisher-errors-flag-never-change-review-the-large-ones) |
 | The same for estimated values | Summing every published estimate | [DR-62](../decisions.md#dr-62-estimated-values-get-the-same-status-and-review-as-awarded-values) |
+| Two table functions with their owner's rights, a long-format `tenders_get` that lists sections before returning them, earlier TED numbers accepted | `SELECT` on gold for the app; fixed wide columns; refusing a replaced notice's number | [DR-64](../decisions.md#dr-64-the-two-table-functions-owners-rights-a-long-format-tenders_get-earlier-ted-numbers) |
 | The Genie Agent from the bundle's `genie_spaces` resource, with the two functions as SQL functions | The newer `genie_agents` resource, which returns 404 here | [DR-31](../decisions.md#dr-31-the-genie-agent-from-the-bundle) |
 
 ## Limits and open items
@@ -156,10 +169,11 @@ One curated Genie Agent over the gold tables does three jobs: it is the analytic
 - The job's SQL file task splits files at every semicolon (2.5c); `CREATE OR REPLACE VIEW` drops a view's tags, so the job tags the views again on every run, and certification runs as the owner, as the principal may not assign the certification tag (2.5d, 2.5e).
 - Genie questions were the largest quota item on 2 December 2026 (9.2 DBU), so variant A runs in the weekly evaluation, not per commit.
 - Not yet checked: a Genie Agent joining a Domain; the Genie Workbench installer.
-- Not yet built: the index, the two functions and the Genie Agent (Phase 2 and 3).
+- The functions read `fit_scores`, which the fit scoring job creates, so on a new workspace that job runs before the semantics job.
+- Not yet built: the index and the Genie Agent (Phase 2 and 3); the requirements part of `tenders_get` (2.2).
 
 ## Status and code
 
-- Built: the metric views and the semantics job (2.5, 4 December 2026). To build: the index (2.4), the two functions (2.7) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search); the Genie Agent's curation (3.3) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines); tool descriptions tuned from evaluation failures (4.2) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c).
+- Built: the metric views and the semantics job (2.5, 4 December 2026); the two functions (2.7, 6 December 2026). To build: the index (2.4) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search); the Genie Agent's curation (3.3) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines); tool descriptions tuned from evaluation failures (4.2) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c).
 - Code: `src/sql/agent_tools/` (the two functions), `src/sql/genie/` (`search_documents`), `src/semantics/` (`mv_tenders.sql`, `mv_awards.sql`, `domain.sql`, `certify.sql`, the glossary, later the `.geniespace.json`), `resources/semantics_job.yml`, `resources/search.yml`.
-- Evidence: A2b in [round 1](../spike-results.md#round-1-installed-tooling-vs-plan-2-december-2026); B8 and B12 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.7, 0.8 and 0.17b in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 2.5c and 2.5e in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).
+- Evidence: A2b in [round 1](../spike-results.md#round-1-installed-tooling-vs-plan-2-december-2026); B8 and B12 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.7, 0.8 and 0.17b in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 2.5c, 2.5e and 2.7a in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).

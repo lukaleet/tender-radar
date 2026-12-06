@@ -2,7 +2,7 @@
 
 `docs/plan.md` owns the design decisions. This file turns them into ordered work, records the decisions made on 2 and 3 December 2026 and what is still open. Evidence for every verified claim is in [spike-results.md](spike-results.md). Update this file at each phase gate.
 
-## Status (5 December 2026)
+## Status (6 December 2026)
 
 - Plan reviewed; the review's findings are resolved in `plan.md` (table below).
 - Verification spike, first round: tooling and agent packaging tested against the workspace. Spike objects deleted.
@@ -45,7 +45,12 @@
   - `tender-radar-fit-scoring`, a job of its own run as `tender-radar-ci` and started by a table update trigger whenever the pipeline updates gold `open_tenders`, scores up to 30 new open tenders of CPV 72 and 48 a run with `ai_query` and a JSON schema, appends each answer to silver `fit_score_log`, and gold `fit_scores` is the latest per notice. Qwen 3.5 122B was chosen on ten notices over gpt-oss-120b and Llama 3.3 70B (2.6b). Job parameters work as named markers in the SQL file (2.6c), and `ai_query` works as the principal (2.6a).
   - The first three runs scored 61 of the 210 open target tenders: 10 strong, 15 possible, 22 weak, 14 none; each pipeline update works off 30 more (2.6d, 2.6e). Two empty answers were good when sent again, so failed notices are retried.
   - The first scheduled `ingest` run, on 5 December 2026, was green but started at 14:24 UTC instead of 05:17, which is why scoring follows the table and not a clock (2.6e).
-- Next: the two tool functions of 2.7, `tenders_find` and `tenders_get`.
+- Step 2.7 on 6 December 2026: the agent's two tool functions (DR-64).
+  - `tenders_find` and `tenders_get` are SQL table functions in `tender_radar_gold.agent`, applied by two new tasks of `tender-radar-semantics`. Each comment is written as a tool description; wrong arguments, no match and a page past the end answer with a row that says what to change. `tenders_find` pages 10 tenders, open ones with the best fit first; `tenders_get` lists a tender's sections with their sizes first and returns the text of only the sections asked for.
+  - A SQL function reads its tables with its owner's rights, so the app and Genie users need only `EXECUTE` on the two (2.7a); a test checks that they read nothing but gold `tender_lots`, `tender_sections` and `fit_scores`.
+  - 74,634 contract notices change an earlier one, and the demo tender's 777986-2026 is now 833977-2026 (2.7c). Gold `tender_lots` gained `earlier_versions` and `buyer_reference`, and gold `tender_sections` publishes the silver sections of the current notices; both functions accept an earlier number.
+  - `search_documents` waits for the index (2.4).
+- Next: 2.2, AI extraction on the 35 documents, scored against the labels.
 
 ## Decisions made on 2 December 2026
 
@@ -182,11 +187,11 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | --- | --- | --- |
 | 2.1 | The document sample: 40 tenders drawn by `eval/documents/sample.sql`, downloaded by the owner and uploaded to the bronze `docs` landing Volume, one folder per notice, ZIPs unpacked. Labels for every document with an SWZ (35) before extraction runs, in `eval/labels/extraction.jsonl`, by Claude end to end with a page and a quote per value, each quote checked against its page (D20, D21, DR-59) | `eval/documents/`, `eval/labels/` |
 | 2.2 | Silver AI: `ai_parse_document` on procurement documents only, `ai_extract` 2.1, low confidence to `review`, reset guard, a daily cap of 10 documents to start (DR-41) by filtering in SQL first. The schema and instructions are committed before the first run on the 35, and that run is the headline score (DR-60). The pipeline runs as `tender-radar-ci`, which deployed it; AI Functions as a service principal are first tried here | `src/pipeline/`, `src/semantics/extraction/` |
-| 2.3 | Sections table and chunks via `ai_prep_search` (pinned), change data feed on | `src/pipeline/` |
+| 2.3 | Sections table and chunks via `ai_prep_search` (pinned), change data feed on. The sample's folders are named by the TED number at download, and one (ZP 59/26, 777986-2026) has since been replaced, so documents join tenders through `tender_lots.earlier_versions` (2.7c) | `src/pipeline/` |
 | 2.4 | AI Search endpoint and `HYBRID` index with Qwen3 embeddings, in the bundle; no `columns_to_sync`, which makes every redeploy want to recreate the index (0.17b) | `resources/search.yml` |
 | 2.5 | Semantics: gold column comments, `mv_tenders` and `mv_awards` (YAML 1.1) applied by a job SQL task, coverage caveat; a value status per won lot in gold and a review file for lots above 1 billion PLN, so sums cover plausible values only, with `buyer_spend` changed to match (D17, DR-56), and the same for estimates (D23, DR-62); the governed tag, Domain and Page by a setup script run as `tender-radar-ci`, the Domain tags and certification by the job, as none is a bundle resource and replacing a view drops its tags (0.8, 2.5d, 2.5e). Done on 4 December 2026; certification runs in the job `tender-radar-certify` as the owner (DR-20); the value rules refined after a recheck (D24, 2.5g) | `src/semantics/`, `resources/semantics_job.yml`, `src/pipeline/gold/`, `src/tender_radar/data/`, `scripts/setup_semantics.py` |
 | 2.6 | Company profile table loaded from [company-profile.md](company-profile.md) and the incremental fit scoring job (D4, D6). Done on 5 December 2026: Profile and References sections only, a job of its own started by a table update trigger, answers appended to a log, at most 30 notices a run (DR-63) | `src/pipeline/bronze/company_profile.sql`, `src/pipeline/gold/company_profile.sql`, `src/jobs/`, `resources/fit_scoring_job.yml` |
-| 2.7 | `tenders_find` and `tenders_get` as SQL table functions in `tender_radar_gold.agent`; the `COMMENT` is the tool description; `response_format` and paging; actionable error rows. They serve the agent and the Genie Agent. In a separate schema, `tender_radar_gold.genie.search_documents`: a table function over `vector_search()` with filters, for the Genie Agent's Agent mode only (D9b) | `src/sql/agent_tools/`, `src/sql/genie/` |
+| 2.7 | `tenders_find` and `tenders_get` as SQL table functions in `tender_radar_gold.agent`; the `COMMENT` is the tool description; `response_format` and paging; actionable error rows. They serve the agent and the Genie Agent. In a separate schema, `tender_radar_gold.genie.search_documents`: a table function over `vector_search()` with filters, for the Genie Agent's Agent mode only (D9b). The two functions done on 6 December 2026, applied by `tender-radar-semantics`, with gold `tender_sections` and earlier TED numbers accepted (DR-64); `search_documents` after 2.4 | `src/sql/agent_tools/`, `src/sql/genie/` |
 
 Order (D20): 2.5, 2.6 and `tenders_find` and `tenders_get` of 2.7 first, on the data already in gold, while the sample is downloaded and labelled (2.1); then 2.2, 2.3, 2.4 and `search_documents`. Pipeline changes stay additive while the Phase 1 gate's seven daily runs are counted, and each deploy is tested with one run of the job.
 
