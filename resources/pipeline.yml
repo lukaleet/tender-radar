@@ -30,8 +30,8 @@ resources:
       name: tender-radar-daily
       description: >-
         Runs the pipeline after the daily upload. ingest.yml starts it as tender-radar-ingest,
-        which may run it and nothing else (D14). Later phases add tasks after the pipeline
-        (fit scoring, metric views).
+        which may run it and nothing else (D14). Fit scoring and the metric views run in jobs of
+        their own (resources/fit_scoring_job.yml, semantics_job.yml), so they never fail it.
       # Every job sets run_as (D12): this one runs as the principal that owns the pipeline.
       run_as:
         service_principal_name: ${var.ci_principal}

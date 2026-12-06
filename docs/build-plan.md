@@ -2,7 +2,7 @@
 
 `docs/plan.md` owns the design decisions. This file turns them into ordered work, records the decisions made on 2 and 3 December 2026 and what is still open. Evidence for every verified claim is in [spike-results.md](spike-results.md). Update this file at each phase gate.
 
-## Status (4 December 2026)
+## Status (5 December 2026)
 
 - Plan reviewed; the review's findings are resolved in `plan.md` (table below).
 - Verification spike, first round: tooling and agent packaging tested against the workspace. Spike objects deleted.
@@ -40,7 +40,12 @@
   - Certification is refused to the principal even on views it owns: it needs ASSIGN on `system.certification_status`, which only the owner holds and cannot grant here. The owner chose a job run as the owner, `tender-radar-certify`, which the semantics job starts; the four objects are certified, and a pipeline update keeps the tags (2.5d, 2.5e).
 - The owner spot-checked the 157 verdicts the same day and found them right.
 - At the owner's request Claude rechecked D17 and D23 the same day (2.5g). A recomputation written apart from gold gives every lot the same status, but the rules flagged real contracts stated with VAT and let placeholders of 0 and below and frameworks that add up several suppliers' offers through. The owner chose the refinements (D24, DR-56) and confirmed D23; Claude reviewed the 3 lots over 1 billion PLN the new rules let through. Sums of plausible awarded values are now 242.4, 299.4 and 360.9 billion PLN, with 3,926 lots left out; estimates count 135 billion PLN and leave out 507 lots.
-- Next: 2.6 and the two tool functions of 2.7.
+- Step 2.6 on 5 December 2026: the company profile and daily fit scoring (DR-63).
+  - The owner's upload of `company-profile.md` goes from the bronze `profile` Volume into gold `company_profile`, which keeps only the Profile and References sections, so the expected verdict on the demo tender reaches neither the scorer nor the agent.
+  - `tender-radar-fit-scoring`, a job of its own run as `tender-radar-ci` and started by a table update trigger whenever the pipeline updates gold `open_tenders`, scores up to 30 new open tenders of CPV 72 and 48 a run with `ai_query` and a JSON schema, appends each answer to silver `fit_score_log`, and gold `fit_scores` is the latest per notice. Qwen 3.5 122B was chosen on ten notices over gpt-oss-120b and Llama 3.3 70B (2.6b). Job parameters work as named markers in the SQL file (2.6c), and `ai_query` works as the principal (2.6a).
+  - The first three runs scored 61 of the 210 open target tenders: 10 strong, 15 possible, 22 weak, 14 none; each pipeline update works off 30 more (2.6d, 2.6e). Two empty answers were good when sent again, so failed notices are retried.
+  - The first scheduled `ingest` run, on 5 December 2026, was green but started at 14:24 UTC instead of 05:17, which is why scoring follows the table and not a clock (2.6e).
+- Next: the two tool functions of 2.7, `tenders_find` and `tenders_get`.
 
 ## Decisions made on 2 December 2026
 
@@ -180,7 +185,7 @@ Output: rows in `spike-results.md`. Spike objects went into spike schemas and we
 | 2.3 | Sections table and chunks via `ai_prep_search` (pinned), change data feed on | `src/pipeline/` |
 | 2.4 | AI Search endpoint and `HYBRID` index with Qwen3 embeddings, in the bundle; no `columns_to_sync`, which makes every redeploy want to recreate the index (0.17b) | `resources/search.yml` |
 | 2.5 | Semantics: gold column comments, `mv_tenders` and `mv_awards` (YAML 1.1) applied by a job SQL task, coverage caveat; a value status per won lot in gold and a review file for lots above 1 billion PLN, so sums cover plausible values only, with `buyer_spend` changed to match (D17, DR-56), and the same for estimates (D23, DR-62); the governed tag, Domain and Page by a setup script run as `tender-radar-ci`, the Domain tags and certification by the job, as none is a bundle resource and replacing a view drops its tags (0.8, 2.5d, 2.5e). Done on 4 December 2026; certification runs in the job `tender-radar-certify` as the owner (DR-20); the value rules refined after a recheck (D24, 2.5g) | `src/semantics/`, `resources/semantics_job.yml`, `src/pipeline/gold/`, `src/tender_radar/data/`, `scripts/setup_semantics.py` |
-| 2.6 | Company profile table loaded from [company-profile.md](company-profile.md) and the incremental fit scoring job (D4, D6) | `src/jobs/`, `resources/fit_scoring_job.yml` |
+| 2.6 | Company profile table loaded from [company-profile.md](company-profile.md) and the incremental fit scoring job (D4, D6). Done on 5 December 2026: Profile and References sections only, a job of its own started by a table update trigger, answers appended to a log, at most 30 notices a run (DR-63) | `src/pipeline/bronze/company_profile.sql`, `src/pipeline/gold/company_profile.sql`, `src/jobs/`, `resources/fit_scoring_job.yml` |
 | 2.7 | `tenders_find` and `tenders_get` as SQL table functions in `tender_radar_gold.agent`; the `COMMENT` is the tool description; `response_format` and paging; actionable error rows. They serve the agent and the Genie Agent. In a separate schema, `tender_radar_gold.genie.search_documents`: a table function over `vector_search()` with filters, for the Genie Agent's Agent mode only (D9b) | `src/sql/agent_tools/`, `src/sql/genie/` |
 
 Order (D20): 2.5, 2.6 and `tenders_find` and `tenders_get` of 2.7 first, on the data already in gold, while the sample is downloaded and labelled (2.1); then 2.2, 2.3, 2.4 and `search_documents`. Pipeline changes stay additive while the Phase 1 gate's seven daily runs are counted, and each deploy is tested with one run of the job.
@@ -226,7 +231,8 @@ Order (D20): 2.5, 2.6 and `tenders_find` and `tenders_get` of 2.7 first, on the 
 
 ## Next actions
 
-1. Watch the scheduled `ingest` runs from 5 December 2026 until seven in a row are green (the Phase 1 gate's first part).
+1. Watch the scheduled `ingest` runs from 5 December 2026 until seven in a row are green (the Phase 1 gate's first part). The first, on 5 December, was green; GitHub started it at 14:24 UTC instead of 05:17.
 2. Renew the local `tender-radar-ci` secret before it expires on 2 January 2027 (deploys stay local until 5.1, D15). The GitHub copy comes with the evaluation workflow (3.5) or `deploy.yml` (5.1), whichever is first; `deploy.yml` needs `uv` on the runner, as the bundle builds the parsers' wheel (DR-52).
 3. Rotate the `tender-radar-ingest` secret before it expires on 3 March 2027.
 4. Add a verdict for each new lot over 1 billion PLN that the daily run brings (about 5 a month); until then it stays out of the sums as `unreviewed`. `SELECT ... WHERE value_status = 'unreviewed'` on `awarded_lots`, and `estimate_status` on `tender_lots`, list them.
+5. From 12 December 2026, read the cost of fit scoring per notice in `system.billing.usage` and set `max_notices` (DR-63). After a change to the company profile: upload it ([part 1](architecture/1-ingest.md)), run the pipeline, then run `tender-radar-fit-scoring` with `rescore=true`.

@@ -146,7 +146,7 @@ Why these four for retrieval: each maps to one step of the retrieval design ([pa
 
 ### Context
 
-**Up front (pre-inference):** the company profile ([company-profile.md](../company-profile.md): service lines, turnover, references, certificates), the user's memories and a short glossary of Polish procurement terms. This is the small, always-relevant context Anthropic compares to Claude Code loading CLAUDE.md first (P3). The profile stays a Unity Catalog table, `tender_radar_gold.tenders.company_profile`, because the batch scoring job also reads it.
+**Up front (pre-inference):** the company profile ([company-profile.md](../company-profile.md): service lines, turnover, references, certificates), the user's memories and a short glossary of Polish procurement terms. This is the small, always-relevant context Anthropic compares to Claude Code loading CLAUDE.md first (P3). The profile stays a Unity Catalog table, `tender_radar_gold.tenders.company_profile`, because the batch scoring job also reads it. The table holds only the Profile and References sections of the file, so the expected verdict on the demo tender stays out of the agent's context ([part 3](3-document-intelligence.md#daily-fit-scoring)).
 
 **Just in time:** the three narrowing steps of [part 4](4-context-services.md#how-it-runs), driven by the agent.
 

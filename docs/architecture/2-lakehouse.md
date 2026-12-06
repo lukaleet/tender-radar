@@ -13,15 +13,15 @@ flowchart LR
         direction LR
         subgraph BR["tender_radar_bronze"]
             B1[("ted, fx, docs, profile<br/>landing Volumes")]
-            B2["notices_raw, rates_raw<br/>Auto Loader streaming tables"]
+            B2["notices_raw, rates_raw, profile_raw<br/>Auto Loader streaming tables"]
         end
         subgraph SI["tender_radar_silver"]
-            S1["tenders: eight parsed tables, quarantine"]
+            S1["tenders: eight parsed tables, quarantine,<br/>fit_score_log"]
             S2["documents: parsed, extracted, chunks"]
             S3["review: low-confidence values"]
         end
         subgraph GO["tender_radar_gold"]
-            G1["tenders: tender_lots, open_tenders,<br/>awarded_lots, buyer_spend, fx_rates,<br/>fit_scores, metric views"]
+            G1["tenders: tender_lots, open_tenders,<br/>awarded_lots, buyer_spend, fx_rates,<br/>company_profile, fit_scores, metric views"]
             G2["agent, genie, ai, eval"]
         end
     end
@@ -97,7 +97,7 @@ Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes
 | Catalog | Schemas | Holds |
 | --- | --- | --- |
 | `tender_radar_bronze` | `ted`, `fx`, `docs`, `profile` | One schema per source, each with a `landing` Volume and its Auto Loader tables: TED notices (a gzip JSON-lines file per publication date), ECB rates, hand-picked procurement documents, the company profile file |
-| `tender_radar_silver` | `tenders`, `documents`, `review` | Parsed notices, lots, buyers, CPV codes and sections; AI extractions, chunks and the AI Search index; low-confidence extractions |
+| `tender_radar_silver` | `tenders`, `documents`, `review` | Parsed notices, lots, buyers, CPV codes and sections, and every fit scoring answer (`fit_score_log`); AI extractions, chunks and the AI Search index; low-confidence extractions |
 | `tender_radar_gold` | `tenders`, `agent`, `genie`, `ai`, `eval` | Fact and dimension tables, metric views, fit scores, company profile (`tenders.company_profile`); the two tool functions only; `search_documents` for the Genie Agent's Agent mode, kept apart because the UC functions MCP server exposes every function in a schema; the Prompt Registry prompts and the model service, kept out of `agent` for the same reason; evaluation sets and results |
 
 `tender-radar-ci` owns every schema it deploys, and owning the catalogs gives the owner no rights inside them (1.1d), so the bundle grants the owner's rights per schema (DR-43). Who may do what is in [plan.md](../plan.md#governance-and-security).
@@ -109,7 +109,7 @@ Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes
 | Bronze | Streaming table via Auto Loader | One row per notice from the `notices.jsonl.gz` files, with the raw XML as text; raw bytes for documents; file path, ingest time | Incremental: each file is read once |
 | Silver | Streaming tables | Deterministic XML parsing ([part 3](3-document-intelligence.md#the-xml-parsers)) into notices, buyers, lots with their criteria, results and winners, CPV codes and text sections, the same records for both schemas (`notices.parse` picks the parser); placeholders become null and contact details stay out. Each notice is parsed once into a private table that the published tables unpack; the parsers reach the pipeline as a wheel the bundle builds. Expectations count rows that miss a field; notices no parser reads, a parser error and a notice with no publication date go to `quarantine` with the reason (DR-52) | No LLM where a parser is exact (P1); one odd notice cannot stop a day |
 | Silver (AI) | Streaming tables | `ai_parse_document` on procurement documents, `ai_extract` on notice free text and parsed documents ([part 3](3-document-intelligence.md)) | Streaming means each document is paid for once; `pipelines.reset.allowed = false` stops a full refresh from paying again (a full refresh is not refused; it leaves these tables as they are) |
-| Gold | Materialized views | Every lot of the latest contract notices (`tender_lots`, with an estimate status and `is_open`: deadline ahead, no result) and the open ones (`open_tenders`, read from it, so "open" is written once); every won lot of the latest result notices (`awarded_lots`, with a value status); buyer spend (`buyer_spend`: won lots per buyer and month from `awarded_lots`, filed under the lead buyer); exchange rates (`fx_rates`: one rate per currency and day, EUR and PLN); requirements from Phase 2. Values are converted with the rate of the publication date, and lots carry the labels the metric views group by: voivodeship, buyer type and group, CPV division name, from private reference views over CSV files in the wheel (DR-61). Every column is commented (DR-52) | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
+| Gold | Materialized views | Every lot of the latest contract notices (`tender_lots`, with an estimate status and `is_open`: deadline ahead, no result) and the open ones (`open_tenders`, read from it, so "open" is written once); every won lot of the latest result notices (`awarded_lots`, with a value status); buyer spend (`buyer_spend`: won lots per buyer and month from `awarded_lots`, filed under the lead buyer); exchange rates (`fx_rates`: one rate per currency and day, EUR and PLN); the company profile (`company_profile`: the Profile and References sections of the latest upload, with a version hash); requirements from Phase 2. Values are converted with the rate of the publication date, and lots carry the labels the metric views group by: voivodeship, buyer type and group, CPV division name, from private reference views over CSV files in the wheel (DR-61). Every column is commented (DR-52) | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
 
 **One pipeline, three catalogs.** Free Edition allows one active pipeline per type, so a single pipeline publishes to the bronze, silver and gold catalogs. Verified: the pipeline's default catalog takes bronze, and silver and gold tables are named `catalog.schema.table` (B2). Its private datasets are stored as hidden tables in `tender_radar_bronze.ted`. The current bundle template already follows this layout: the default Python template moved pipeline source code out of notebooks into source files ([bundle release notes](https://docs.databricks.com/aws/en/release-notes/dev-tools/bundles)).
 

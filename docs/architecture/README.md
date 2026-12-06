@@ -100,7 +100,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | 1 Ingest | GitHub Actions schedule | `tender-radar-ingest`, not an admin (D14) | The `ted` and `fx` landing Volumes: notices, rates, manifests |
 | 2 and 3 Pipeline | The ingest workflow, as `tender-radar-ingest` (`CAN_MANAGE_RUN` on the job `tender-radar-daily`) | `tender-radar-ci`, which deployed the pipeline | Bronze, silver and gold tables; from Phase 2 the silver AI tables, `review` and gold requirements |
-| 3 Fit scoring, 4 Semantics | Fit scoring and the index sync after the pipeline; the semantics job, and the setup script the first time, after a deploy | `tender-radar-ci`; the certify job as the owner (D12) | `fit_scores`, index sync; metric views and their Domain and certification tags; the governed tag, the Domain and the Page (part 7) |
+| 3 Fit scoring, 4 Semantics | Fit scoring when the pipeline updates gold `open_tenders` (a table update trigger); the index sync after the pipeline; the semantics job, and the setup script the first time, after a deploy | `tender-radar-ci`; the certify job as the owner (D12) | `fit_score_log` and the `fit_scores` view, index sync; metric views and their Domain and certification tags; the governed tag, the Domain and the Page (part 7) |
 | 5 and 6 Agent | A signed-in user | The app's service principal for four tools; the user for `tenders_analytics` | Lakebase run state, checkpoints, memories; MLflow trace records |
 | 7 Genie | A user in Genie | The user | Genie conversations only |
 | 8 Evaluation | Weekly workflow | The owner (`run_as`, D12), in a serverless job | MLflow runs, traces, LoggedModels, labeling sessions, gold `eval` tables |
