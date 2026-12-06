@@ -237,7 +237,7 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | MLflow 3 datasets, version tracking and labeling on Free Edition | Not tried | Settled: all work from a serverless job (0.18) |
 | Managed sessions and memory on Free Edition | Beta, enabled from the Previews page | Settled: not on, and the Previews page is not available; sessions and memory use a Lakebase project |
 | Managed MCP Servers preview | Public Preview | Settled: verified for UC functions, a Genie Agent and AI Search (query only) |
-| Search tool | The managed AI Search MCP tool takes no filters | Settled: a custom tool over the index query API |
+| Search tool | The managed AI Search MCP tool took no filters; since then the docs give it `_meta` filters set by the client and recommend the AI Bridge `VectorSearchRetrieverTool` (2.4a) | Settled (D25, 6 December 2026): a local tool over the index query API with typed filters (DR-22). With the AI Bridge filter format two of three models wrote wrong filters on 4 of 34 questions each where the typed tool was right (2.4b) |
 | Which LLMs Free Edition serves, and whether Unity AI Gateway fronts them | Not stated | Settled: the gateway serves 8 chat models, no Claude model |
 | Genie tool on behalf of the user from a bundle-deployed app | `user_api_scopes` is Public Preview | Settled: verified with `user_api_scopes: [genie]` (B7) |
 | Lakebase project from the bundle | `postgres_projects` fields are Beta; scale-to-zero is required | Settled: works, suspend at least 300 s (0.9) |
@@ -253,7 +253,7 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | Jobs that need a user identity when CI deploys | A non-admin principal can set `run_as` only to itself (0.19e) | Settled (D12): `tender-radar-ci` is a workspace admin; the evaluation job runs as the owner and reaches Genie's MCP tools (0.19g, 0.19h) |
 | Long-term memory tools | The template's memory tools need the managed memory store | Settled (D10): memories up front plus one `memory_update` tool over `AsyncPostgresStore` |
 | Prompt injection into memory | A tender document can carry instructions; Unity Gateway guardrails are not available here | Settled (D13): every memory write needs the user's approval; fallback, a quote check in code |
-| AI Search reranking | Listed as a feature, no details on the page | Treat as an experiment on variant C |
+| AI Search reranking | The docs give the parameters (`columns_to_rerank`), latency and a gain of about 10 to 15%, but no languages, price or release status (2.4a) | Measured on Polish against hybrid alone with the known-item queries of the Phase 2 gate; kept only if it helps, and optional, as the query falls back to unreranked results (DR-21) |
 | AI/BI dashboard from the bundle | The `dashboards` resource is in the v1.29.0 bundle schema but not yet deployed here | Deploy it in 5.5 (D19); fallback: build it in the UI and keep its exported JSON in the repo |
 
 ## Sources

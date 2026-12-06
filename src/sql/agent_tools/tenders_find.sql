@@ -7,7 +7,7 @@
 -- Parameters are written as tenders_find.<name> because a column of the same name would
 -- win. The SQL file task splits files at every semicolon, so this file has one, at the end.
 CREATE OR REPLACE FUNCTION tender_radar_gold.agent.tenders_find(
-  keywords STRING DEFAULT NULL COMMENT 'Words that must all appear in the title, a lot title, the buyer name, the buyer reference or the TED number, in any case, with or without Polish letters. Tenders with the words as one phrase come first. Polish stems work best, for example szpital or oprogramowanie. Examples: ZP 59/26, 777986-2026',
+  keywords STRING DEFAULT NULL COMMENT 'Exact words that must all appear in the title, a lot title, the buyer name, the buyer reference or the TED number, in any case, with or without Polish letters: for a tender you can name by its reference, its TED number or words of its title. Tenders with the words as one phrase come first. Polish stems work best, for example szpital or oprogramowanie. Examples: ZP 59/26, 777986-2026, elektronicznego obiegu dokumentow. Not for a subject or a requirement in your own words, such as tenders asking for ISO 27001: the text search tool searches the notice and document text by meaning',
   cpv STRING DEFAULT NULL COMMENT 'CPV code prefixes of 2 to 8 digits, separated by commas, matched against the main CPV of each lot. Examples: 72 (IT services), 72,48 (IT services and software), 33 (medical equipment)',
   voivodeship STRING DEFAULT NULL COMMENT 'Voivodeship (province) of the buyer, in Polish or English, or its start. Examples: Mazowieckie, Masovian, Silesian, slaskie',
   buyer STRING DEFAULT NULL COMMENT 'Part of the buyer name. Example: Szpital Uniwersytecki',
@@ -15,7 +15,8 @@ CREATE OR REPLACE FUNCTION tender_radar_gold.agent.tenders_find(
   max_value_pln DOUBLE DEFAULT NULL COMMENT 'Highest estimated value of the whole tender in PLN without VAT',
   deadline_from DATE DEFAULT NULL COMMENT 'Earliest deadline for tenders, as a date. Example: 2027-01-01',
   deadline_to DATE DEFAULT NULL COMMENT 'Latest deadline for tenders, as a date, the whole day included. Example: 2027-01-31',
-  min_fit STRING DEFAULT NULL COMMENT 'Lowest fit with the company to return: strong, possible or weak. Leaves out tenders without a score',
+  published_from DATE DEFAULT NULL COMMENT 'Earliest date the tender was published or last changed on TED, for new tenders. Example: 2026-11-30 for this week. Use it with sort_by newest',
+  min_fit STRING DEFAULT NULL COMMENT 'Lowest fit with the company to return: strong, possible or weak. Only when the user asks for tenders that fit the company: it leaves out every tender without a score, which is all but the open tenders of CPV divisions 72 and 48',
   status STRING DEFAULT 'open' COMMENT 'open (default): only tenders still taking bids. any: also closed and awarded ones',
   sort_by STRING DEFAULT 'fit' COMMENT 'fit (default: best fit first, then nearest deadline), deadline (earliest first), value (largest estimate first) or newest (latest published first)',
   page INT DEFAULT 1 COMMENT 'Page of 10 tenders, from 1',
@@ -39,7 +40,7 @@ RETURNS TABLE (
   total_matches INT COMMENT 'Number of tenders that match the filters',
   message STRING COMMENT 'On the last row of a page, how to get the next page. On a single row with no tender, what to change'
 )
-COMMENT 'Find Polish public tenders published on TED (tenders above the EU thresholds, from January 2024) by filters. Returns one row per tender, 10 per page, by default the open ones with the best fit for the company first. Use it to list or shortlist tenders, for example open IT tenders in a voivodeship, tenders of one buyer, tenders closing in a given month, or a tender by title words or its buyer reference such as ZP 59/26. Every filter is optional and filters combine with AND. Then call tenders_get with a tender_id for the details and the text. fit is a model judgement from the notice text for open tenders of CPV divisions 72 and 48 only. Do not add up rows for totals or statistics: use the analytics tool. Cite tenders by tender_id with ted_url. message says how to get the next page, or what to change when nothing matches'
+COMMENT 'Find Polish public tenders published on TED (tenders above the EU thresholds, from January 2024) by filters. Returns one row per tender, 10 per page, by default the open ones with the best fit for the company first. Use it to list or shortlist tenders by what is known about them, for example open IT tenders in a voivodeship, tenders of one buyer, tenders closing in a given month, tenders published since a date, or a tender by its buyer reference such as ZP 59/26, its TED number or words of its title. To find tenders by a subject or a requirement described in words, use the text search tool, then filter or read them here. Every filter is optional and filters combine with AND. Then call tenders_get with a tender_id for the details and the text. fit is a model judgement from the notice text for open tenders of CPV divisions 72 and 48 only: a shortlist hint, so check the conditions with tenders_get before calling a tender a match. Do not add up rows for totals or statistics: use the analytics tool. Cite tenders by tender_id with ted_url. message says how to get the next page, or what to change when nothing matches'
 RETURN
 WITH args AS (
   SELECT
@@ -136,6 +137,7 @@ matches AS (
     AND (tenders_find.max_value_pln IS NULL OR t.estimated_value_pln <= tenders_find.max_value_pln)
     AND (tenders_find.deadline_from IS NULL OR t.deadline >= CAST(tenders_find.deadline_from AS TIMESTAMP))
     AND (tenders_find.deadline_to IS NULL OR t.deadline < CAST(date_add(tenders_find.deadline_to, 1) AS TIMESTAMP))
+    AND (tenders_find.published_from IS NULL OR t.published >= tenders_find.published_from)
     AND (c.fit_key IS NULL OR f.fit_score >= CASE c.fit_key WHEN 'strong' THEN 3 WHEN 'possible' THEN 2 ELSE 1 END)
 ),
 ranked AS (
