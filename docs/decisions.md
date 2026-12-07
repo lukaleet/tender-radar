@@ -271,8 +271,9 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** The pipeline sends at most 10 new procurement documents a day to `ai_parse_document` and `ai_extract`, chosen in SQL before any AI call. Notices are not capped: their XML is parsed without AI Functions.
 - **Why:** A document costs about 0.4 to 0.8 DBU when parsed and extracted once (0.6), so 10 cost at most about 8 DBU, roughly what the SQL warehouse used on 3 December. That day came to about 48 DBU with no quota stop, but Free Edition does not publish its quota in DBU, and a stop would take the agent and Genie down for the rest of the day too. Repeated calls cost far more than single ones (12.3 DBU of test parsing on 3 December), which the reset guard (DR-17) prevents.
 - **Rejected:** no cap (one large batch could stop compute for the day).
-- **Next:** check billing after the first week of Phase 2 and raise the cap if days stay well clear of a stop. The cap is the documents job's `max_documents` parameter (DR-69).
-- **Evidence:** 0.6. **Status:** Accepted, 3 December 2026 (set from the measurement, as the build plan asked).
+- **Measured (2.2e, 6 December 2026):** the estimate was about six times too low for a real SWZ under the 2.2 schema. The documents job's first run used 66.0 DBU: `ai_parse_document` 25.95 for 20 files (769 pages, about 0.034 DBU a page, as in 0.6) and `ai_extract` 40.0 for 16 extractions and one cut off (1.71 million characters), so about 1.3 DBU to parse and 2.4 to extract an SWZ, about 3.7 in all, and a day of 10 about 37 DBU. Extraction on the 35 sample notices used 38.3 DBU, about 1.1 a notice. The day used about 150 DBU (AI Functions 104.8, fit scoring 27, SQL 13) with no quota stop, and a pipeline update after about 95 DBU ran normally.
+- **Next:** the cap stays at 10: the sample ends on 8 December, and afterwards only uploaded files (DR-70) use it. Check billing again once the notices of the open tenders are worked through (DR-70). The cap is the documents job's `max_documents` parameter (DR-69).
+- **Evidence:** 0.6, 2.2e. **Status:** Accepted, 3 December 2026 (set from the measurement, as the build plan asked); cost measured on 6 December 2026, cap kept.
 
 ### DR-18 Fit scoring as an incremental job
 - **Decision:** A job step scores open notices that have no score yet with `ai_query` and a fixed prompt and MERGEs the result; a manual "rescore all" exists.
@@ -294,10 +295,11 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - Four defined levels are steadier from a model than a number from 0 to 100, and `fit_score` still gives `tenders_find` an order.
   - Appending calls the model once per notice, where a MERGE may read its source twice; the log keeps inputs and answers for the evaluation and for comparing prompts and models.
   - The cap bounds a day's AI spend while the cost per notice is unknown: `system.billing.usage` lags by up to a day, so the cap is checked after the first week, as for documents (DR-41). 30 notices took about 75 seconds.
+  - Measured on 7 December 2026 (2.6g): about 0.05 DBU a notice, so a run of 30 costs about 1.5 DBU. The cap stays, as it bounds a rescore, which is the only large run.
   - The file also explains why the company was chosen and states the expected verdict on the demo tender, which neither the scorer nor the agent may see.
   - The instructions are a literal inside one SQL statement that the job runs; the agent's prompt, which people edit and evaluate, uses the Prompt Registry (4.5).
 - **Rejected:** a task in `tender-radar-daily`; a fixed schedule (the upload's start moves by hours); the job completion trigger (Beta); a MERGE into a `fit_scores` table; a score from 0 to 100; gpt-oss-120b and Llama 3.3 70B; sending the whole profile file; a materialized view (DR-18).
-- **Evidence:** 2.6a to 2.6e. **Status:** Accepted by Claude, 5 December 2026, while building 2.6 (D4, D6). Measured against blind labels and the instructions revised on 6 December 2026 (DR-65).
+- **Evidence:** 2.6a to 2.6e, 2.6g. **Status:** Accepted by Claude, 5 December 2026, while building 2.6 (D4, D6). Measured against blind labels and the instructions revised on 6 December 2026 (DR-65).
 
 ### DR-65 Fit scoring measured against blind labels, and instructions v2
 - **Decision:**
@@ -364,7 +366,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - A bid manager downloads the SWZ of a tender they consider anyway; a drop into a folder, read by the next run, keeps that step to one action.
   - Same schema and version on both inputs: one scorer, one gold table, and the labels measure the notice too, as the share of each tender's requirements its notice states.
 - **Rejected:** fetching documents by script (DR-59, 2.2c); extraction for every Polish notice (quota; the use case is CPV 72 and 48); separate notice labels (the SWZ labels are the truth for the tender); a file list entry and a commit for every new SWZ (kept for the labelled sample only, whose checksums keep the measurement fixed); `ai_classify` for file roles.
-- **Evidence:** 2.2c; 2.2d: the notices of the 35 labelled tenders give award criteria and the deposit nearly as well as the SWZ, references half as often and certificates rarely, and a silent notice mostly comes back as unknown, not as "not required". **Status:** Accepted, 6 December 2026 (the owner accepted the recommendation, D27). The switch to `notice_scope: open`, and `max_notices`, wait for the notices' cost in billing (7 December).
+- **Evidence:** 2.2c; 2.2d: the notices of the 35 labelled tenders give award criteria and the deposit nearly as well as the SWZ, references half as often and certificates rarely, and a silent notice mostly comes back as unknown, not as "not required". 2.2e: about 1.1 DBU a notice. **Status:** Accepted, 6 December 2026 (the owner accepted the recommendation, D27). `notice_scope: open` since 7 December 2026, with `max_notices` kept at 40: about 44 DBU a day, so the 175 open target notices not yet read are worked through in about six days, net of the 10 or so new ones a day, which then cost about 13 DBU a day (2.2e).
 
 ## Semantics
 

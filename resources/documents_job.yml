@@ -33,17 +33,17 @@ resources:
       parameters:
         - name: max_documents
           # Files a step may take a day (UTC), counted across runs and retries: serverless
-          # retries a failed task on its own (2.2b). About 0.4 to 0.8 DBU a document parsed and
-          # extracted once (0.6, DR-41).
+          # retries a failed task on its own (2.2b). About 3.3 DBU an SWZ parsed and extracted
+          # once (6 December 2026: 66 DBU for 20 parses and 16 extractions, 2.2e, DR-41).
           default: "10"
         - name: max_notices
-          # Notices are short texts, so ai_extract on one costs far less than a document
-          # (not yet measured from billing, 2.2d).
+          # About 1.1 DBU a notice (38 DBU for 35, 2.2e): 40 a day clears the open backlog in
+          # about six days, then the 10 or so new notices a day cost about 13 DBU (DR-70).
           default: "40"
         - name: notice_scope
-          # sample: only the notices of the labelled tenders, to measure what a notice alone
-          # gives (2.2d); open: also every open tender of CPV 72 and 48 (DR-70).
-          default: sample
+          # sample: only the notices of the labelled tenders, as measured in 2.2d; open: also
+          # every open tender of CPV 72 and 48, newest first (DR-70).
+          default: open
       environments:
         - environment_key: default
           spec:
