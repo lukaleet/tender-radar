@@ -114,7 +114,7 @@ AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and 
 
 **Semantic layer first (P4).** Genie and the agent are only as good as the metadata they read, so the gold layer carries:
 
-- Table and column comments in plain business language (for example, what `wadium_amount` means and in which currency), written in the pipeline's gold SQL, so every refresh keeps them.
+- Table and column comments in plain business language (for example, what a requirement's `amount` means for a deposit and in which currency), written in the SQL that creates each gold table or view, the pipeline's or a job's, so every refresh keeps them.
 - Unity Catalog metric views as the source of every number the system reports ([metric views](https://docs.databricks.com/aws/en/uc-semantics/metric-views/)).
 - Example SQL and text instructions inside the Genie Agent for the 10 to 15 most common questions.
 - Genie benchmarks: a fixed question set to test the Genie Agent after each curation change.

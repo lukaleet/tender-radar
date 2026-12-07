@@ -140,7 +140,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Decision:** A hand-curated SWZ sample carries document extraction and its evaluation. The agent says when a tender's requirements exist only in its documents and gives the link. Automatic SWZ fetching from the two largest platforms (platformazakupowa.pl, ezamowienia.gov.pl) is a later step, after checking their terms.
 - **Why:** 28 of 50 notices state no requirement themselves, and the documents sit on about 20 platforms with no common API.
 - **Rejected:** scraping all platforms now.
-- **Evidence:** 0.13, 0.13c; 2.1a (the platforms' `robots.txt`: platformazakupowa.pl disallows its file path and logintrade its attachments, so automatic fetching from them needs their consent, not only a reading of their terms). **Status:** Accepted, 3 December 2026 (D8).
+- **Evidence:** 0.13, 0.13c; 2.1a (the platforms' `robots.txt`: platformazakupowa.pl disallows its file path and logintrade its attachments, so automatic fetching from them needs their consent, not only a reading of their terms). **Status:** Accepted, 3 December 2026 (D8). Settled by DR-59 and DR-70: the largest platforms refuse fetching, so nothing is fetched by script; every open target tender gets requirements from its notice, and an SWZ a person drops into a `swz/` folder adds the rest.
 
 ### DR-44 TED packages for the daily run and the backfill; search as the check
 - **Decision:** The fetcher (`ingest/`, `python -m ingest`) reads TED's daily XML package for each publication date and, for the backfill, the monthly packages, which are tars of the daily ones. It keeps notices with a buyer in Poland: for eForms, the country of a buyer organisation (the `ContractingParty` ID looked up in `efac:Organizations`) is POL; for the old schema, `ISO_COUNTRY` is PL. Search still runs, about three requests a day: its `ojs-number` names the package, and its list of the day's Polish notices is the check the manifest records (the month's total for the backfill). A failed check exits with code 3 after the files are written. The PDF that TED renders is not fetched: it repeats the XML.
@@ -257,7 +257,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 
 ### DR-16 Chunking with `ai_prep_search`, pinned
 - **Decision:** Chunk parsed documents with `ai_prep_search` (Beta, version pinned); embed `chunk_to_embed`, return `chunk_to_retrieve`.
-- **Why:** Semantic chunks with title and section context; runs in the serverless pipeline.
+- **Why:** Semantic chunks with title and section context; ran in a serverless pipeline in the spike (0.3). It is an AI call on every parse, so under DR-69 it belongs in the documents job rather than the pipeline; settled when 2.3 is built.
 - **Rejected:** fixed-size chunking in SQL (kept as the fallback). Known limit: table-heavy DOCX chunks run long (up to 18,900 characters).
 - **Evidence:** 0.3, 0.4. **Status:** Accepted, 3 December 2026.
 
@@ -268,7 +268,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Evidence:** 0.5. **Status:** Accepted, 3 December 2026. Superseded on 6 December 2026 by DR-69 (D26): a pipeline update reads every file that is waiting, so streaming tables could not keep to the daily cap of DR-41, and documents are parsed and extracted in a job of their own with append-only logs.
 
 ### DR-41 A daily cap of 10 procurement documents, to start
-- **Decision:** The pipeline sends at most 10 new procurement documents a day to `ai_parse_document` and `ai_extract`, chosen in SQL before any AI call. Notices are not capped: their XML is parsed without AI Functions.
+- **Decision:** At most 10 new procurement documents a day go to `ai_parse_document` and `ai_extract`, chosen before any AI call: first in the pipeline, since 6 December 2026 in the documents job (`max_documents`, DR-69), counted across runs and retries. Parsing the notices' XML needs no AI; extracting their requirement sections, added on 6 December 2026, has a cap of its own, 40 a day (`max_notices`, DR-70).
 - **Why:** A document costs about 0.4 to 0.8 DBU when parsed and extracted once (0.6), so 10 cost at most about 8 DBU, roughly what the SQL warehouse used on 3 December. That day came to about 48 DBU with no quota stop, but Free Edition does not publish its quota in DBU, and a stop would take the agent and Genie down for the rest of the day too. Repeated calls cost far more than single ones (12.3 DBU of test parsing on 3 December), which the reset guard (DR-17) prevents.
 - **Rejected:** no cap (one large batch could stop compute for the day).
 - **Measured (2.2e, 6 December 2026):** the estimate was about six times too low for a real SWZ under the 2.2 schema. The documents job's first run used 66.0 DBU: `ai_parse_document` 25.95 for 20 files (769 pages, about 0.034 DBU a page, as in 0.6) and `ai_extract` 40.0 for 16 extractions and one cut off (1.71 million characters), so about 1.3 DBU to parse and 2.4 to extract an SWZ, about 3.7 in all, and a day of 10 about 37 DBU. Extraction on the 35 sample notices used 38.3 DBU, about 1.1 a notice. The day used about 150 DBU (AI Functions 104.8, fit scoring 27, SQL 13) with no quota stop, and a pipeline update after about 95 DBU ran normally.
@@ -338,7 +338,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - Polish keeps the values close to the SWZ's wording, which the citation backs, where translating while extracting would add an error. The labels' `scope` and certificate names are in English, so those are compared by meaning.
   - In the wheel, like the reference files (DR-61): the pipeline reads exactly the committed text, the wheel's version changes with it, and tests check it against the limits `ai_extract` documents (its types, enums as `labels`, 12 levels, 256 fields, instructions under 20,000 characters) without Spark. The build plan had named `src/semantics/extraction/`, which holds what the semantics job applies and which the pipeline does not read.
 - **Rejected:** the first, flat schema; English text values; a free-text value basis; a status enum with a "not stated" value (an empty value says that, and a label to pick invites a guess); the schema inline in the pipeline's SQL.
-- **Evidence:** the `ai_extract` documentation (schema format, options and limits, read 6 December 2026); 2.1c. Not yet run. **Status:** Proposed, 6 December 2026: the owner reads it before the first run, which is the headline score; changes after any output is read count as tuning (DR-60).
+- **Evidence:** the `ai_extract` documentation (schema format, options and limits, read 6 December 2026); 2.1c; first run on 6 December 2026 (2.2b, version `74e546a5080b`). **Status:** Accepted, 6 December 2026: the first run went ahead with it unchanged, as the owner let it (D22); changes after any output is read count as tuning (DR-60).
 
 ### DR-69 Documents parsed and extracted in a job of its own, the file list in the wheel
 - **Decision:** The job `tender-radar-documents` (`src/jobs/documents.py`, `resources/documents_job.yml`) parses and extracts procurement documents, not the pipeline. It runs as `tender-radar-ci`, a Python file on serverless compute with the parsers' wheel installed, started by the same table update trigger as fit scoring.
@@ -605,7 +605,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - "All lots" and "the whole tender" mean the same, and the labels use either; the notice's lot count settles it without a judgement call.
   - The review threshold for low confidence (DR-15) is set from the first run's numbers, before any value reaches gold.
 - **Rejected:** an LLM judge for text equivalence (cost and variance, and nothing it decides is in the gate); exact string comparison of text (it would score the language); lots compared as written (a right answer written "1,2" for a two-lot tender would count as wrong).
-- **Evidence:** tests on answers made from the labels themselves, all 35 right, and on small changes to them (`tests/test_extraction_score.py`). No run yet. **Status:** Proposed, 6 December 2026, with DR-67.
+- **Evidence:** tests on answers made from the labels themselves, all 35 right, and on small changes to them (`tests/test_extraction_score.py`); first used on the 16 SWZ extractions and the 35 notices of 6 December 2026 (2.2b, 2.2d). **Status:** Accepted, 6 December 2026, with DR-67: the first run went ahead with the rules unchanged.
 
 ## Paths not taken
 

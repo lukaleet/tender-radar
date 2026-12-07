@@ -71,10 +71,10 @@ sequenceDiagram
     G->>LLM: question with the context and five tool definitions
     LLM-->>G: call tenders_get for 777986-2026
     G->>F: tenders_get
-    F-->>G: current version 833977-2026: overview, fit, lots, list of sections
-    LLM-->>G: call tenders_get for 833977-2026, sections selection_criteria and guarantee
+    F-->>G: current version 833977-2026: overview, fit, lots, list of sections and requirements
+    LLM-->>G: call tenders_get for 833977-2026, sections requirements and selection_criteria
     G->>F: tenders_get
-    F-->>G: those sections only; from 2.2 also requirements, each with its page
+    F-->>G: one row per requirement with its SWZ page, then the notice section
     LLM-->>G: call tenders_search_text for consortium rules, tender 833977-2026
     G->>S: hybrid query with filters
     S-->>G: two chunks with section and page
@@ -124,7 +124,7 @@ P5: few, consolidated, concise.
 | Tool | How it is wired | Runs as | Returns |
 | --- | --- | --- | --- |
 | `tenders_find` | `uc_function` binding in `agent.toml` (the runtime calls the managed UC functions MCP server); a SQL table function on gold | App service principal, with `EXECUTE` only | One row per tender: ID, title, buyer, voivodeship, deadline, estimated value, lots, fit, TED link; 10 per page, and a message for the next page or for what to change |
-| `tenders_get` | Same | App service principal, with `EXECUTE` only | First an overview, the fit, the lots and the list of sections; then the text of the requested sections only; the extracted requirement fields with citations join with 2.2 |
+| `tenders_get` | Same | App service principal, with `EXECUTE` only | First an overview, the fit, the lots and the list of sections; then the text of the requested sections only; with `requirements`, one row per extracted requirement with its source, the SWZ page or the notice's words, and its confidence (2.2, DR-71) |
 | `tenders_search_text` | Local tool in `agent/tools/` over the AI Search query API: hybrid, with metadata filters | App service principal | Tender ID, section, page, chunk text; few results |
 | `tenders_analytics` | `genie_agent` binding (the runtime calls the Genie Conversation API) | The signed-in user, through `user_api_scopes: [genie]` (verified) | Genie's answer and its SQL, as a short summary |
 | `memory_update` | Local tool in `agent/tools/` over LangGraph's `AsyncPostgresStore` on Lakebase (D10) | App service principal, writing only the signed-in user's namespace | The fact stored or removed |

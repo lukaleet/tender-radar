@@ -1,6 +1,6 @@
 # Tender Radar: GenAI & Context Engineering Architecture on Databricks Free Edition
 
-Lukasz · updated 4 December 2026. This file is the overview and the source of truth for decisions: goals, principles, Free Edition constraints, governance, delivery and open questions. The design of each part of the system is in [architecture/](architecture/README.md), one document per numbered part of the reference architecture. Why each choice was made is in [decisions.md](decisions.md), and the evidence for every verified claim is in [spike-results.md](spike-results.md). The [design doc](https://claude.ai/artifact/5Rw25fudAxRMARdvG9hVky) mirrors this overview and links to the part documents (synced 4 December 2026).
+Updated 7 December 2026. This file is the overview and the source of truth for decisions: goals, principles, Free Edition constraints, governance, delivery and open questions. The design of each part of the system is in [architecture/](architecture/README.md), one document per numbered part of the reference architecture. Why each choice was made is in [decisions.md](decisions.md), and the evidence for every verified claim is in [spike-results.md](spike-results.md).
 
 ## Summary
 
@@ -78,7 +78,7 @@ Verified in this workspace:
 - One pipeline publishing to the three layer catalogs: default catalog for bronze, `catalog.schema.table` names for silver and gold.
 - Catalogs: `CREATE CATALOG` in SQL works (Default Storage). The bundle's `catalogs` resource and the catalogs API fail: "Metastore storage root URL does not exist". Schemas and Volumes deploy from the bundle.
 - ECB rates: the ECB Data API returns daily EUR/PLN as CSV from an ordinary machine (the GitHub Actions case).
-- Documents: `ai_parse_document` 2.0, `ai_extract` 2.1 with page citations and `ai_prep_search` on a real Polish SWZ, in a serverless pipeline; streaming tables with `pipelines.reset.allowed = false` process each new file once and keep their rows through a full refresh.
+- Documents: `ai_parse_document` 2.0, `ai_extract` 2.1 with page citations and `ai_prep_search` on a real Polish SWZ, in a serverless pipeline; streaming tables with `pipelines.reset.allowed = false` process each new file once and keep their rows through a full refresh. The AI work later moved into a job of its own, as a pipeline update could not keep to a daily cap (DR-69); the same functions run there as `tender-radar-ci` (2.2b).
 - Semantics: a metric view (YAML 1.1, Polish synonyms) queried with `MEASURE()`, also from a SQL table function; a Domain, a Page and a certification, after which Genie One found the certified view by itself.
 - MLflow 3 in a serverless job: a UC evaluation dataset, `mlflow.genai.evaluate()` with built-in and custom judges, spans uploaded, a LoggedModel linked to its traces and a labeling session.
 - TED: 596 open Polish tenders in 30 days in the target divisions; search needs back-off on 429. The daily and monthly XML packages hold exactly the Polish notices that search lists, so the fetcher reads packages and checks them against search (1.2a, 1.2b).
@@ -90,7 +90,7 @@ Verified in this workspace:
 
 Phase 0, third round (3 December 2026; evidence in `spike-results.md`):
 
-- [x] `ai_parse_document`, `ai_extract` (v2.1) and `ai_prep_search` (Beta) on sample documents. Cost per document: waiting for billing data.
+- [x] `ai_parse_document`, `ai_extract` (v2.1) and `ai_prep_search` (Beta) on sample documents. Cost per document: about 0.4 to 0.8 DBU estimated (0.6); about 3.7 measured for a real SWZ under the 2.2 schema (2.2e).
 - [x] `pipelines.reset.allowed = false` on AI tables: a full refresh is not refused, but the guarded tables keep their rows and nothing is paid for again.
 - [x] A metric view (YAML 1.1) queried with `MEASURE()` and attached to the Genie Agent; a UC SQL function can query it.
 - [x] A Domain, a Page and a certification, by script.
@@ -135,9 +135,10 @@ The [reference architecture](reference-architecture.png) has eight numbered part
 
 ```
 Ingest:    TED XML packages and ECB rates -> GitHub Actions (daily fetch, checked against TED search, as tender-radar-ingest) -> landing Volumes in the bronze catalog -> the job tender-radar-daily
-Pipeline:  Bronze (Auto Loader) -> Silver (eForms and old-schema XML parsers, checks) -> Silver AI (parse, extract, chunk) -> Gold (tables, metric views)
+Pipeline:  Bronze (Auto Loader) -> Silver (eForms and old-schema XML parsers, checks) -> Gold (tables; metric views from the semantics job)
+Jobs:      after each pipeline update: documents (ai_parse_document and ai_extract on SWZ files and notice text, capped a day,
+           into append-only logs, then the gold tender_requirements view) and fit scoring (ai_query on new notices)
 Context:   AI Search index (hybrid, Delta Sync) | UC table functions over gold | Genie Agent (over the metric views)
-           + Daily fit scoring (incremental job with ai_query, no agent)
 Doors:     Tender Radar agent: Agent Bricks template on Databricks Apps (LangGraph, 5 tools, chat UI, every claim cited)
              + run state, sessions and memory on Lakebase; model calls through a UC model service
            Genie Agent: the same functions, metric views and extracted tables, in Databricks; Agent mode also searches documents through the dbsql MCP
@@ -151,7 +152,7 @@ Each part has its own document, in the same order: where it sits, how it runs, t
 | --- | --- | --- |
 | 1. Ingest outside the platform | TED's XML packages and ECB rates, fetched by GitHub Actions, checked against TED search and uploaded as `tender-radar-ingest`; the backfill; the two corpora, notices and procurement documents | [1-ingest.md](architecture/1-ingest.md) |
 | 2. Tender data lakehouse | One catalog per medallion layer and one pipeline publishing to all three; the gold tables; coverage, and the value status of awarded values that are publisher errors (D17) | [2-lakehouse.md](architecture/2-lakehouse.md) |
-| 3. Extract-first document intelligence | The two XML parsers; `ai_parse_document`, `ai_extract` 2.1 and the extraction schema; `ai_prep_search` chunks; the sections table; daily fit scoring; the daily document cap | [3-document-intelligence.md](architecture/3-document-intelligence.md) |
+| 3. Extract-first document intelligence | The two XML parsers; the documents job: `ai_parse_document` and `ai_extract` 2.1 on SWZ files and on the requirement sections of notices, capped a day, and gold `tender_requirements`; the extraction schema; `ai_prep_search` chunks; the sections table; daily fit scoring | [3-document-intelligence.md](architecture/3-document-intelligence.md) |
 | 4. Context services | Retrieval in three steps (filter, search, read); the hybrid AI Search index; `tenders_find` and `tenders_get`; the metric views as the single source of numbers; the Genie Agent and its tuning | [4-context-services.md](architecture/4-context-services.md) |
 | 5 and 6. The agent and its chat app | One agent on the Agent Bricks default template, deployed by the bundle; five tools; context up front and just in time; run state, sessions and memory on Lakebase; the model service; the chat UI | [5-agent-and-chat-app.md](architecture/5-agent-and-chat-app.md) |
 | 7. Genie and dashboards | The Genie Agent in Chat and Agent mode, Genie One and its MCP server, Genie Ontology (certification, a Domain, a glossary Page), AI/BI dashboards | [7-genie-and-dashboards.md](architecture/7-genie-and-dashboards.md) |
@@ -189,9 +190,9 @@ tender-radar/
 ├── databricks.yml              # bundle: one target, variables
 ├── resources/                  # schemas, Volumes, pipeline, jobs, AI Search, Genie Agent, Lakebase project, model service, experiments, agent app, AI/BI dashboard
 ├── src/
-│   ├── tender_radar/           # notice parsers (eForms, old schema) and reference data with the value reviews (data/): plain Python the pipeline calls, tested in tests/
+│   ├── tender_radar/           # notice parsers (eForms, old schema), reference data with the value reviews, the extraction schema and instructions and the document file list (data/): plain Python the pipeline and jobs import from the wheel, tested in tests/
 │   ├── pipeline/               # bronze/silver/gold as .py/.sql source files
-│   ├── jobs/                   # SQL the jobs run: fit scoring (fit_scoring.sql)
+│   ├── jobs/                   # what the jobs run: fit scoring (fit_scoring.sql), the documents job (documents.py) and gold tender_requirements (requirements.sql)
 │   ├── sql/agent_tools/        # UC table functions: tenders_find, tenders_get
 │   ├── sql/genie/              # search_documents, for the Genie Agent's Agent mode
 │   └── semantics/              # metric views, Domain and certification tags (SQL the semantics job runs), the glossary Page, Genie Agent and dashboard JSON
@@ -248,7 +249,7 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | Target CPV divisions and company profile | Not decided | Settled (D6): the fictional Radarek Software, divisions 72 and 48; see [company-profile.md](company-profile.md) |
 | Genie cost on the Free Edition quota | Genie One is billed as Chat in Genie One; on 2 December a handful of Genie questions came to 9.2 DBU (`GENIE_FREE_USAGE`), the largest item that day (0.6) | Run variants A and D only in the weekly evaluation and watch the quota |
 | Clearing old tool results | No built-in in the CLI templates | Implement in the graph; watch token counts in traces |
-| Procurement documents beyond TED notices | No uniform API found; they sit on buyer platforms | Curate a sample by hand; check each platform's terms before automating |
+| Procurement documents beyond TED notices | No uniform API found; they sit on buyer platforms | Settled: the largest platforms refuse fetching in `robots.txt` (2.1a), so nothing is fetched by script (DR-59); every open target tender gets requirements from its notice, and an SWZ adds the rest when someone drops it into the Volume (DR-70) |
 | OAuth federation for CI on Free Edition | Not possible without an account console | Settled (D11): the workspace service principal `tender-radar-ci` with an OAuth secret works (0.19) |
 | Jobs that need a user identity when CI deploys | A non-admin principal can set `run_as` only to itself (0.19e) | Settled (D12): `tender-radar-ci` is a workspace admin; the evaluation job runs as the owner and reaches Genie's MCP tools (0.19g, 0.19h) |
 | Long-term memory tools | The template's memory tools need the managed memory store | Settled (D10): memories up front plus one `memory_update` tool over `AsyncPostgresStore` |

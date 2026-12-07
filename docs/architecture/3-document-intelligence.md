@@ -9,13 +9,14 @@ flowchart LR
     BR["2 Bronze<br/>notices_raw, docs landing Volume"]
     PROF[("Company profile<br/>gold tenders.company_profile")]
 
-    subgraph P3["3 Extract-first document intelligence, in the pipeline and two jobs"]
+    subgraph P3["3 Extract-first document intelligence: parsers in the pipeline, AI in two jobs"]
         XP["XML parsers<br/>eForms and TED_EXPORT,<br/>plain Python in a UDF"]
         EX["Expectations and quarantine"]
         DP["ai_parse_document 2.0<br/>SWZ files, in the documents job"]
         AE["ai_extract 2.1<br/>citations, confidence"]
         CK["ai_prep_search<br/>context-enriched chunks"]
         RQ["Review queue<br/>low-confidence values"]
+        TR["tender_requirements view<br/>one row per value, the SWZ first"]
         SEC["Sections table<br/>notice and document sections"]
         FIT["Daily fit scoring job<br/>ai_query on new notices,<br/>appended to a log"]
     end
@@ -30,6 +31,8 @@ flowchart LR
     DP --> CK
     XP -->|"notice free text"| AE
     AE --> RQ
+    AE --> TR
+    TR --> SI
     XP --> SEC
     DP --> SEC
     EX --> SI

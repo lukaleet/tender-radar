@@ -18,7 +18,7 @@ flowchart LR
         DB["AI/BI dashboards"]
     end
 
-    CTX["4 Context services<br/>metric views, tenders_find, tenders_get,<br/>requirements tables, AI Search index"]
+    CTX["4 Context services<br/>metric views, tenders_find, tenders_get,<br/>tender_requirements, AI Search index"]
     EV["8 Evaluation<br/>variants A and D"]
 
     U --> GAC
@@ -54,7 +54,7 @@ sequenceDiagram
     rect rgb(240, 244, 248)
     Note over U,WH: Chat mode
     U->>GA: "Which IT tenders close next week, and what deposit do they need?"
-    GA->>WH: SQL over mv_tenders with MEASURE(), tenders_find, gold requirements
+    GA->>WH: SQL over mv_tenders with MEASURE(), tenders_find, tender_requirements
     WH-->>GA: rows
     GA-->>U: answer with the SQL and the source page of each value
     end

@@ -1,15 +1,15 @@
 # Part 2: the tender data lakehouse
 
-One catalog per medallion layer, filled by one serverless pipeline that publishes to all three. Bronze holds the landed files, read once; silver holds the parsed notices and, from Phase 2, the cited requirements and search chunks; gold holds small, query-ready tables for the agent, Genie and dashboards. [Back to the architecture](README.md)
+One catalog per medallion layer. One serverless pipeline publishes the XML to all three, and the jobs of [part 3](3-document-intelligence.md) append their AI results to logs in silver, with views over them in gold. Bronze holds the landed files, read once; silver holds the parsed notices and the logs of document extraction and fit scoring; gold holds small, query-ready tables and views for the agent, Genie and dashboards. [Back to the architecture](README.md)
 
 ## Where it sits
 
 ```mermaid
 flowchart LR
     ING["1 Ingest<br/>landing files, then the job"]
-    PAR["3 Parsers and AI Functions<br/>called by the pipeline"]
+    PAR["3 XML parsers in the pipeline;<br/>AI Functions in the documents<br/>and fit scoring jobs"]
 
-    subgraph P2["2 Lakehouse: one pipeline, tender-radar, run by the job tender-radar-daily"]
+    subgraph P2["2 Lakehouse: the pipeline tender-radar, run by the job tender-radar-daily, and the jobs of part 3"]
         direction LR
         subgraph BR["tender_radar_bronze"]
             B1[("ted, fx, docs, profile<br/>landing Volumes")]
@@ -17,11 +17,11 @@ flowchart LR
         end
         subgraph SI["tender_radar_silver"]
             S1["tenders: eight parsed tables, quarantine,<br/>fit_score_log"]
-            S2["documents: parsed, extracted, chunks"]
-            S3["review: low-confidence values"]
+            S2["documents: parse_log, extraction_log,<br/>notice_extraction_log; chunks (2.3)"]
+            S3["review: low-confidence values (2.2)"]
         end
         subgraph GO["tender_radar_gold"]
-            G1["tenders: tender_lots, tender_sections,<br/>open_tenders, awarded_lots, buyer_spend,<br/>fx_rates, company_profile, fit_scores,<br/>metric views"]
+            G1["tenders: tender_lots, tender_sections,<br/>open_tenders, awarded_lots, buyer_spend,<br/>fx_rates, company_profile, fit_scores,<br/>tender_requirements, metric views"]
             G2["agent, genie, ai, eval"]
         end
     end
@@ -31,6 +31,7 @@ flowchart LR
     ING --> B1
     B1 --> B2
     B2 --> PAR
+    B1 -->|"SWZ files"| PAR
     PAR --> S1
     PAR --> S2
     S2 --> S3
@@ -111,8 +112,8 @@ Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes
 | --- | --- | --- | --- |
 | Bronze | Streaming table via Auto Loader | One row per notice from the `notices.jsonl.gz` files, with the raw XML as text; file path, ingest time. Procurement documents stay as files in their Volume, which the documents job reads | Incremental: each file is read once |
 | Silver | Streaming tables | Deterministic XML parsing ([part 3](3-document-intelligence.md#the-xml-parsers)) into notices, buyers, lots with their criteria, results and winners, CPV codes and text sections, the same records for both schemas (`notices.parse` picks the parser); placeholders become null and contact details stay out. Each notice is parsed once into a private table that the published tables unpack; the parsers reach the pipeline as a wheel the bundle builds. Expectations count rows that miss a field; notices no parser reads, a parser error and a notice with no publication date go to `quarantine` with the reason (DR-52) | No LLM where a parser is exact (P1); one odd notice cannot stop a day |
-| Silver (AI) | Logs a job appends to | `ai_parse_document` on the SWZ files and `ai_extract` on their parses, in the job `tender-radar-documents`, not in the pipeline ([part 3](3-document-intelligence.md)) | A pipeline update reads every waiting file, so it cannot keep to the daily cap, and a quota stop would fail the daily run; appending means each document is paid for once (DR-69) |
-| Gold | Materialized views | Every lot of the latest contract notices (`tender_lots`, with an estimate status, `is_open`: deadline ahead, no result, and the earlier versions that change notices replaced), their text sections (`tender_sections`, which `tenders_get` reads) and the open ones (`open_tenders`, read from it, so "open" is written once); every won lot of the latest result notices (`awarded_lots`, with a value status); buyer spend (`buyer_spend`: won lots per buyer and month from `awarded_lots`, filed under the lead buyer); exchange rates (`fx_rates`: one rate per currency and day, EUR and PLN); the company profile (`company_profile`: the Profile and References sections of the latest upload, with a version hash); requirements from Phase 2. Values are converted with the rate of the publication date, and lots carry the labels the metric views group by: voivodeship, buyer type and group, CPV division name, from private reference views over CSV files in the wheel (DR-61). Every column is commented (DR-52) | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
+| Silver (AI) | Logs a job appends to | `ai_parse_document` on the SWZ files and `ai_extract` on their parses and on the requirement sections of open target tenders' notices, in the job `tender-radar-documents`, not in the pipeline; fit scoring's answers in `fit_score_log` ([part 3](3-document-intelligence.md)) | A pipeline update reads every waiting file, so it cannot keep to the daily cap, and a quota stop would fail the daily run; appending means each document is paid for once (DR-69) |
+| Gold | Materialized views | Every lot of the latest contract notices (`tender_lots`, with an estimate status, `is_open`: deadline ahead, no result, and the earlier versions that change notices replaced), their text sections (`tender_sections`, which `tenders_get` reads) and the open ones (`open_tenders`, read from it, so "open" is written once); every won lot of the latest result notices (`awarded_lots`, with a value status); buyer spend (`buyer_spend`: won lots per buyer and month from `awarded_lots`, filed under the lead buyer); exchange rates (`fx_rates`: one rate per currency and day, EUR and PLN); the company profile (`company_profile`: the Profile and References sections of the latest upload, with a version hash); and two views the jobs of part 3 create over their logs, `fit_scores` and `tender_requirements` (one row per extracted requirement, the SWZ first, DR-71). Values are converted with the rate of the publication date, and lots carry the labels the metric views group by: voivodeship, buyer type and group, CPV division name, from private reference views over CSV files in the wheel (DR-61). Every column is commented (DR-52) | Small, query-ready tables for Genie, the agent and dashboards; metric views and fit scores come from job tasks, not the pipeline |
 
 **One pipeline, three catalogs.** Free Edition allows one active pipeline per type, so a single pipeline publishes to the bronze, silver and gold catalogs. Verified: the pipeline's default catalog takes bronze, and silver and gold tables are named `catalog.schema.table` (B2). Its private datasets are stored as hidden tables in `tender_radar_bronze.ted`. The current bundle template already follows this layout: the default Python template moved pipeline source code out of notebooks into source files ([bundle release notes](https://docs.databricks.com/aws/en/release-notes/dev-tools/bundles)).
 
@@ -156,7 +157,7 @@ Estimates have the same errors, worse: two platform test notices alone state 6,9
 - The pipeline's event log is readable only by its owner, `tender-radar-ci`, and `pipelines list-pipeline-events` returns no event details.
 - An editable install in the pipeline's `environment` installs but does not import, and the bundle's `dynamic_version` does not reach a pipeline (CLI v1.29.0), so the wheel's version carries a source hash (DR-52).
 - Auto Loader with `availableNow` does not pick up files uploaded during an update; they wait for the next one.
-- A full refresh is accepted on tables with `pipelines.reset.allowed = false` and leaves them as they are (0.5); no table carries the guard until the AI tables of Phase 2.
+- A full refresh is accepted on tables with `pipelines.reset.allowed = false` and leaves them as they are (0.5). No table carries the guard: the AI work it was meant for runs in a job that appends to logs (DR-69).
 - Value reviews are Claude's first pass, spot-checked by the owner, not checked one by one; a new lot over 1 billion PLN stays out of sums until someone adds a verdict. Test notices still count as tenders and lots (480 lots of the two found); only their values are left out.
 
 ## Status and code
