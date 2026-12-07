@@ -43,9 +43,10 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.awarded_lots (
   ted_url STRING COMMENT 'The result notice on TED, the link to give with every answer',
   notice_title STRING COMMENT 'Title of the procedure',
   lot_title STRING COMMENT 'Title of the lot',
-  buyer_key STRING COMMENT 'Buyer identity: the digits of its national registration number (NIP or REGON) when published, else its name in lower case',
-  buyer_name STRING COMMENT 'Lead buyer',
-  buyer_city STRING COMMENT 'City of the lead buyer',
+  buyer_id STRING COMMENT 'The lead buyer as one organisation, the same across notices that spell its name differently or give its other number: NIP <number> (its tax number), REGON <number> where no NIP can be linked to it, or name <name>, <city> where it gives neither (DR-76)',
+  buyer_label STRING COMMENT 'The lead buyer as it most often names itself, with its city (and its ID where needed) added when another buyer has the same name: one label per buyer_id, to group and show buyers by',
+  buyer_name STRING COMMENT 'Lead buyer, as this notice names it',
+  buyer_city STRING COMMENT 'City of the lead buyer, as this notice gives it',
   buyer_nuts STRING COMMENT 'NUTS region code of the lead buyer',
   voivodeship STRING COMMENT 'Voivodeship (province) of the lead buyer, for example Śląskie; null when the NUTS code names none or the buyer is abroad',
   voivodeship_en STRING COMMENT 'The voivodeship in English, for example Silesian',
@@ -128,10 +129,8 @@ won AS (
     n.ted_url,
     n.title AS notice_title,
     l.title AS lot_title,
-    coalesce(
-      nullif(regexp_replace(b.company_id, '[^0-9]', ''), ''),
-      lower(trim(b.name))
-    ) AS buyer_key,
+    bi.buyer_id,
+    bi.buyer_label,
     b.name AS buyer_name,
     b.city AS buyer_city,
     b.nuts AS buyer_nuts,
@@ -202,6 +201,7 @@ won AS (
   FROM current_notices AS n
   JOIN won_lots AS l ON l.publication_number = n.publication_number
   LEFT JOIN lead_buyers AS b ON b.publication_number = n.publication_number
+  LEFT JOIN buyer_identities AS bi ON bi.publication_number = n.publication_number
   LEFT JOIN voivodeships AS v ON v.nuts2 = left(b.nuts, 4)
   LEFT JOIN buyer_legal_types AS t ON t.code = b.legal_type
   LEFT JOIN cpv_divisions AS c ON c.division = left(l.main_cpv, 2)
@@ -225,7 +225,8 @@ SELECT
   ted_url,
   notice_title,
   lot_title,
-  buyer_key,
+  buyer_id,
+  buyer_label,
   buyer_name,
   buyer_city,
   buyer_nuts,

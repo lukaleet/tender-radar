@@ -24,8 +24,8 @@ dimensions:
     expr: voivodeship_en
     comment: The voivodeship in English, for example Silesian
   - name: Buyer
-    expr: buyer_name
-    comment: The lead buyer (contracting authority)
+    expr: buyer_label
+    comment: The lead buyer (contracting authority) as one organisation, whichever of its registration numbers and spellings a notice gives, named as it most often names itself, with its city added when another buyer has the same name. Units of one organisation under one tax number (NIP), such as regional offices, are one buyer
     synonyms: [contracting authority, zamawiający, zamawiajacy]
   - name: Buyer group
     expr: buyer_group

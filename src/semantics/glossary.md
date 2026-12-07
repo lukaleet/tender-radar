@@ -22,6 +22,10 @@ The **CPV** (Common Procurement Vocabulary) classifies what is bought. A code ha
 
 The **voivodeship** (województwo) is the Polish province of the lead buyer, read from its NUTS code: `PL21` is Małopolskie, `PL22` Śląskie, `PL91` and `PL92` Mazowieckie. The **buyer group** coarsens the eForms buyer legal type: Central government, Regional authority, Local authority, Body governed by public law, Public undertaking, Subsidised organisation, International or Other.
 
+## Buyer
+
+A **buyer** (zamawiający) is the lead contracting authority of a notice, counted as one organisation: by its tax number (NIP) where a notice gives one, so a buyer that gives its NIP in one notice and its statistical number (REGON) in another, or spells its name differently, is one buyer, and regional units under one NIP (for example the water authority's regional boards) are one buyer too. A buyer that gives no number is its name and city. It is shown by the name it most often uses, with its city added where another buyer has the same name. A notice of several buyers counts for its lead buyer.
+
 ## Procedure type
 
 The eForms procedure code: `open` (open procedure, most notices), `restricted`, `neg-w-call` (competitive procedure with negotiation), `comp-dial` (competitive dialogue), `innovation` (innovation partnership), `neg-wo-call` (negotiated without prior publication, mostly in result notices), `comp-tend` (a competition under a framework agreement), `oth-single` and `oth-mult` (other single-stage and multi-stage procedures).

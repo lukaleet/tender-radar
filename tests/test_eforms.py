@@ -260,6 +260,32 @@ def test_a_contracting_party_without_an_organisation_is_not_a_buyer():
     assert [(b.position, b.org_id, b.city) for b in parsed.buyers] == [(0, "ORG-0001", "Kraków")]
 
 
+# 835490-2026: the buyer ORG-0001 gives its own NIP, the review body ORG-0003 (Krajowa Izba
+# Odwoławcza) gives 5262239325.
+REVIEW_NIP = "5262239325"
+
+
+def test_a_buyer_keeps_its_own_nip():
+    buyer = notice("835490-2026").buyers[0]
+    assert (buyer.nip, buyer.regon) == ("5222838321", None)
+
+
+def test_a_buyer_giving_the_review_bodys_nip_has_no_nip():
+    # Some buyers paste the review body's number in as their own (DR-76).
+    xml = fixture("835490-2026").replace("NIP: 5222838321", REVIEW_NIP)
+    buyer = eforms.parse_notice(xml, "835490-2026").buyers[0]
+    assert buyer.company_id == REVIEW_NIP and buyer.nip is None
+
+
+def test_the_review_body_as_buyer_keeps_its_nip():
+    xml = (
+        fixture("835490-2026")
+        .replace("NIP: 5222838321", REVIEW_NIP)
+        .replace("Polska Agencja Żeglugi Powietrznej", "KRAJOWA IZBA  ODWOŁAWCZA")
+    )
+    assert eforms.parse_notice(xml, "835490-2026").buyers[0].nip == REVIEW_NIP
+
+
 # -- which tenders won (built notices: the rule needs cases the fixtures do not hold)
 
 RESULT_NOTICE = """<?xml version="1.0" encoding="UTF-8"?>

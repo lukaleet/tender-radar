@@ -26,8 +26,10 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
   buyer_reference STRING COMMENT 'Reference the buyer gives the procedure, for example ZP 59/26',
   earlier_versions ARRAY<STRING> COMMENT 'Publication numbers of earlier versions of this contract notice that change notices replaced, for example 777986-2026 for 833977-2026',
   lot_title STRING COMMENT 'Title of the lot',
-  buyer_name STRING COMMENT 'Lead buyer',
-  buyer_city STRING COMMENT 'City of the lead buyer',
+  buyer_id STRING COMMENT 'The lead buyer as one organisation, the same across notices that spell its name differently or give its other number: NIP <number> (its tax number), REGON <number> where no NIP can be linked to it, or name <name>, <city> where it gives neither (DR-76)',
+  buyer_label STRING COMMENT 'The lead buyer as it most often names itself, with its city (and its ID where needed) added when another buyer has the same name: one label per buyer_id, to group and show buyers by',
+  buyer_name STRING COMMENT 'Lead buyer, as this notice names it',
+  buyer_city STRING COMMENT 'City of the lead buyer, as this notice gives it',
   buyer_nuts STRING COMMENT 'NUTS region code of the lead buyer, for example PL213',
   voivodeship STRING COMMENT 'Voivodeship (province) of the lead buyer, from its NUTS code, for example Śląskie; null when the code names no voivodeship or the buyer is abroad',
   voivodeship_en STRING COMMENT 'The voivodeship in English, for example Silesian',
@@ -98,6 +100,8 @@ SELECT
   n.internal_id AS buyer_reference,
   coalesce(e.earlier_versions, array()) AS earlier_versions,
   l.title AS lot_title,
+  bi.buyer_id,
+  bi.buyer_label,
   b.name AS buyer_name,
   b.city AS buyer_city,
   b.nuts AS buyer_nuts,
@@ -148,6 +152,7 @@ SELECT
 FROM current_notices AS n
 JOIN ${silver_catalog}.tenders.lots AS l ON l.publication_number = n.publication_number
 LEFT JOIN lead_buyers AS b ON b.publication_number = n.publication_number
+LEFT JOIN buyer_identities AS bi ON bi.publication_number = n.publication_number
 LEFT JOIN earlier AS e ON e.publication_number = n.publication_number
 LEFT JOIN voivodeships AS v ON v.nuts2 = left(b.nuts, 4)
 LEFT JOIN buyer_legal_types AS t ON t.code = b.legal_type

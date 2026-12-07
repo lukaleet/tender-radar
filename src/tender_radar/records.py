@@ -13,6 +13,11 @@ Rules both follow:
   a value, in one currency.
 - Free text has e-mail addresses and phone numbers masked; contact points are not read.
 - A lot's text that repeats the notice's own is not stored twice.
+- A Polish organisation's NIP and REGON are read from its identifier text only when their
+  check digit is right, so a KRS number, a NUTS code or a typo is never taken for one. A
+  buyer's NIP that the notice's review body, under another name, gives too is the review
+  body's, pasted in by mistake, and is not the buyer's (eForms only: the old schema gives
+  the review body no number).
 """
 
 from __future__ import annotations
@@ -49,6 +54,10 @@ class Buyer:
     position: int
     name: str | None
     company_id: str | None
+    # Read from company_id by polish_ids: the tax number and the statistical number, which
+    # buyers give in either order, with any separators, or alone (DR-76).
+    nip: str | None
+    regon: str | None
     city: str | None
     nuts: str | None
     country: str | None
@@ -64,6 +73,8 @@ class Winner:
     org_id: str | None
     name: str | None
     company_id: str | None
+    nip: str | None
+    regon: str | None
     natural_person: bool | None
     size: str | None
     sme: bool | None
@@ -301,6 +312,56 @@ def publication_number(value: str | None) -> str | None:
         return None
     match = _PUBLICATION_NUMBER.fullmatch(value.strip())
     return f"{int(match[1])}-{match[2]}" if match else value.strip()
+
+
+# A run of digits that may be broken by spaces, dots, hyphens, dashes or soft hyphens, as
+# identifiers are typed: 111-222-33-32, 111 222 33 32, or groups split by spaced en dashes.
+_DIGIT_RUN = re.compile(r"\d(?:[\s.\-\u00ad\u2010-\u2015]*\d)*")
+_NIP_WEIGHTS = (6, 5, 7, 2, 3, 4, 5, 6, 7)
+_REGON_WEIGHTS = {9: (8, 9, 2, 3, 4, 5, 6, 7), 14: (2, 4, 8, 5, 0, 9, 7, 3, 6, 1, 2, 4, 8)}
+
+
+def _numbers(text: str) -> list[str]:
+    """Digit strings in the text: each run whole, then its space-separated parts, for two
+    numbers typed with only a space between them."""
+    out = []
+    for match in _DIGIT_RUN.finditer(text):
+        out.append(re.sub(r"\D", "", match.group()))
+        parts = match.group().split()
+        if len(parts) > 1:
+            out.extend(re.sub(r"\D", "", part) for part in parts)
+    return out
+
+
+def is_nip(digits: str) -> bool:
+    """A Polish tax number (NIP): 10 digits whose last is the weighted sum mod 11. A run
+    starting with 0000 is a KRS court register number, which has no check digit."""
+    if len(digits) != 10 or not digits.isdigit() or digits.startswith("0000"):
+        return False
+    check = sum(int(d) * w for d, w in zip(digits, _NIP_WEIGHTS, strict=False)) % 11
+    return check != 10 and check == int(digits[-1])
+
+
+def is_regon(digits: str) -> bool:
+    """A Polish statistical number (REGON): 9 digits for an entity or 14 for a local unit,
+    the last the weighted sum mod 11 (10 counts as 0)."""
+    weights = _REGON_WEIGHTS.get(len(digits))
+    if weights is None or not digits.isdigit() or not digits.strip("0"):
+        return False
+    check = sum(int(d) * w for d, w in zip(digits, weights, strict=False)) % 11 % 10
+    return check == int(digits[-1])
+
+
+def polish_ids(company_id: str | None, country: str | None) -> tuple[str | None, str | None]:
+    """(NIP, REGON) found in an organisation's identifier text: the first valid one of each,
+    or None. Only for Polish organisations (or no country), as a foreign number can pass a
+    check digit by chance."""
+    if not company_id or country not in (None, "POL"):
+        return None, None
+    numbers = _numbers(company_id)
+    nip = next((n for n in numbers if is_nip(n)), None)
+    regon = next((n for n in numbers if n != nip and is_regon(n)), None)
+    return nip, regon
 
 
 def sme_from_size(size: str | None) -> bool | None:
