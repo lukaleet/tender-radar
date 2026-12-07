@@ -18,7 +18,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66 |
 | Genie doors | DR-31 to DR-33, DR-58 |
-| Quality | DR-34 to DR-35, DR-60, DR-68 |
+| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72 |
 | Paths not taken | DR-36 to DR-37 |
 | Documentation | DR-40, DR-57 |
 
@@ -621,6 +621,21 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - The review threshold for low confidence (DR-15) is set from the first run's numbers, before any value reaches gold.
 - **Rejected:** an LLM judge for text equivalence (cost and variance, and nothing it decides is in the gate); exact string comparison of text (it would score the language); lots compared as written (a right answer written "1,2" for a two-lot tender would count as wrong).
 - **Evidence:** tests on answers made from the labels themselves, all 35 right, and on small changes to them (`tests/test_extraction_score.py`); first used on the 16 SWZ extractions and the 35 notices of 6 December 2026 (2.2b, 2.2d). **Status:** Accepted, 6 December 2026, with DR-67: the first run went ahead with the rules unchanged.
+
+### DR-72 The component checks in MLflow 3: rules as code scorers, labels as evaluation datasets
+- **Decision:** The three checks that run before the evaluation set exists (fit scoring against blind labels, tool choice, extraction against the labels) are logged to MLflow 3 by a serverless job, `tender-radar-checks` (`eval/checks.py`, `resources/checks_job.yml`), run as `tender-radar-ci`:
+  - Their labels become MLflow evaluation datasets in Unity Catalog, `tender_radar_gold.eval.fit_labels`, `tool_questions` and `extraction_labels`, merged from the repository's label files on every run.
+  - Each version of a scored thing is one run of `mlflow.genai.evaluate()` on its stored answers in the experiment `tender-radar-eval`, which the bundle declares and Phase 3 adds the variants to: each fit prompt, each model and tool description variant, each extraction version per input. The answers are the outputs, the labels the expectations, and a code scorer per check returns one assessment per rule.
+  - The rules stay in the scripts (`eval/fit/score.py`, `eval/tools/run.py`, `eval/extraction/score.py`), which the scorers call; each run also logs the counts with 95% intervals and the paired sign tests (DR-60) as metrics, and the script's Markdown report as `report.md`. Tests check that the scorers' assessments add up to the metrics and that the metrics are the numbers the reports print.
+  - A run is logged once per check, version and digest of answers, labels and rules, so the job can run again after any change; an extraction version waits until every labelled document has an answer, so the headline is scored on all 35 (DR-68).
+- **Why:** DR-34 commits the project to MLflow 3 end to end, and these checks were plain scripts whose results lived only in the docs. In MLflow, each version's result sits in one experiment, comparable with the next and with the variants of Phase 3, and the labels sit in Unity Catalog where the evaluation set will. The current evaluation guide runs `mlflow.genai.evaluate()` on evaluation datasets with scorers ([Evaluate and improve](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor), read 7 December 2026). The expected answers are labels and tool names, so rules score them and no judge is needed, and no model is called, so a run costs only the job's serverless compute.
+- **Rejected:**
+  - Keeping the scripts with their results in the docs only (against DR-34; no comparison across versions).
+  - Running the checks from the workstation: evaluation datasets need a Spark session, which locally means Databricks Connect matched to the serverless version, while a serverless job is the path verified in 0.18.
+  - Rewriting the rules as scorers: the rules of DR-68 were committed before the first extraction output was read, so the scorers call them unchanged.
+  - The fit and extraction instructions in the Prompt Registry: both run in SQL tasks (`ai_query`, `ai_extract`), which cannot load a registered prompt; they ship in the wheel with a version hash, which each run records. The agent's prompt goes to the registry as planned (DR-29).
+  - LLM judges for these checks: the expected answers are known, and a judge would add cost and its own errors.
+- **Evidence:** 0.18 (MLflow 3.18 in a serverless job: a UC evaluation dataset, `evaluate()`, span upload); `tests/test_checks.py`; a dry run reproduced the recorded results (fit instructions v2 17 of 20 held out, DR-65; tool choice 34, 33 and 33 of 34, DR-66; the notice extraction of 2.2d). **Status:** Accepted, 7 December 2026 (the owner agreed to move the checks into MLflow 3 before the extraction headline).
 
 ## Paths not taken
 

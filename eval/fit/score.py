@@ -167,27 +167,37 @@ def paired_report(label: dict, first: dict, later: dict, numbers: list[str]) -> 
     )
 
 
-def main() -> int:
+def load() -> tuple[list[dict], list[dict]]:
+    """The labels and the scorer's answers, from the repository."""
     labels = [
         json.loads(line) for line in (ROOT / "eval/labels/fit.jsonl").read_text().splitlines()
     ]
+    with (ROOT / "eval/fit/answers.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    return labels, rows
+
+
+def by_prompt(rows: list[dict]) -> dict[str, dict[str, str]]:
+    """{prompt_version: {publication_number: fit}}, in the order the answers list them."""
+    out: dict[str, dict[str, str]] = {}
+    for r in rows:
+        out.setdefault(r["prompt_version"], {})[r["publication_number"]] = r["fit"]
+    return out
+
+
+def report(labels: list[dict], rows: list[dict]) -> str:
+    """The Markdown report; ValueError when the answers do not fit the labels."""
     label = {r["publication_number"]: r["fit"] for r in labels}
     sets = {
         s: [r["publication_number"] for r in labels if r["set"] == s] for s in ("sample", "holdout")
     }
-    with (ROOT / "eval/fit/answers.csv").open() as f:
-        rows = list(csv.DictReader(f))
-    by_prompt: dict[str, dict[str, str]] = {}
-    for r in rows:
-        by_prompt.setdefault(r["prompt_version"], {})[r["publication_number"]] = r["fit"]
+    prompts = by_prompt(rows)
     if {r["profile_version"] for r in rows} != {r["profile_version"] for r in labels}:
-        print("The answers and the labels use different company profiles", file=sys.stderr)
-        return 1
-    first = by_prompt.get(FIRST_PROMPT, {})
+        raise ValueError("The answers and the labels use different company profiles")
+    first = prompts.get(FIRST_PROMPT, {})
     missing = sorted(set(label) - set(first))
     if missing:
-        print(f"Labels with no first-prompt answer: {', '.join(missing)}", file=sys.stderr)
-        return 1
+        raise ValueError(f"Labels with no first-prompt answer: {', '.join(missing)}")
 
     pop = Counter(first.values())
     model = {r["model"] for r in rows}
@@ -202,7 +212,7 @@ def main() -> int:
         "",
     ]
     out += first_prompt_report([(first[n], label[n]) for n in sets["sample"]], pop, len(first))
-    for version, answers in by_prompt.items():
+    for version, answers in prompts.items():
         if version == FIRST_PROMPT:
             continue
         held = [n for n in sets["holdout"] if n in answers]
@@ -211,7 +221,15 @@ def main() -> int:
         out += paired_report(label, first, answers, held)
         out += ["", f"## Prompt `{version}` on the sample it was written from (tuned)", ""]
         out += paired_report(label, first, answers, tuned)
-    print("\n".join(out))
+    return "\n".join(out)
+
+
+def main() -> int:
+    try:
+        print(report(*load()))
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
     return 0
 
 

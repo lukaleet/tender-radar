@@ -12,13 +12,15 @@ flowchart LR
         GH["GitHub Actions<br/>ci.yml, deploy.yml, eval.yml"]
         BUN["One bundle, one target<br/>deployed as tender-radar-ci"]
         EJ["Evaluation job, serverless<br/>run_as the owner"]
-        DS[("UC evaluation dataset<br/>gold eval")]
+        CJ["tender-radar-checks, serverless<br/>the component checks' rules<br/>as code scorers"]
+        DS[("UC evaluation datasets<br/>gold eval")]
         EXP[("MLflow experiment<br/>runs, traces, LoggedModels,<br/>labeling sessions, feedback")]
         PRG[("Prompt Registry<br/>gold ai")]
     end
 
     PARTS["Parts 2 to 7<br/>every bundle resource"]
     VAR["Variants: A Genie Agent, B RAG chain,<br/>C the agent graph, D Genie One"]
+    ANS["Stored answers: fit scores,<br/>tool calls, silver extraction logs"]
     APP["5 and 6 Agent app<br/>trace records, feedback"]
 
     DEV -->|"pull request, merge"| GH
@@ -27,11 +29,14 @@ flowchart LR
     DS --> EJ
     EJ --> VAR
     EJ --> EXP
+    ANS --> CJ
+    CJ -->|"labels"| DS
+    CJ -->|"one run per version"| EXP
     APP --> EXP
     PRG --> APP
 
     classDef neighbour fill:#f2f2f2,stroke:#b0b0b0,color:#707070
-    class PARTS,VAR,APP neighbour
+    class PARTS,VAR,APP,ANS neighbour
 ```
 
 ## How it runs
@@ -157,7 +162,7 @@ Multi-turn judges (such as `ConversationCompleteness`) score whole sessions once
 
 ### Component checks before the agent
 
-Three parts that the agent depends on are checked on their own, with plain scripts scored by rule, before the evaluation set exists:
+Three parts that the agent depends on are checked on their own, scored by rule, before the evaluation set exists. Each check's rules live in its script, and the job `tender-radar-checks` logs every check to MLflow 3 (DR-72):
 
 | Check | What it measures | Files | Result (6 December 2026) |
 | --- | --- | --- | --- |
@@ -165,7 +170,9 @@ Three parts that the agent depends on are checked on their own, with plain scrip
 | Tool choice | Whether a model picks the accepted tool and arguments for 34 questions from the tool descriptions alone, one turn, first call; the search tool also in the AI Bridge filter format | `eval/tools/` (`questions.jsonl`, `questions_search.jsonl`, `draft_tools.json`, `draft_tools_dynamic.json`, `run.py`) | Typed tools: Llama 4 Maverick 34 of 34, Qwen 3.5 122B and gpt-oss-120b 33. AI Bridge filters: 34, 29 and 29 (DR-66, 2.4b) |
 | Extraction against the labels | Per field and document whether `ai_extract` gives the label's value, items found and items that match, the flags, the cases the sample has few of, and what each confidence threshold would send to review | `eval/extraction/score.py`, `eval/labels/extraction.jsonl` | Rules written; no run yet (DR-68) |
 
-Each is run before a change to the scorer's instructions, a tool description or the extraction schema is deployed. The expected answer is a label or a tool name, so a rule scores it and no judge is needed; the extraction scorer compares structured keys and lists the text beside its label for reading (DR-68). In Phase 3 the tool-choice questions join the evaluation set as expected tool calls for `ToolCallCorrectness`, and the fit labels can become an MLflow evaluation dataset for the scorer.
+Each is run before a change to the scorer's instructions, a tool description or the extraction schema is deployed. The expected answer is a label or a tool name, so a rule scores it and no judge is needed; the extraction scorer compares structured keys and lists the text beside its label for reading (DR-68). In Phase 3 the tool-choice questions join the evaluation set as expected tool calls for `ToolCallCorrectness`.
+
+**In MLflow.** `eval/checks.py`, run by the serverless job `tender-radar-checks` as `tender-radar-ci`, merges each check's labels into an evaluation dataset in `tender_radar_gold.eval` (`fit_labels`, `tool_questions`, `extraction_labels`) and logs one run of `mlflow.genai.evaluate()` per version scored to the experiment `tender-radar-eval`: each fit prompt, each model and tool description variant, each extraction version per input, SWZ or notice. The stored answers are the outputs and the labels the expectations, so no model is called; a code scorer per check calls the script's rules and returns one assessment per rule and record. Each run also logs the counts with 95% intervals and the paired sign tests as metrics, and the script's report as `report.md`; tests check that the assessments add up to the metrics and that the metrics are the numbers the report prints. A version already logged with the same answers, labels and rules is skipped, and an extraction version waits until every labelled document has an answer, so the headline is scored on all 35 (DR-68). The job runs by hand after new answers, labels or rules.
 
 ### Where variant C is scored
 
@@ -204,6 +211,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 | Judges on a `system.ai` model; the full set weekly, never per commit | A Claude judge (not served here) | [DR-35](../decisions.md#dr-35-judge-model-and-quota) |
 | Pass rates as counts with 95% intervals, variants compared paired | Bare percentages, which hide how few questions a category has | [DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning) |
 | The fit scorer and the tool descriptions checked by rule-scored scripts before the agent exists | Waiting for the evaluation set; an LLM judge where the expected answer is known | [DR-65](../decisions.md#dr-65-fit-scoring-measured-against-blind-labels-and-instructions-v2), [DR-66](../decisions.md#dr-66-tool-descriptions-tried-on-models-before-the-agent-exists) |
+| The component checks logged to MLflow 3 by a serverless job, the scripts' rules as code scorers, the labels as evaluation datasets | Results in the docs only; running from the workstation, where datasets need Databricks Connect; rewriting the frozen rules; the fit and extraction instructions in the Prompt Registry, which SQL tasks cannot load | [DR-72](../decisions.md#dr-72-the-component-checks-in-mlflow-3-rules-as-code-scorers-labels-as-evaluation-datasets) |
 | `tender-radar-ci` a workspace admin, so the evaluation job runs as the owner | Scoring the user-identity parts from runs the owner starts by hand | [DR-38](../decisions.md#dr-38-jobs-that-need-a-user-identity-when-ci-deploys) |
 | One bundle deploys everything, the agent app included | `agentbricks deploy`; clicking resources together in the UI | [DR-08](../decisions.md#dr-08-one-bundle-deploys-everything-the-agent-app-included) |
 | A workspace service principal with a short-lived OAuth secret | The owner's personal access token; OIDC federation (not available) | [DR-10](../decisions.md#dr-10-how-ci-authenticates) |
@@ -222,5 +230,5 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 ## Status and code
 
 - Built: pull-request CI (1.6) in [build-plan.md](../build-plan.md#phase-1-data-foundation); the fit and tool-choice checks (2.6, 2.7, DR-65, DR-66). To build: the evaluation set, scorers and variants (3.1 to 3.5) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines), variant C scored in process (4.8) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c), `deploy.yml`, the weekly evaluation, monitoring and the write-up (5.1 to 5.4) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up).
-- Code: `.github/workflows/ci.yml`; `scripts/check_docs.py`; from Phase 3, `eval/` (the set, labels, scorers, `run_eval.py`, `variants/`), `eval.yml` and `deploy.yml`.
+- Code: `.github/workflows/ci.yml`; `scripts/check_docs.py`; the component checks in `eval/fit/`, `eval/tools/`, `eval/extraction/` and `eval/checks.py`, with `resources/checks_job.yml`; from Phase 3, the set, scorers, `run_eval.py` and `variants/` in `eval/`, `eval.yml` and `deploy.yml`.
 - Evidence: B10 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.16 and 0.18 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.19a to 0.19j in [round 5](../spike-results.md#round-5-a-service-principal-for-ci-3-december-2026); 1.6a in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026).
