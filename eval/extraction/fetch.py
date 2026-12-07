@@ -3,7 +3,7 @@
 Runs eval/extraction/answers.sql (SWZ files) or answers_notice.sql (notice texts) on the SQL
 warehouse with the Databricks CLI and writes one JSON line per answer to
 eval/extraction/answers.jsonl or answers_notice.jsonl, the files eval/extraction/score.py reads
-(--answers).
+(--answers). They are copies of the silver logs, which keep every answer, so git ignores them.
 
     uv run python eval/extraction/fetch.py --profile free-edition [--source notice]
 """
