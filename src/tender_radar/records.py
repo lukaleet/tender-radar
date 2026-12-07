@@ -130,6 +130,13 @@ class Lot:
     awarded_value: Decimal | None
     awarded_currency: str | None
     contract_date: dt.date | None
+    # A framework's maximum value (eForms BT-709), the largest the lot's results state: each
+    # supplier's result may state the maximum of its own agreement, and the suppliers of one
+    # lot share its scope, so the maxima are not added up. awarded_value adds up the winning
+    # tenders, which for a framework with several suppliers counts the same scope once per
+    # supplier (DR-74). None in the old schema, which has no such field.
+    framework_max_value: Decimal | None
+    framework_max_currency: str | None
     winners: list[Winner]
 
 

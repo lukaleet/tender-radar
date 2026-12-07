@@ -795,6 +795,8 @@ def _result(awards: list[tuple[ET.Element, bool]]) -> dict:
         "awarded_value": sum(values, Decimal(0)) if complete else None,
         "awarded_currency": currencies.pop() if complete else None,
         "contract_date": min(known_dates) if known_dates else None,
+        "framework_max_value": None,
+        "framework_max_currency": None,
         "winners": winners,
     }
 

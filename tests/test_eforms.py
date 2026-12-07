@@ -337,6 +337,74 @@ def test_without_a_contract_the_first_ranked_listed_tender_wins():
     assert winners(results) == {"LOT-0001": (["TEN-1"], Decimal("100")), "LOT-0002": ([], None)}
 
 
+def framework_result(lot_id: str, tender_id: str, maximum: str, currency: str = "PLN") -> str:
+    return (
+        f"<efac:LotResult><cbc:TenderResultCode>selec-w</cbc:TenderResultCode>"
+        f"<efac:LotTender><cbc:ID>{tender_id}</cbc:ID></efac:LotTender>"
+        f'<efac:FrameworkAgreementValues><cbc:MaximumValueAmount currencyID="{currency}">'
+        f"{maximum}</cbc:MaximumValueAmount></efac:FrameworkAgreementValues>"
+        f"<efac:TenderLot><cbc:ID>{lot_id}</cbc:ID></efac:TenderLot></efac:LotResult>"
+    )
+
+
+def framework_lot(results: str):
+    parsed = eforms.parse_notice(RESULT_NOTICE.format(results=results))
+    return lot(parsed, "LOT-0001")
+
+
+def test_a_framework_with_two_suppliers_keeps_its_maximum_beside_the_offers():
+    # Each supplier's offer prices the whole scope: the offers add up to twice the scope, and
+    # the framework's maximum is stated once per supplier (DR-74).
+    results = (
+        framework_result("LOT-0001", "TEN-1", "1000")
+        + framework_result("LOT-0001", "TEN-2", "1000")
+        + tender("TEN-1", "LOT-0001", "900")
+        + tender("TEN-2", "LOT-0001", "950")
+        + contract("TEN-1", "TEN-2")
+    )
+    won = framework_lot(results)
+    assert won.awarded_value == Decimal("1850")
+    assert (won.framework_max_value, won.framework_max_currency) == (Decimal("1000"), "PLN")
+
+
+def test_a_framework_maximum_takes_the_largest_one_a_lot_result_states():
+    results = (
+        framework_result("LOT-0001", "TEN-1", "800")
+        + framework_result("LOT-0001", "TEN-2", "1200")
+        + tender("TEN-1", "LOT-0001", "500")
+        + tender("TEN-2", "LOT-0001", "600")
+        + contract("TEN-1", "TEN-2")
+    )
+    assert framework_lot(results).framework_max_value == Decimal("1200")
+
+
+def test_framework_maxima_in_two_currencies_give_none():
+    results = (
+        framework_result("LOT-0001", "TEN-1", "800")
+        + framework_result("LOT-0001", "TEN-2", "200", "EUR")
+        + tender("TEN-1", "LOT-0001", "500")
+        + tender("TEN-2", "LOT-0001", "600")
+        + contract("TEN-1", "TEN-2")
+    )
+    won = framework_lot(results)
+    assert won.framework_max_value is None and won.framework_max_currency is None
+
+
+def test_a_framework_maximum_of_0_or_below_is_a_placeholder():
+    results = (
+        framework_result("LOT-0001", "TEN-1", "-1")
+        + tender("TEN-1", "LOT-0001", "500")
+        + contract("TEN-1")
+    )
+    assert framework_lot(results).framework_max_value is None
+
+
+def test_a_lot_without_a_framework_has_no_maximum():
+    results = lot_result("LOT-0001", "selec-w", "TEN-1") + tender("TEN-1", "LOT-0001", "100")
+    won = framework_lot(results)
+    assert won.framework_max_value is None and won.framework_max_currency is None
+
+
 # -- input checks
 
 

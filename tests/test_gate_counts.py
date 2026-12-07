@@ -20,6 +20,7 @@ def notice(number="1-2026", **fields):
         "has_won_lot": False,
         "in_tender_lots": True,
         "in_awarded_lots": False,
+        "copied_later": False,
     }
     return row | fields
 
@@ -41,6 +42,8 @@ def test_notices_gold_leaves_out_by_design():
     )
     unwon = notice(form_type="result", in_tender_lots=False)
     assert gate.place(unwon) == "left out: result notice with no won lot"
+    copy = notice(form_type="result", has_won_lot=True, in_tender_lots=False, copied_later=True)
+    assert gate.place(copy) == "left out: same award in a later notice"
     assert (
         gate.place(notice(quarantined=True, in_silver=False, in_tender_lots=False)) == "quarantine"
     )
@@ -52,6 +55,9 @@ def test_a_notice_missing_from_gold_or_there_by_mistake_fails():
         "unaccounted"
     )
     assert gate.place(notice(replaced=True)) == "unaccounted"
+    # Every won lot counted in a later notice and here too: gold holds those awards twice.
+    twice = notice(form_type="result", has_won_lot=True, in_tender_lots=False, copied_later=True)
+    assert gate.place(twice | {"in_awarded_lots": True}) == "unaccounted"
     assert gate.place(notice(form_type="planning")) == "unaccounted"
     assert gate.place(notice(in_silver=False, in_tender_lots=False)) == "unaccounted"
 

@@ -10,7 +10,9 @@ notice is accounted for when it is
   notice with its won lots in `awarded_lots`;
 - replaced by a later notice (a change notice or corrigendum), so gold holds the later one;
 - a current notice that gold leaves out by design: another form (planning, change, contract
-  modification), a contract notice with no lot, or a result notice with no won lot;
+  modification), a contract notice with no lot, a result notice with no won lot, or a result
+  notice whose every won lot gold counts in a later result notice of the same procedure, with
+  the same value and contract date (the same award published again, DR-75);
 - in quarantine (the parser refused it).
 
 The check passes when TED's list and bronze's are the same set and no notice is left
@@ -75,6 +77,33 @@ tender_lots AS (
 awarded_lots AS (
   SELECT DISTINCT publication_number FROM tender_radar_gold.tenders.awarded_lots
   WHERE publication_number IN (SELECT publication_number FROM silver)
+),
+won AS (
+  SELECT l.publication_number, l.lot_id, l.awarded_value, l.contract_date, n.procedure_id,
+    n.publication_date
+  FROM tender_radar_silver.tenders.lots AS l
+  JOIN tender_radar_silver.tenders.notices AS n ON n.publication_number = l.publication_number
+  WHERE l.result_code = 'selec-w'
+    AND l.publication_number IN (SELECT publication_number FROM silver)
+),
+counted AS (
+  SELECT a.publication_number, a.lot_id, a.tenders_value, a.contract_date, n.procedure_id,
+    a.publication_date
+  FROM tender_radar_gold.tenders.awarded_lots AS a
+  JOIN tender_radar_silver.tenders.notices AS n ON n.publication_number = a.publication_number
+  WHERE n.procedure_id IN (SELECT procedure_id FROM won)
+),
+-- Whether gold counts every won lot of the notice in a later notice of the same procedure.
+copied AS (
+  SELECT w.publication_number, bool_and(c.publication_number IS NOT NULL) AS all_copied
+  FROM won AS w
+  LEFT JOIN counted AS c
+    ON c.procedure_id = w.procedure_id AND c.lot_id = w.lot_id
+    AND c.tenders_value = w.awarded_value AND c.contract_date = w.contract_date
+    AND (c.publication_date > w.publication_date OR (
+      c.publication_date = w.publication_date AND c.publication_number > w.publication_number
+    ))
+  GROUP BY w.publication_number
 )
 SELECT
   b.publication_number,
@@ -85,7 +114,8 @@ SELECT
   l.publication_number IS NOT NULL AS has_lots,
   coalesce(l.has_won_lot, false) AS has_won_lot,
   t.publication_number IS NOT NULL AS in_tender_lots,
-  a.publication_number IS NOT NULL AS in_awarded_lots
+  a.publication_number IS NOT NULL AS in_awarded_lots,
+  coalesce(k.all_copied, false) AS copied_later
 FROM bronze AS b
 LEFT JOIN quarantine AS q ON q.publication_number = b.publication_number
 LEFT JOIN silver AS s ON s.publication_number = b.publication_number
@@ -94,6 +124,7 @@ LEFT JOIN by_uuid AS u ON u.notice_uuid = s.notice_uuid
 LEFT JOIN lots AS l ON l.publication_number = s.publication_number
 LEFT JOIN tender_lots AS t ON t.publication_number = s.publication_number
 LEFT JOIN awarded_lots AS a ON a.publication_number = s.publication_number
+LEFT JOIN copied AS k ON k.publication_number = s.publication_number
 """
 
 # Where a notice ends up, in the order the report lists them. The last two fail the check.
@@ -104,6 +135,7 @@ PLACES = [
     "left out: another form",
     "left out: contract notice with no lot",
     "left out: result notice with no won lot",
+    "left out: same award in a later notice",
     "quarantine",
     "unaccounted",
     "not in bronze",
@@ -128,6 +160,9 @@ def place(row: dict) -> str:
             "unaccounted" if row["has_lots"] or in_gold else "left out: contract notice with no lot"
         )
     if form == "result":
+        if row["copied_later"]:
+            # Every won lot is counted in a later notice: here as well would count it twice.
+            return "unaccounted" if in_gold else "left out: same award in a later notice"
         if row["in_awarded_lots"] and not row["in_tender_lots"]:
             return "gold awarded_lots"
         return (
@@ -197,6 +232,7 @@ def query(profile: str, warehouse: str, day: dt.date) -> list[dict]:
         "has_won_lot",
         "in_tender_lots",
         "in_awarded_lots",
+        "copied_later",
     }
     rows = []
     for values in response["result"].get("data_array") or []:

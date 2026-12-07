@@ -32,23 +32,23 @@ The **award criteria** say how the buyer scores tenders, each with a weight, for
 
 ## Framework agreement
 
-A **framework agreement** (umowa ramowa) sets terms with one or more suppliers for orders placed later. Its value is a ceiling, not an amount spent, and a framework with several suppliers can repeat the whole estimate on every lot or add the winners' offers together.
+A **framework agreement** (umowa ramowa) sets terms with one or more suppliers for orders placed later. Its value is a ceiling, not an amount spent. In a framework with several suppliers each supplier offers the whole scope, so adding their offers together counts the scope once per supplier. Where the result notice states the framework's **maximum value** (what may be spent over its whole duration), a won lot's awarded value is the sum of the winning offers capped at that maximum.
 
 ## Estimated value is not spend
 
-The **estimated value** is what the buyer expected to pay, as published in the contract notice, without VAT. Most notices publish none, so estimated value measures cover only the lots that do (`Lots with an estimate` in `mv_tenders`). It is not spend. Estimates have the same publisher errors as awarded values (two test notices alone state over 6 trillion PLN), so they carry an **estimate status** with the same meanings as the value status below, set by review only, and the estimate sums leave out `Estimates left out`. Some estimates below 1 billion PLN are inflated too, and the sums still count them: no rule can tell an inflated estimate from an award stated as a unit price.
+The **estimated value** is what the buyer expected to pay, as published in the contract notice, without VAT. Most notices publish none, so estimated value measures cover only the lots that do (`Lots with an estimate` in `mv_tenders`). It is not spend. Estimates have the same publisher errors as awarded values (two test notices alone state over 6 trillion PLN), so they carry an **estimate status** with the same meanings as the value status below, and the estimate sums leave out `Estimates left out`. A lot estimate above 1.25 times the estimate of its whole procedure is `implausible` (most are a shifted decimal point in one of the two figures); otherwise estimates are set by review. Some estimates below 1 billion PLN are inflated too, and the sums still count them: no rule can tell an inflated estimate from an award stated as a unit price.
 
 ## Spend and awarded value
 
-**Spend** in Tender Radar means **awarded value** in TED result notices: the value of the winning tenders of a won lot, without VAT, converted to PLN and EUR at the European Central Bank rate of the result notice's publication date. Award dates in this data are publication dates.
+**Spend** in Tender Radar means **awarded value** in TED result notices: the value of the winning tenders of a won lot (for a framework, at most its maximum value), without VAT, converted to PLN and EUR at the European Central Bank rate of the result notice's publication date. Award dates in this data are publication dates. An award that a later result notice publishes again, with the same winners, value and contract date, counts once, in the later notice.
 
 ## Value status and lots left out
 
 Some published awarded values are publisher errors large enough to dominate any total: a lost decimal point turns about 113,000 PLN into 11.3 billion, and one notice alone sums to 258 trillion PLN. Tender Radar never changes the published value; each won lot gets a **value status** instead:
 
 - `ok`: counted in `Awarded value`.
-- `implausible`: more than 1.25 times the notice's total value (the margin lets through a value stated with VAT), more than 10 times the lot's estimate, more than 10 times its lowest tender, several winning tenders adding up to more than 1.5 times the estimate (a framework that sums every supplier's offer), or a framework with several winning tenders and no estimate to compare (the same error, where nothing shows its size); or found implausible by a review of the lot.
-- `unreviewed`: over 1 billion PLN with no rule firing and no verdict yet, or over 100 million PLN with nothing a rule could compare it with (no notice total, no estimate, no lowest tender), or a verdict of unsure; held out until someone decides.
+- `implausible`: more than 1.25 times the notice's total value (the margin lets through a value stated with VAT), more than 10 times the lot's estimate, more than 10 times its lowest tender, several winning tenders adding up to more than 1.5 times the estimate (a framework that sums every supplier's offer), or a framework with several winning tenders and neither an estimate nor a maximum value to compare (the same error, where nothing shows its size); or found implausible by a review of the lot.
+- `unreviewed`: over 1 billion PLN with no rule firing and no verdict yet, or over 100 million PLN with nothing a rule could compare it with (no notice total, no estimate, no lowest tender, no framework maximum the offers stay within), or a verdict of unsure; held out until someone decides. A verdict covers the value it reviewed: if the value changes, the lot is checked again.
 - `no value`: no awarded value is published, it is 0 or negative (a placeholder), or its currency has no ECB rate.
 
 So **every sum of awarded value counts plausible values only**, and `Lots left out` in `mv_awards` says how many lots it leaves out. Give that count, and the median, with every sum. A review can cover one lot or every lot of a notice, for example a platform's test notice.

@@ -25,7 +25,7 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.open_tenders (
   estimated_currency STRING COMMENT 'Currency of the estimated value',
   estimated_value_eur DECIMAL(20,2) COMMENT 'Estimated value in euros at the ECB rate of the publication date',
   estimated_value_pln DECIMAL(20,2) COMMENT 'Estimated value in Polish zloty at the ECB rate of the publication date',
-  estimate_status STRING COMMENT 'ok, implausible (a review rejected the estimate), unreviewed (over 1 billion PLN, waiting for a verdict) or no value; quote an estimate that is not ok only with that warning',
+  estimate_status STRING COMMENT 'ok, implausible (above 1.25 times the procedure estimate, or a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value; quote an estimate that is not ok only with that warning',
   duration_value DECIMAL(20,2) COMMENT 'Contract duration, in duration_unit',
   duration_unit STRING COMMENT 'Unit of the duration, for example MONTH or DAY',
   framework BOOLEAN COMMENT 'True when the lot is a framework agreement',

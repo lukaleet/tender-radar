@@ -67,6 +67,9 @@ dimensions:
   - name: Framework agreement
     expr: "CASE WHEN framework THEN 'yes' ELSE 'no' END"
     comment: yes when the lot is a framework agreement
+  - name: Value basis
+    expr: value_basis
+    comment: tenders (the awarded value is the sum of the winning tenders) or framework maximum (the sum of a framework's offers exceeded its maximum value, which caps it)
 measures:
   - name: Awarded lots
     expr: COUNT(1)

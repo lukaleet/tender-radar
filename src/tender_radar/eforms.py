@@ -322,6 +322,14 @@ class _Parser:
                 )
         lowest = _amount(_first_of(lot_results, "cbc:LowerTenderAmount"))[0]
         highest = _amount(_first_of(lot_results, "cbc:HigherTenderAmount"))[0]
+        # A maximum of 0 or below is a placeholder, as for estimates.
+        maxima = [
+            _estimate(_first(r, "efac:FrameworkAgreementValues/cbc:MaximumValueAmount"))
+            for r in lot_results
+        ]
+        maxima = [(value, currency) for value, currency in maxima if value is not None]
+        max_currencies = {currency for _, currency in maxima}
+        one_currency = bool(maxima) and len(max_currencies) == 1
 
         winners = []
         for tender_id in winning:
@@ -371,6 +379,8 @@ class _Parser:
             "awarded_value": sum(values, Decimal(0)) if complete else None,
             "awarded_currency": currencies.pop() if complete else None,
             "contract_date": min(contract_dates) if contract_dates else None,
+            "framework_max_value": max(v for v, _ in maxima) if one_currency else None,
+            "framework_max_currency": max_currencies.pop() if one_currency else None,
             "winners": winners,
         }
 

@@ -148,7 +148,7 @@ ranked AS (
       CASE WHEN m.sort_key = 'fit' THEN coalesce(m.fit_score, -1) END DESC,
       CASE WHEN m.sort_key = 'value' THEN m.estimated_value_pln END DESC NULLS LAST,
       CASE WHEN m.sort_key = 'newest' THEN m.published END DESC,
-      CASE WHEN m.sort_key = 'deadline' OR m.status_key = 'open' THEN m.deadline END ASC,
+      CASE WHEN m.sort_key = 'deadline' OR m.status_key = 'open' THEN m.deadline END ASC NULLS LAST,
       m.published DESC,
       m.publication_number ASC
     ) AS INT) AS rank,

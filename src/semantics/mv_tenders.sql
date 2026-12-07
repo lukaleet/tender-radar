@@ -79,7 +79,7 @@ dimensions:
     comment: yes when EU funds finance the lot
   - name: Estimate status
     expr: estimate_status
-    comment: ok (counted in the value measures), implausible (a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value
+    comment: ok (counted in the value measures), implausible (above 1.25 times the procedure estimate, or a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value
 measures:
   - name: Tenders
     expr: COUNT(DISTINCT publication_number)
