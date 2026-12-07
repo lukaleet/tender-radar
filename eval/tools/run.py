@@ -44,9 +44,10 @@ ROOT = HERE.parents[1]
 ANSWERS = HERE / "answers.jsonl"
 UC_SCHEMA = "tender_radar_gold/agent"
 QUESTIONS = ["questions.jsonl", "questions_search.jsonl"]
-# Pairs of variants compared paired: the committed and the new descriptions (DR-66), and the
-# typed search tool against the AI Bridge retriever's filter format (DR-22).
-COMPARE = [("old", "new"), ("new", "dynamic")]
+# Pairs of variants compared paired: the committed and the new descriptions (DR-66), the
+# typed search tool against the AI Bridge retriever's filter format (DR-22), and the
+# descriptions after tenders_get gained the requirements section (DR-71) against those before.
+COMPARE = [("old", "new"), ("new", "dynamic"), ("new", "requirements")]
 Z = 1.959964
 
 SYSTEM = (

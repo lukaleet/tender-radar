@@ -6,7 +6,7 @@ publication_number,lot_id,verdict,reason,estimated_value,currency,title,reviewed
 531744-2025,LOT-0001,implausible,one heavy fire engine at 1.7 billion PLN,1707315000.00,PLN,Część A – dostawa 1 sztuki ciężkiego samochodu ratowniczo-gaśniczego z funkcją dostar,claude,2026-12-04
 613471-2025,*,implausible,a platform test notice: 250 identical lots of 22 billion PLN,22222222222.00,PLN,TEST 250 cześci,claude,2026-12-04
 625954-2025,LOT-0001,plausible,the European Commission's framework for high-level IT advice and consultancy,243317267.00,EUR,High-level advice and consultancy services (HACS),claude,2026-12-04
-710257-2025,LOT-0001,unsure,"AI laboratory kits bought by a national research network, possibly for many schools: large but possible; left for a person",1647246120.00,PLN,Dostawa Zestawów Laboratoriów Sztucznej Inteligencji (Laboratoria AI),claude,2026-12-04
+710257-2025,LOT-0001,plausible,"12,000 AI lab kits for schools, about 137,000 PLN a kit; the 7 tenders in the result notice 364311-2026 were 2.02 to 2.07 billion PLN",1647246120.00,PLN,Dostawa Zestawów Laboratoriów Sztucznej Inteligencji (Laboratoria AI),claude,2026-12-07
 761228-2025,*,implausible,a test notice: 230 identical lots of drugs at 6 billion PLN each,6000000000.00,PLN,Dostawa leków 230 cześci.,claude,2026-12-04
 150172-2026,LOT-0012,implausible,one cardiac monitoring system for one hospital at 1.5 billion PLN,1478172330.00,PLN,Część 11. System monitorowania kardiologicznego - 1 szt,claude,2026-12-04
 151178-2026,LOT-0005,implausible,one lot of drugs for one hospital at 8 billion PLN,7963280000.00,PLN,Część 5,claude,2026-12-04

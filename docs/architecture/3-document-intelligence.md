@@ -103,7 +103,7 @@ Plain Python, standard library only, so the pipeline calls them from a Python UD
 
 1. `ai_parse_document(content, map('version','2.0'))` turns PDFs and DOCX files into a VARIANT of typed elements (titles, section headers, tables as HTML, footnotes) with page bounding boxes. Limits: 500 pages and 100 MB per file; use `pageRange` for longer ones. [Docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_parse_document)
 2. `ai_extract(parsed, schema, map('version','2.1', ...))` fills a JSON schema. Version 2.1 adds per-field citations (bounding boxes for parsed PDFs) and confidence scores; v1 is legacy. Pin the version explicitly, and use `mode = precision` for long documents. [Docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_extract)
-3. Gold `tender_requirements`, a view of both logs, gives one row per value with its source, the SWZ first ([DR-71](../decisions.md#dr-71-gold-tender_requirements-one-row-per-value-the-swz-first-a-view-of-the-logs)). Values with confidence below a threshold will go to a review table instead, once the score of the 35 sets it.
+3. Gold `tender_requirements`, a view of both logs, gives one row per value with its source, the SWZ first ([DR-71](../decisions.md#dr-71-gold-tender_requirements-one-row-per-value-the-swz-first-a-view-of-the-logs)). Values with confidence below a threshold will go to a review table instead, once the score of the 35 sets it. The view joins the Domain by the tag `public_procurement`, set again after each replace, and is not certified.
 
 Only procurement documents go through `ai_parse_document`. The notice PDF that TED renders repeats the XML, so parsing it would pay for text the parser already has.
 

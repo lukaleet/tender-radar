@@ -55,7 +55,7 @@ dimensions:
     synonyms: [year]
   - name: Value status
     expr: value_status
-    comment: ok (counted in Awarded value), implausible (a rule or a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value
+    comment: ok (counted in Awarded value), implausible (a rule or a review rejected it), unreviewed (over 1 billion PLN, or over 100 million PLN with nothing to check it against, waiting for a verdict) or no value
   - name: Single bid
     expr: "CASE WHEN bids_received = 1 THEN 'yes' WHEN bids_received > 1 THEN 'no' END"
     comment: yes when the lot received exactly one tender, null when the count is not published

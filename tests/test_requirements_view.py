@@ -71,3 +71,14 @@ def test_requirement_names_match_the_tool():
     order = re.search(r"array\(('references'.*?)\), r\.requirement\)", tool, re.S).group(1)
     assert names == set(re.findall(r"'([a-z_]+)'", order))
     assert len(names) == 7
+
+
+def test_the_view_joins_the_domain_and_is_not_certified():
+    # CREATE OR REPLACE VIEW drops a view's tags, so the same file sets the tag again after it.
+    statements = [s.strip() for s in SQL.split(";") if s.strip()]
+    assert len(statements) == 2
+    assert "CREATE OR REPLACE VIEW tender_radar_gold.tenders.tender_requirements (" in statements[0]
+    assert statements[1] == (
+        "SET TAG ON TABLE tender_radar_gold.tenders.tender_requirements `public_procurement`"
+    )
+    assert "system.certification_status" not in SQL

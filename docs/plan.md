@@ -202,7 +202,7 @@ tender-radar/
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
 ├── tests/                      # unit tests for src/ (the parsers, reference data, job SQL), with redacted fixtures
 ├── docs/                       # plan.md (this overview), architecture/ (a document per part, the diagram's source), decisions, build plan, spike results, company profile
-├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup_semantics.py (governed tag, Domain, glossary Page), later the prompt grants, render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs)
+├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup_semantics.py (governed tag, Domain, glossary Page), later the prompt grants, render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs), gate_counts.py (the Phase 1 gate's count check against TED search)
 └── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```
 

@@ -9,8 +9,10 @@
 -- neither input says anything, so "not required" (applies false) and "not stated" (applies
 -- null) stay apart. A view reads the logs live, so this task only has to run after a change
 -- to it: it is the second task of tender-radar-documents, as fit_scores is created by the fit
--- scoring job. The SQL file task splits this file at every semicolon, so the file has one,
--- at the end.
+-- scoring job. The view joins the Domain by the governed tag public_procurement, which the
+-- second statement sets again on every run: CREATE OR REPLACE VIEW drops a view's tags (2.5c).
+-- It is not certified, as its values come from a model (DR-71). The SQL file task splits this
+-- file at every semicolon, so each statement ends at one and no comment holds one.
 CREATE OR REPLACE VIEW tender_radar_gold.tenders.tender_requirements (
   publication_number COMMENT 'TED publication number of the tender: its current contract notice, as in tender_lots',
   requirement COMMENT 'Which requirement the row is about: turnover (a minimum turnover), references (contracts the bidder must have performed), certificates, deposit (the bid deposit, wadium), subcontracting (key tasks the bidder must do itself, or another limit on subcontractors), joint_bids (whether bidders may bid together) or award_criterion (one criterion by which bids are scored)',
@@ -225,3 +227,5 @@ WHERE source = CASE
   WHEN has_swz = 1 THEN 'swz'
   ELSE 'notice'
 END;
+
+SET TAG ON TABLE tender_radar_gold.tenders.tender_requirements `public_procurement`;

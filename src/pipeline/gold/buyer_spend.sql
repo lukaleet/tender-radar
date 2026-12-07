@@ -15,7 +15,7 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.buyer_spend (
   awarded_lots BIGINT COMMENT 'Lots awarded (result selec-w) in result notices published that month',
   lots_with_value BIGINT COMMENT 'Of the awarded lots, those whose value_status is not no value: the awarded value is known, above 0 and in a currency the ECB publishes',
   lots_in_sums BIGINT COMMENT 'Of the lots with a value, those the sums count (value_status ok)',
-  lots_left_out BIGINT COMMENT 'Lots with a value that the sums leave out: implausible, or over 1 billion PLN and not yet reviewed',
+  lots_left_out BIGINT COMMENT 'Lots with a value that the sums leave out: implausible, or not yet reviewed (over 1 billion PLN, or over 100 million PLN with nothing to check it against)',
   awarded_value_eur DECIMAL(24,2) COMMENT 'Sum of the awarded values the sums count, in euros at the ECB rate of each publication date',
   awarded_value_pln DECIMAL(24,2) COMMENT 'Sum of the awarded values the sums count, in Polish zloty at the ECB rate of each publication date',
   median_awarded_value_pln DECIMAL(24,2) COMMENT 'Median awarded value of the lots the sums count, in Polish zloty'

@@ -2,8 +2,8 @@
 -- D17, DR-56). The latest version of each result notice, lots with a winner (selec-w), one
 -- row per lot. Silver keeps every awarded value as published; this table says whether a
 -- sum may include it:
---   ok           no rule fires and the value is at most 1 billion PLN, or a review found it
---                plausible
+--   ok           no rule fires and the value is at most 1 billion PLN (100 million PLN when
+--                no rule can check it), or a review found it plausible
 --   implausible  a rule fires, or a review found it implausible. The rules, in the same
 --                currency where two values are compared:
 --                - more than 1.25 times the notice's total; the margin lets through a value
@@ -13,8 +13,13 @@
 --                (a total or lowest tender of 0 or below is a placeholder and ignored)
 --                - several winning tenders and more than 1.5 times the lot's estimate: a
 --                  framework whose value adds up every supplier's offer for the whole scope
---   unreviewed   over 1 billion PLN with no rule firing and no verdict yet, or a verdict of
---                unsure; held out of sums until a person decides
+--                - a framework with several winning tenders and no estimate to compare: in
+--                  the review of 7 December 2026 all 15 such lots over 100 million PLN added
+--                  up or repeated the suppliers' offers (DR-56)
+--   unreviewed   over 1 billion PLN with no rule firing and no verdict yet, or over 100
+--                million PLN with nothing a rule could compare it with (no notice total or
+--                estimate in its currency, no lowest tender), or a verdict of unsure; held
+--                out of sums until a person decides
 --   no value     the awarded value is not known, is 0 or below (a placeholder, mostly -1), or
 --                its currency has no ECB rate
 -- The rules were set on 4 December 2026 after a check of what they flagged (DR-56).
@@ -57,9 +62,9 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.awarded_lots (
   estimated_value DECIMAL(20,2) COMMENT 'Estimated value of the lot as published in the result notice, in estimated_currency',
   estimated_currency STRING COMMENT 'Currency of the estimated value',
   lowest_tender_value DECIMAL(20,2) COMMENT 'Lowest tender received for the lot, when published',
-  value_status STRING COMMENT 'Whether sums may include the awarded value: ok (they do), implausible (a rule fired or a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value (none published, 0 or below, or no ECB rate). Sums of awarded value count ok lots only',
-  value_check STRING COMMENT 'The rule that fired, if any: above 1.25 times the notice total, above 10 times its estimate, above 10 times the lowest tender, or several offers added up (several winning tenders and above 1.5 times the estimate)',
-  review_verdict STRING COMMENT 'Verdict of the review for lots over 1 billion PLN: plausible, implausible or unsure; null when not reviewed',
+  value_status STRING COMMENT 'Whether sums may include the awarded value: ok (they do), implausible (a rule fired or a review rejected it), unreviewed (over 1 billion PLN, or over 100 million PLN with nothing to check it against, waiting for a verdict) or no value (none published, 0 or below, or no ECB rate). Sums of awarded value count ok lots only',
+  value_check STRING COMMENT 'The rule that fired, if any: above 1.25 times the notice total, above 10 times its estimate, above 10 times the lowest tender, several offers added up (several winning tenders and above 1.5 times the estimate), or several offers, no estimate (a framework with several winning tenders and no estimate to compare)',
+  review_verdict STRING COMMENT 'Verdict of the review for lots over 1 billion PLN, or over 100 million PLN with nothing to check them against: plausible, implausible or unsure; null when not reviewed',
   review_reason STRING COMMENT 'Short reason for the review verdict'
 )
 COMMENT 'Lots won in Polish TED result notices, one row per lot, with the awarded value and whether sums may include it (value_status). "Spend" in this project is awarded value in TED result notices, which cover tenders above the EU thresholds; values are without VAT'
@@ -123,7 +128,15 @@ won AS (
         AND l.awarded_value > 10 * l.lowest_tender_value THEN 'above 10 times the lowest tender'
       WHEN w.winner_count > 1 AND l.awarded_currency = l.estimated_currency
         AND l.awarded_value > 1.5 * l.estimated_value THEN 'several offers added up'
+      WHEN l.framework AND w.winner_count > 1
+        AND NOT coalesce(l.awarded_currency = l.estimated_currency AND l.estimated_value > 0, false)
+        THEN 'several offers, no estimate'
     END AS value_check,
+    -- Whether any rule above has something to compare the value with. Each test is
+    -- NULL-safe: a missing currency would make NOT (...) NULL and drop the lot from the check.
+    coalesce(l.awarded_currency = n.notice_value_currency AND n.notice_value > 0, false)
+      OR coalesce(l.awarded_currency = l.estimated_currency AND l.estimated_value > 0, false)
+      OR coalesce(l.lowest_tender_value > 0, false) AS checkable,
     r.verdict AS review_verdict,
     r.reason AS review_reason
   FROM current_notices AS n
@@ -180,6 +193,7 @@ SELECT
     WHEN review_verdict = 'implausible' THEN 'implausible'
     WHEN value_check IS NOT NULL THEN 'implausible'
     WHEN awarded_value_pln > 1000000000 THEN 'unreviewed'
+    WHEN awarded_value_pln > 100000000 AND NOT checkable THEN 'unreviewed'
     ELSE 'ok'
   END AS value_status,
   value_check,

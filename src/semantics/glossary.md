@@ -47,8 +47,8 @@ The **estimated value** is what the buyer expected to pay, as published in the c
 Some published awarded values are publisher errors large enough to dominate any total: a lost decimal point turns about 113,000 PLN into 11.3 billion, and one notice alone sums to 258 trillion PLN. Tender Radar never changes the published value; each won lot gets a **value status** instead:
 
 - `ok`: counted in `Awarded value`.
-- `implausible`: more than 1.25 times the notice's total value (the margin lets through a value stated with VAT), more than 10 times the lot's estimate, more than 10 times its lowest tender, or several winning tenders adding up to more than 1.5 times the estimate (a framework that sums every supplier's offer); or found implausible by a review of the lot.
-- `unreviewed`: over 1 billion PLN with no rule firing and no verdict yet, or a verdict of unsure; held out until someone decides.
+- `implausible`: more than 1.25 times the notice's total value (the margin lets through a value stated with VAT), more than 10 times the lot's estimate, more than 10 times its lowest tender, several winning tenders adding up to more than 1.5 times the estimate (a framework that sums every supplier's offer), or a framework with several winning tenders and no estimate to compare (the same error, where nothing shows its size); or found implausible by a review of the lot.
+- `unreviewed`: over 1 billion PLN with no rule firing and no verdict yet, or over 100 million PLN with nothing a rule could compare it with (no notice total, no estimate, no lowest tender), or a verdict of unsure; held out until someone decides.
 - `no value`: no awarded value is published, it is 0 or negative (a placeholder), or its currency has no ECB rate.
 
 So **every sum of awarded value counts plausible values only**, and `Lots left out` in `mv_awards` says how many lots it leaves out. Give that count, and the median, with every sum. A review can cover one lot or every lot of a notice, for example a platform's test notice.

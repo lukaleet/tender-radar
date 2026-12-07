@@ -8,9 +8,10 @@ and every change to them goes through a pull request:
 - `buyer_legal_types.csv`: labels and a coarser group for the eForms buyer legal type codes,
   which silver keeps as published.
 - `awarded_value_reviews.csv` and `estimated_value_reviews.csv`: a person's (or Claude's
-  first-pass) verdict on awarded and estimated lot values over 1 billion PLN that no rule
-  flags, `plausible`, `implausible` or `unsure` (D17, D23). A row whose `lot_id` is `*`
-  covers every lot of the notice, for notices whose lots are all wrong in the same way.
+  first-pass) verdict on awarded and estimated lot values over 1 billion PLN (awarded values
+  also over 100 million PLN when no rule can check them) that no rule flags, `plausible`,
+  `implausible` or `unsure` (D17, D23). A row whose `lot_id` is `*` covers every lot of the
+  notice, for notices whose lots are all wrong in the same way.
 - `document_files.csv`: every procurement document file the owner downloaded by hand (D8,
   DR-59), with its role (`swz` for the specification the extraction reads), size, SHA-256 and
   whether it is in the bronze `docs` landing Volume, at `<publication_number>/<file>`. The

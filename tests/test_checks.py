@@ -49,7 +49,7 @@ def test_fit_later_prompt_is_paired_against_the_first():
 
 def test_tools_assessments_match_the_metrics_and_the_report():
     runs = checks.plan(["tools"])
-    assert len(runs) == 9
+    assert len(runs) == 12
     for run in runs:
         m = run["metrics"]
         assert summed(run, "right_tool") == m["right_tool_count"]
