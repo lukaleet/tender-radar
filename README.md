@@ -1,6 +1,6 @@
 # Tender Radar
 
-A GenAI assistant over public tenders from TED, the EU's tender journal, starting with Polish buyers, built end to end on Databricks Free Edition with current, non-legacy building blocks.
+A GenAI assistant over public tenders from TED, the EU's tender journal, starting with Polish buyers, built end to end on Databricks Free Edition with current building blocks wherever Free Edition allows them, and a recorded fallback where it does not.
 
 It structures tender documents at ingest, so most questions become SQL. A single Agent Bricks agent retrieves the rest just in time through four retrieval tools, plus one tool for the user's long-term memory, and the same questions can be asked of a Genie Agent or Genie One. Metric views are the single source of truth for every number. Four variants are compared with MLflow 3 to answer "classic RAG or just-in-time retrieval?" with evidence. The demo company is fictional: Radarek Software, a software house bidding on IT tenders (CPV divisions 72 and 48).
 

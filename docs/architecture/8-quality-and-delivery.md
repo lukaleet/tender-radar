@@ -101,7 +101,7 @@ sequenceDiagram
 
 ### Evaluation
 
-The MLflow 2 Agent Evaluation API is legacy; the current entry point is `mlflow.genai.evaluate()` ([migration guide](https://docs.databricks.com/aws/en/mlflow3/genai/agent-eval-migration)).
+The current entry point is `mlflow.genai.evaluate()` ([Evaluate and improve](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor)); the MLflow 2 Agent Evaluation API is the earlier one, and the address of its migration guide now serves the same guide (7 December 2026).
 
 **MLflow 3 practices** (all through `mlflow.genai`):
 
@@ -200,7 +200,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 | --- | --- | --- |
 | Four variants on one frozen set | Variant A+ with the PDF Volume (refused) | [DR-05](../decisions.md#dr-05-four-variants-measured) |
 | A smoke subset per deploy, the full set weekly; C scored in process | The full set on every deploy (Free Edition quotas); scoring C through the endpoint, where a CI caller sees Genie as itself | [DR-30](../decisions.md#dr-30-smoke-evaluation-per-deploy-full-evaluation-weekly) |
-| MLflow 3 end to end, evaluation in a serverless job | The MLflow 2 evaluation API (legacy); evaluation in the app, where spans do not upload | [DR-34](../decisions.md#dr-34-mlflow-3-end-to-end-evaluation-in-a-serverless-job) |
+| MLflow 3 end to end, evaluation in a serverless job | The earlier MLflow 2 evaluation API; evaluation in the app, where spans do not upload | [DR-34](../decisions.md#dr-34-mlflow-3-end-to-end-evaluation-in-a-serverless-job) |
 | Judges on a `system.ai` model; the full set weekly, never per commit | A Claude judge (not served here) | [DR-35](../decisions.md#dr-35-judge-model-and-quota) |
 | Pass rates as counts with 95% intervals, variants compared paired | Bare percentages, which hide how few questions a category has | [DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning) |
 | The fit scorer and the tool descriptions checked by rule-scored scripts before the agent exists | Waiting for the evaluation set; an LLM judge where the expected answer is known | [DR-65](../decisions.md#dr-65-fit-scoring-measured-against-blind-labels-and-instructions-v2), [DR-66](../decisions.md#dr-66-tool-descriptions-tried-on-models-before-the-agent-exists) |

@@ -25,7 +25,7 @@ Tender Radar is a single-domain GenAI system over public tenders from TED, the E
 | 6 | Measure four variants (Genie Agent, Genie One over the ontology, classic RAG, just-in-time agent) with MLflow 3 | Answers "RAG or just-in-time?" with evidence on this data |
 | 7 | Everything declared in one bundle with one target, the agent app included | Reproducible and reviewable; Free Edition has one workspace, and the bundle grants the app what its `agent.toml` tools need |
 | 8 | Three doors to the same context: the agent's chat app, the Genie Agent and Genie One | The same UC functions, metric views and extracted tables serve all three, so users can ask in Genie without the app, and the evaluation compares the doors |
-| 9 | MLflow 3 end to end: tracing, `mlflow.genai.evaluate()` with judges, evaluation datasets, Prompt Registry, feedback and monitoring | One quality loop for every door; the MLflow 2 evaluation API is legacy |
+| 9 | MLflow 3 end to end: tracing, `mlflow.genai.evaluate()` with judges, evaluation datasets, Prompt Registry, feedback and monitoring | One quality loop for every door; `mlflow.genai.evaluate()` is the entry point of the current evaluation guide, not the earlier MLflow 2 API |
 
 ## Design principles
 
@@ -116,7 +116,7 @@ Phase 0, third round (3 December 2026; evidence in `spike-results.md`):
 | Genie Agent mode and MCP connections on a Genie Agent | Agent mode API enabled here; `system.ai.dbsql` is Beta | Verified: `system.ai.dbsql` and a Unity Gateway MCP service both reached the index (0.17e, 0.17f) | Document text search in the Genie Agent, Agent mode only (D9b) |
 | Genie One MCP server | Beta | Verified on; Genie One answered a tender question from the silver table | Variant D, the workspace-wide door, and asking Tender Radar from Claude or ChatGPT |
 | Lakebase | Included in Free Edition, one project | Verified from the bundle with scale-to-zero (suspend at least 300 s, minimum 1 CU) | The agent's run state, sessions and long-term memory |
-| Managed agent memory and agent sessions | Beta | Off, and a Free Edition user cannot switch it on | Replaced by the Lakebase project |
+| Managed agent memory and agent sessions | Beta | Off, and a Free Edition user cannot switch it on | Replaced by the self-managed pattern on the Lakebase project, which Databricks lists as legacy: a fallback, recorded in DR-26 and DR-27 |
 | `ai_prep_search` | Beta | Verified on a real SWZ and in the serverless pipeline (0.3, 0.4); table-heavy DOCX chunks run long, up to 18,900 characters | Context-enriched chunks, version pinned; fallback: chunk by section header in SQL |
 | Metric views (query-time joins Beta) | Core feature | Verified (0.7): YAML 1.1 with synonyms and formats, `MEASURE()`, also inside a SQL table function | Every number the system reports |
 | Document Intelligence: `ai_parse_document`, `ai_extract`, `ai_classify` | GA | Verified: `ai_parse_document` 2.0 and `ai_extract` 2.1 with citations on a real SWZ (0.3); `ai_classify` not tried | Extract-first pipeline |
@@ -298,7 +298,7 @@ All pages below were opened while writing this plan (1 December 2026).
 
 **Evaluation**
 
-- [Migrate to MLflow 3 from Agent Evaluation](https://docs.databricks.com/aws/en/mlflow3/genai/agent-eval-migration)
+- [Migrate to MLflow 3 from Agent Evaluation](https://docs.databricks.com/aws/en/mlflow3/genai/agent-eval-migration) (on 7 December 2026 this address served the guide "Evaluate and improve")
 - [Built-in LLM judges](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/concepts/judges/)
 - [Evaluate and monitor](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor)
 

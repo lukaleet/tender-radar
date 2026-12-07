@@ -64,13 +64,13 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 
 ### DR-07 One catalog per medallion layer
 - **Decision:** `tender_radar_bronze`, `tender_radar_silver`, `tender_radar_gold`; in bronze one schema per source with a `landing` Volume. In gold, `agent` holds only the two tool functions, `genie` holds `search_documents`, and `ai` holds the Prompt Registry prompts and the model service, because the UC functions MCP server exposes every function in a schema. The company profile is `tender_radar_gold.tenders.company_profile`, loaded from the bronze `profile` landing Volume. The owner runs a one-time SQL bootstrap that creates the catalogs and grants `tender-radar-ci` `USE CATALOG` and `CREATE SCHEMA`; the bundle creates schemas and Volumes.
-- **Why:** The owner's choice of layout. The bundle's `catalogs` resource and the catalogs API fail on Default Storage, while `CREATE CATALOG` in SQL works.
+- **Why:** The owner's choice of layout. It also lets grants follow the layers: the upload principal holds `USE CATALOG` on bronze alone (DR-49), and a reader can be given gold without the raw files. One catalog with a schema per layer could do the same with schema grants, so this is a preference of layout more than a need. The bundle's `catalogs` resource and the catalogs API fail on Default Storage, while `CREATE CATALOG` in SQL works, hence the bootstrap.
 - **Rejected:** one catalog with a schema per layer (the fallback, not needed).
 - **Evidence:** B1, B2. **Status:** Accepted, 2 December 2026 (decision 2); the gold `ai` schema, the company profile table and all catalog and schema names accepted 3 December 2026.
 
 ### DR-08 One bundle deploys everything, the agent app included
 - **Decision:** The bundle declares schemas, Volumes, pipeline, jobs, AI Search, the Genie Agent, the Lakebase project, the model service and the agent app with its resources, grants, user scopes and environment. Scripts cover what the bundle cannot: catalogs (bootstrap), certification tags, the Domain and the Page (setup), and the prompt grants.
-- **Why:** Reproducible and reviewable. `agentbricks deploy` fails on Free Edition.
+- **Why:** Reproducible and reviewable: Databricks presents bundles as the way to bring "source control, code review, testing, and continuous integration and delivery (CI/CD)" to jobs, pipelines and other resources ([What are Declarative Automation Bundles?](https://docs.databricks.com/aws/en/dev-tools/bundles/), read 7 December 2026). `agentbricks deploy`, the documented way to deploy an agent, fails on Free Edition (DR-37).
 - **Rejected:** `agentbricks deploy` for the agent (A7); clicking resources together in the UI.
 - **Evidence:** B5 to B9, 0.8, 0.16. **Status:** Accepted, 2 December 2026 (decision 3, plan decision 7).
 
@@ -127,8 +127,10 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 
 ### DR-12 Backfill from 1 January 2024; AI only on target tenders
 - **Decision:** Parse the XML of all Polish notices since 1 January 2024, all CPV codes; run AI extraction only on open tenders in the target divisions.
-- **Why:** Analytics need history and XML parsing is cheap; AI extraction is the quota cost.
-- **Evidence:** 0.12. **Status:** Accepted, 2 December 2026 (D5).
+- **Why:** The owner chose the start date: analytics such as buyer spend need history, almost three years of it by December 2026. Parsing the XML needs no AI, so the whole history costs pipeline time only; AI extraction is the quota cost, so it runs on the target tenders only.
+- **Rejected:** no other start date was weighed. An earlier one would add more notices in the old TED schema (DR-13). AI extraction on every notice: at about 1.1 DBU a notice (2.2e), the 330,708 notices of the backfill would cost many times the daily quota.
+- **Measured (1.7, 4 December 2026):** 330,708 notices from 2 January 2024; one pipeline update parsed 231,972 of them in under 7 minutes, and rebuilding every silver table from bronze takes about 9.
+- **Evidence:** 0.12, 1.7d, 1.7f. **Status:** Accepted, 2 December 2026 (D5).
 
 ### DR-13 Two parsers: eForms and the old TED schema
 - **Decision:** Besides the eForms parser, a second parser maps the old `TED_EXPORT` R2.0.9 forms (F02 contract notices, F03 award notices) into the same silver tables, with a `schema_family` column.
@@ -157,6 +159,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 ### DR-46 ECB rates for a fixed list of currencies
 - **Decision:** The ECB fetcher asks for ten currencies against the euro (PLN, USD, GBP, CHF, CZK, HUF, RON, SEK, NOK, DKK), by default for the last 10 days, and keeps the CSV as fetched, with a manifest; a missing currency exits with code 3. The overlap between days lets a missed run heal; silver keeps one rate per currency and day.
 - **Why:** Asking for every currency (`D..EUR.SP00.A`) did not answer within five minutes, while the ten from January 2024 to December 2026 answered in seconds. Polish notices use PLN and EUR, and rarely HUF, USD, RON, GBP and PEN; the ECB publishes no rate for PEN.
+- **Rejected:** every currency in one request (no answer within five minutes).
 - **Evidence:** 1.2d. **Status:** Accepted, 3 December 2026.
 
 ### DR-47 The daily run: the seven publication dates before today, skipping what has landed
@@ -169,6 +172,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 ### DR-48 The workflow names the project in its User-Agent
 - **Decision:** `ingest.yml` sets `INGEST_USER_AGENT` to `tender-radar/0.1 (+<repository URL>)`, built from the workflow's own context. The code's default stays neutral (`python-urllib ingest/0.1`), so local runs send no project name.
 - **Why:** An automated client of a public API should say who it is, so TED or the ECB can see whose traffic it is and find the project if they need to. The repository is public, so this reveals nothing private.
+- **Rejected:** a neutral User-Agent in the workflow too (the APIs could not tell whose traffic it is); the project name in the code's default (local runs would send it).
 - **Status:** Accepted, 3 December 2026 (the owner agreed).
 
 ### DR-50 The eForms parser: what it reads and how it settles unclear cases
@@ -251,7 +255,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 
 ### DR-15 AI Functions for parsing and extraction
 - **Decision:** `ai_parse_document` version 2.0 on procurement documents only; `ai_extract` version 2.1 with `enableCitations`, `enableConfidenceScores`, `mode` = `precision` and Polish-procurement `instructions`; low-confidence values go to a `review` schema.
-- **Why:** Typed output with page citations and confidence, in SQL, with no endpoint to run.
+- **Why:** Typed output with page citations and confidence, in SQL, with no endpoint to run. Databricks recommends the task-specific functions "for getting started" and keeps `ai_query` as "the general-purpose function" ([AI Functions](https://docs.databricks.com/aws/en/large-language-models/ai-functions), read 7 December 2026).
 - **Rejected:** `ai_query` with a hand-written prompt (the fallback, not needed).
 - **Evidence:** 0.3. **Status:** Accepted, 3 December 2026.
 
@@ -278,6 +282,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 ### DR-18 Fit scoring as an incremental job
 - **Decision:** A job step scores open notices that have no score yet with `ai_query` and a fixed prompt and MERGEs the result; a manual "rescore all" exists.
 - **Why:** An `ai_query` inside a materialized view could recompute everything.
+- **Rejected:** scoring in a materialized view (DR-63 lists the alternatives rejected when the job was built).
 - **Built (2.6, 5 December 2026):** the job appends each answer to a log and gold reads the latest answer per notice, instead of a MERGE, and "rescore all" is a run with `rescore=true` (DR-63).
 - **Evidence:** design, 2.6a to 2.6e. **Status:** Accepted, 2 December 2026 (D4); built 5 December 2026.
 
@@ -391,6 +396,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 ### DR-19 Metric views are the single source of truth for numbers
 - **Decision:** Every measure goes through a metric view (YAML 1.1 with synonyms, display names and formats) and `MEASURE()`; no `SELECT *`; no LLM adds numbers up. A job SQL task applies the views. No window measures in v1.
 - **Why:** One definition per number for all doors. Window measures need YAML 0.1, while synonyms and formats need 1.1. Metric views are not a bundle resource type.
+- **Rejected:** each door with its own sums (Genie writing SQL over the gold tables, a total inside a table function), which can define the same number in different ways; the model adding numbers up; window measures in v1 (YAML 0.1 has no synonyms or formats).
 - **Built (2.5, 4 December 2026):** `mv_tenders` over `tender_lots` and `mv_awards` over `awarded_lots`, applied by the job `tender-radar-semantics` after a deploy that changes them, not after every pipeline update, because a metric view reads its source live. The SQL file task splits a file at every semicolon, in comments and inside the `$$` YAML too, so the files keep semicolons for statement ends only; the catalog is written out, as a task parameter cannot reach inside the YAML. `MEDIAN` and `FILTER (WHERE ...)` work as measures (2.5c).
 - **Evidence:** 0.7 (totals match a plain `SUM` exactly; a SQL table function can query the view). **Status:** Accepted, 2 December 2026 (decision 6, D1).
 
@@ -444,7 +450,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 
 ### DR-21 One AI Search endpoint, one hybrid index
 - **Decision:** A STANDARD endpoint and a Delta Sync `HYBRID` index with Databricks-managed `databricks-qwen3-embedding-0-6b` embeddings, declared in the bundle, created in Phase 2. No `columns_to_sync`.
-- **Why:** Free Edition allows one endpoint. Qwen3 is the only served multilingual embedding model and ranked Polish and cross-language queries correctly. With `columns_to_sync`, CLI v1.29.0 plans to recreate the index on every redeploy.
+- **Why:** Tender text is full of identifiers (tender numbers, CPV codes, lot numbers), and the docs call hybrid search "particularly useful in RAG applications where source data has unique keywords such as SKUs or identifiers" ([AI Search](https://docs.databricks.com/aws/en/ai-search/ai-search), read 7 December 2026). Free Edition allows one endpoint. Qwen3 is the only served multilingual embedding model and ranked Polish and cross-language queries correctly. With `columns_to_sync`, CLI v1.29.0 plans to recreate the index on every redeploy.
 - **Rejected:** a storage-optimized endpoint (no continuous sync or column selection); the English-only embedding models.
 - **Evidence:** the embedding test in spike-results, Other facts; B8, 0.17b. **Status:** Accepted, 2 and 3 December 2026 (decisions 8 and 10).
 - **Proposed, 6 December 2026:** the query asks for the built-in reranker (`reranker` with `columns_to_rerank`, or `DatabricksReranker` in the `databricks-ai-search` client), which per the docs re-scores the hybrid results in under a second and gains about 10 to 15%. The docs state no language support, price or release status for it, so 2.4 measures it on Polish against hybrid alone with the known-item queries of the gate; it stays optional, as the API returns the unreranked results with a warning when the reranker is unavailable (2.4a). `tenders_find` stays an exact SQL filter: a ranking model would not help a reference or a date range, and Genie's SQL cannot call `vector_search()` (0.17).
@@ -498,24 +504,28 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 
 ### DR-24 Agent Bricks default template, LangGraph
 - **Decision:** The agent is the Agent Bricks default template (`DurableAgentServer`, LangGraph); `agent.toml` declares tools, tracing and prompts; the CLI (pinned 0.11.0, runtime library pinned too) scaffolds, binds, runs locally and inspects.
-- **Why:** The current Databricks path for code agents, required by the owner, with request-user auth and a chat UI included.
-- **Rejected:** the custom server template (refuses `agent.toml` bindings, ships no chat UI); Model Serving agents (legacy).
+- **Why:** "For new agents written in code, Databricks recommends the Agent Bricks CLI, which serves your agent with DurableAgentServer" ([legacy agent offerings](https://docs.databricks.com/aws/en/agents/legacy/), read 7 December 2026). Required by the owner. Request-user auth and a chat UI come with the template.
+- **Rejected:** the custom server template (refuses `agent.toml` bindings, ships no chat UI); Model Serving agents ([Deploy agents](https://docs.databricks.com/aws/en/agents/deploy/) keeps Model Serving for agents already deployed there, with a guide to move them, and runs new agents on Agent Runtime on Databricks Apps).
 - **Evidence:** A7, B5 to B9. **Status:** Accepted, 2 December 2026 (decision 3).
 
 ### DR-25 Runtime Store on the project's Lakebase
 - **Decision:** The bundle gives the app the project's Lakebase database as a `postgres` resource (`CAN_CONNECT_AND_CREATE`) and sets `DATABRICKS_AGENTBRICKS_RUNTIME_STORE_LAKEBASE_ENDPOINT` and `..._SCHEMA`.
 - **Why:** The in-process store drops runs on an app restart; the managed Runtime Store cannot be created here (it needs scale-to-zero, which this tier does not give it).
+- **Rejected:** the template's in-process store; the managed Runtime Store (fails here, DR-37).
 - **Evidence:** 0.15 (invocations and events kept across a stop and start). **Status:** Accepted, 3 December 2026.
 
 ### DR-26 Conversation state in a Postgres checkpointer on Lakebase
 - **Decision:** LangGraph `AsyncPostgresSaver` on the app's Postgres resource, in its own schema, with a fresh token from `generate_database_credential` for each new connection.
 - **Why:** The template's checkpointer is in-process unless the managed Session Store exists, which Free Edition lacks. The app's role cannot create tables in `public`.
+- **Current practice:** Databricks lists the self-managed Lakebase approach used here as legacy: "Use agent memory and agent sessions instead" ([legacy agent offerings](https://docs.databricks.com/aws/en/agents/legacy/), read 7 December 2026). Agent sessions are Beta and switched on from the Previews page (Agent Memory Sessions), which this workspace does not have, so this is the fallback for a Free Edition limit, not a preference. Moving over binds the managed stores in place of the checkpointer and store, with the graph and tools unchanged ([part 5](architecture/5-agent-and-chat-app.md)).
+- **Rejected:** the template's in-process checkpointer (conversations lost on a restart); managed agent sessions (not available here).
 - **Evidence:** 0.10c (a conversation resumed after an app stop and start). **Status:** Accepted, 3 December 2026.
 
 ### DR-27 Long-term memory in a Postgres store on Lakebase
 - **Decision:** LangGraph `AsyncPostgresStore`, one namespace per actor (the signed-in user). The user's memories are loaded into the context up front with the company profile, so reading needs no tool; one tool, `memory_update`, remembers or forgets a fact (five tools in all).
 - **Why:** Agent Memory Sessions is off on Free Edition, and the template's four memory tools talk only to the managed memory store.
-- **Rejected:** the template's memory tools (they need the managed store); four custom memory tools (eight tools in all, against P5).
+- **Current practice:** as for DR-26: Databricks' current path for long-term memory is Agent memory ([Agent memory](https://docs.databricks.com/aws/en/agents/agent-memory/managed-memory), Beta, switched on from the Previews page), and the self-managed Lakebase approach is listed as legacy. This store is the fallback for a Free Edition limit.
+- **Rejected:** managed Agent memory (not available here); the template's memory tools (they need the managed store); four custom memory tools (eight tools in all, against P5).
 - **Guardrail:** `memory_update` is the agent's only write tool. It writes the signed-in user's own namespace in Lakebase, nothing in Unity Catalog, and stores only what the user said, never text from tool results. Every write needs the user's approval in the chat (DR-39), and the evaluation set includes a tender document with injected instructions to test it.
 - **Evidence:** the template's `memory.py`; not yet run here (build step 4.4). **Status:** Accepted, 3 December 2026 (D10).
 
@@ -542,6 +552,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 ### DR-30 Smoke evaluation per deploy, full evaluation weekly
 - **Decision:** Deploys run about 10 questions that need only app-auth tools; the full set and all variants run weekly; variant C is scored in process in a serverless job that runs as the owner (DR-38).
 - **Why:** Free Edition quotas; user-auth tools run as whoever calls the endpoint, so a CI caller would see Genie as its own identity; span data uploads from a job but not from the app.
+- **Rejected:** the full set per commit or per deploy (it would spend the day's quota); scoring variant C through the deployed endpoint as the CI principal (Genie would answer as the principal, not as a user).
 - **Evidence:** B7, B10, 0.18. **Status:** Accepted, 2 December 2026 (D3).
 
 ## Genie doors
@@ -549,6 +560,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 ### DR-31 The Genie Agent from the bundle
 - **Decision:** Declare the Genie Agent with the bundle's `genie_spaces` resource from an exported `.geniespace.json`, with `tenders_find` and `tenders_get` as SQL functions next to the metric views and extracted tables.
 - **Why:** The newer `genie_agents` resource calls an endpoint that returns 404 here. Genie picks a table function from its comment by itself.
+- **Rejected:** the bundle's `genie_agents` resource (404 here); a Genie Agent made by hand in the UI (not reproducible, DR-08).
 - **Evidence:** B12. **Status:** Accepted, 2 December 2026 (decision 5).
 
 ### DR-32 Document questions in Genie: tables in Chat mode, MCP search in Agent mode
@@ -560,6 +572,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 ### DR-33 Genie One through the ontology, no documents in Genie
 - **Decision:** Genie One answers from Genie Ontology: certified metric views, the Domain, the Page and the tables. No Volume on the Genie Agent.
 - **Why:** Workspace-wide door with no curation of its own; attaching a Volume is refused here.
+- **Rejected:** a Volume of documents on the Genie Agent (variant A+, refused with `REQUIRED_MODEL_NOT_AVAILABLE`, DR-05); `vector_search()` in Genie's own SQL (403 on the index, DR-32).
 - **Evidence:** B4, B13, 0.8. **Status:** Accepted, 2 December 2026.
 
 ### DR-58 One AI/BI dashboard over the metric views, from the bundle
@@ -572,12 +585,14 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 
 ### DR-34 MLflow 3 end to end, evaluation in a serverless job
 - **Decision:** Tracing to the bundle's experiment; `mlflow.genai.evaluate()` with built-in judges, a custom judge and code scorers in a serverless job; the frozen set as a UC evaluation dataset; a LoggedModel per deploy linked to traces; labeling sessions for expert review; the Prompt Registry.
-- **Why:** One quality loop for every door; the MLflow 2 evaluation API is legacy. Spans upload from a job, not from the app.
+- **Why:** One quality loop for every door, on `mlflow.genai.evaluate()`, the entry point of the current evaluation guide ([Evaluate and improve](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor), read 7 December 2026; the address of the earlier migration guide from Agent Evaluation now serves a page of the same title). Spans upload from a job, not from the app.
+- **Rejected:** the earlier MLflow 2 Agent Evaluation API, which the current guide does not use (no page read on 7 December 2026 calls it legacy); evaluation in the app, from which span data does not upload.
 - **Evidence:** B10, 0.18. **Status:** Accepted, 2 and 3 December 2026 (decision 12).
 
 ### DR-35 Judge model and quota
 - **Decision:** Judges run on a `system.ai` model through `databricks:/system.ai.<model>`; the full set runs weekly, never per commit.
 - **Why:** No Claude model is served here; Free Edition stops compute for the day when the quota runs out.
+- **Rejected:** a Claude judge (not served here); the full set per commit (quota).
 - **Evidence:** 0.18 (`make_judge` on `gpt-oss-120b`). **Status:** Accepted, 3 December 2026.
 
 ### DR-60 Scores from small samples: counts, intervals, one run before tuning
@@ -611,12 +626,19 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 
 ### DR-36 Legacy and out-of-reach paths avoided
 - **Decision:** No Model Serving agents, Knowledge Assistant, Supervisor Agent or MLflow 2 Agent Evaluation; no Genie Search, external knowledge sources or OIDC federation (account admin needed); no Agent Memory Sessions (off).
-- **Why:** Legacy, or not available on Free Edition.
-- **Status:** Accepted, 1 December 2026.
+- **Why**, item by item:
+  - Knowledge Assistant and Supervisor Agent: legacy. The legacy page points to Genie Agents for low-code agents and to the Agent Bricks CLI for agents in code ([legacy agent offerings](https://docs.databricks.com/aws/en/agents/legacy/), read 7 December 2026).
+  - Model Serving agents: [Deploy agents](https://docs.databricks.com/aws/en/agents/deploy/) keeps Model Serving for agents already deployed there, with a guide to move them to Apps, and runs new agents on Agent Runtime on Databricks Apps. Not called legacy there, but not the path for a new agent (DR-24).
+  - MLflow 2 Agent Evaluation: the earlier API; the current evaluation guide uses `mlflow.genai.evaluate()` (DR-34).
+  - Genie Search, external knowledge sources and OIDC federation: they need an account admin, which this workspace does not have.
+  - Agent Memory Sessions: Beta, switched on from the Previews page, which this workspace does not have; the self-managed fallback is in DR-26 and DR-27.
+- **Rejected:** building on Knowledge Assistant, Supervisor Agent or Model Serving, which Free Edition would allow: each is a path Databricks no longer recommends for new agents.
+- **Evidence:** the pages above; the environment facts in `CLAUDE.md` (no account admin, no Previews page). **Status:** Accepted, 1 December 2026; reasons per item and sources added 7 December 2026.
 
 ### DR-37 `agentbricks deploy` not used
 - **Decision:** The bundle deploys the Agent Bricks project; `agentbricks deploy` is not used.
 - **Why:** CLI 0.11.0 always creates a managed Runtime Store, which fails with "Scale-to-zero must be enabled for this workspace tier". If a later CLI supports Free Edition, it can take over without changes to the graph or tools.
+- **Rejected:** `agentbricks deploy`, the documented way to deploy to Agent Runtime ([Deploy agents](https://docs.databricks.com/aws/en/agents/deploy/)), as it fails here; the bundle deploys the same project as a Databricks App instead (DR-08).
 - **Evidence:** A7. **Status:** Accepted, 2 December 2026.
 
 ## Documentation

@@ -26,7 +26,7 @@ Read `docs/plan.md` (the overview) and the document of the part you are changing
 - One catalog per medallion layer; in bronze, one schema per source with a `landing` Volume. In gold, `agent` holds only the two tool functions (the UC functions MCP server exposes every function in a schema), `genie` holds `search_documents`, `ai` holds the Prompt Registry prompts and the model service.
 - Demo company: the fictional Radarek Software, CPV divisions 72 and 48 (`docs/company-profile.md`). Two TED parsers: eForms and the old `TED_EXPORT` schema for early 2024.
 - Deploys and the evaluation sign in as the workspace service principal `tender-radar-ci` with OAuth M2M (D11); the daily upload alone signs in as `tender-radar-ingest`, which is not an admin and may only write the `ted` and `fx` landing Volumes (D14). Pull-request CI (`ci.yml`) uses no secret: it checks the bundle files against `databricks bundle schema`, and the full `bundle validate` runs before each deploy; the admin secret goes into GitHub only with the first workflow that reads it (D15, DR-53). `tender-radar-ci` is in the workspace `admins` group (D12) so the evaluation job can set `run_as` to the owner; every job sets `run_as` explicitly.
-- Avoid legacy paths: Model Serving agents, Knowledge Assistant, Supervisor Agent, MLflow 2 Agent Evaluation.
+- Avoid legacy and earlier paths: Knowledge Assistant and Supervisor Agent (legacy), Model Serving agents (not the path for new agents), MLflow 2 Agent Evaluation (the earlier API) (DR-36). The memory on Lakebase is the self-managed pattern Databricks now lists as legacy, the fallback while Agent Memory Sessions is out of reach (DR-26, DR-27).
 
 ## Working rules
 
