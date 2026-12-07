@@ -1,8 +1,9 @@
-# The documents job (build plan 2.2; DR-15, DR-41, DR-67, DR-69, DR-70): SWZ files parsed with
-# ai_parse_document and read with ai_extract, at most max_documents files a step a day, and
-# the requirement sections of contract notices read with ai_extract, at most max_notices a day. A job of its own, like fit scoring, not a part of the
-# pipeline: a pipeline update reads every file that is waiting, so it cannot keep to the daily
-# cap, and a quota stop inside it would fail the daily run the Phase 1 gate counts.
+# The documents job (build plan 2.2; DR-15, DR-41, DR-67, DR-69 to DR-71): SWZ files parsed
+# with ai_parse_document and read with ai_extract, at most max_documents files a step a day,
+# the requirement sections of contract notices read with ai_extract, at most max_notices a
+# day, and gold tender_requirements over both. A job of its own, like fit scoring, not a part
+# of the pipeline: a pipeline update reads every file that is waiting, so it cannot keep to
+# the daily cap, and a quota stop inside it would fail the daily run the Phase 1 gate counts.
 resources:
   jobs:
     tender_radar_documents:
@@ -15,8 +16,10 @@ resources:
         Then extracts the same fields from the requirement sections of contract notices into
         documents.notice_extraction_log, at most max_notices a day: the sample's notices, and
         with notice_scope open also the open tenders of CPV 72 and 48 (src/jobs/documents.py).
-      # Every job sets run_as (D12): this one runs as the principal that owns bronze docs and
-      # silver documents.
+        Last it replaces the view gold tenders.tender_requirements over both logs
+        (src/jobs/requirements.sql).
+      # Every job sets run_as (D12): this one runs as the principal that owns bronze docs,
+      # silver documents and gold tenders.
       run_as:
         service_principal_name: ${var.ci_principal}
       max_concurrent_runs: 1
@@ -73,3 +76,13 @@ resources:
               - ${var.silver_catalog}
               - --gold-catalog
               - ${var.gold_catalog}
+        # Gold tender_requirements, a view of the two extraction logs (DR-71). A view reads the
+        # logs live, so this only has to run after a change to it, but it is cheap, and running
+        # it after every documents task also creates it on a new workspace once the logs exist.
+        - task_key: requirements
+          depends_on:
+            - task_key: documents
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/jobs/requirements.sql

@@ -13,7 +13,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Product and scope | DR-01 to DR-05 |
 | Platform and deployment | DR-06 to DR-10, DR-38, DR-42 to DR-43, DR-49, DR-53 |
 | Ingestion | DR-11 to DR-14, DR-44 to DR-48, DR-50 to DR-52, DR-54 to DR-55 |
-| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63, DR-65, DR-67, DR-69, DR-70 |
+| Document intelligence | DR-15 to DR-18, DR-41, DR-59, DR-63, DR-65, DR-67, DR-69 to DR-71 |
 | Semantics | DR-19 to DR-20, DR-56, DR-61 to DR-62 |
 | Search | DR-21 to DR-22 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66 |
@@ -367,6 +367,24 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - Same schema and version on both inputs: one scorer, one gold table, and the labels measure the notice too, as the share of each tender's requirements its notice states.
 - **Rejected:** fetching documents by script (DR-59, 2.2c); extraction for every Polish notice (quota; the use case is CPV 72 and 48); separate notice labels (the SWZ labels are the truth for the tender); a file list entry and a commit for every new SWZ (kept for the labelled sample only, whose checksums keep the measurement fixed); `ai_classify` for file roles.
 - **Evidence:** 2.2c; 2.2d: the notices of the 35 labelled tenders give award criteria and the deposit nearly as well as the SWZ, references half as often and certificates rarely, and a silent notice mostly comes back as unknown, not as "not required". 2.2e: about 1.1 DBU a notice. **Status:** Accepted, 6 December 2026 (the owner accepted the recommendation, D27). `notice_scope: open` since 7 December 2026, with `max_notices` kept at 40: about 44 DBU a day, so the 175 open target notices not yet read are worked through in about six days, net of the 10 or so new ones a day, which then cost about 13 DBU a day (2.2e).
+
+### DR-71 Gold tender_requirements: one row per value, the SWZ first, a view of the logs
+- **Decision:**
+  - Gold `tenders.tender_requirements` is a view of the two extraction logs. Each tender takes its latest good answer from each input, the SWZ and the notice, mapped to its current notice through `earlier_versions`.
+  - One row per value: each item of a list field (a reference, a certificate, a deposit, a minimum turnover, an award criterion) with typed columns, or, where a list is empty, one row that says whether the requirement applies; `subcontracting` and `joint_bids` have one row each. Every tender with an answer has every requirement, so `applies` false (the source says no) and null (the source does not say) stay apart.
+  - For each tender and requirement the SWZ wins where it gives an answer, and the notice fills in where the SWZ is silent or missing (DR-70).
+  - Each row says where it was read: the SWZ pages (a citation's `page_id` plus 1) or the notice's own words (adjacent citation spans merged, the section headings the job adds removed), and carries the lowest confidence of its values.
+  - `lot` is the part number as the source gives it. A notice calls the one lot of an undivided tender 1 where an SWZ leaves it empty, so a tender with one lot gets none.
+  - A second task of `tender-radar-documents`, a SQL file task (`src/jobs/requirements.sql`), replaces the view after every documents task, as the fit scoring job does with `fit_scores`.
+  - `tenders_get` takes `requirements` as a section name and returns one `requirement` row per value, in words, with its source, pages or quote and confidence; the first call lists how many values there are and from which input. A lot asked for keeps the rows of the whole tender and of part N for `LOT-000N`.
+- **Why:**
+  - Questions compare tenders ("which ask for references over 1 million PLN?"), which needs typed columns, and Genie Chat mode answers from tables (D9).
+  - A view reads the logs live: each day's extractions appear with no refresh, and appending stays the only write (DR-69).
+  - Rows per value, not one wide row per tender: lists differ in length and by lot, and arrays of structs are hard to filter from Genie.
+  - "Not stated" is the commonest answer from a notice (2.2d); read as "not required" it would make a tender look easier than it is.
+- **Rejected:** a table the job refreshes (a copy to keep in step); a materialized view in the pipeline (the pipeline would wait on AI output, and changing it touches the Phase 1 gate); one view per requirement (seven objects to curate and join); both inputs side by side in gold (the logs keep both, and the scorer compares them); mapping part numbers to TED lot IDs (each source numbers its own parts).
+- **Open:** the review threshold: values below it go to `review` instead of gold, set from the score of the 35 (8 December 2026); until then every value is in gold with its confidence. `tenders_get`'s description changed after the tool test of 2.7d, so that test runs again before the agent is evaluated.
+- **Evidence:** 2.2f. **Status:** Accepted by Claude, 7 December 2026: the owner chose to build gold requirements that day, before the score of the 35, and Claude settled the shape while building.
 
 ## Semantics
 

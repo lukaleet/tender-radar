@@ -75,6 +75,7 @@ def test_agent_tools_read_gold_only():
         "tender_radar_gold.tenders.tender_lots",
         "tender_radar_gold.tenders.tender_sections",
         "tender_radar_gold.tenders.fit_scores",
+        "tender_radar_gold.tenders.tender_requirements",
         "tender_radar_gold.agent.tenders_find",
         "tender_radar_gold.agent.tenders_get",
     }

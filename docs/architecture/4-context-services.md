@@ -7,7 +7,7 @@ Four Unity Catalog objects hold all the context a question needs beyond the comp
 ```mermaid
 flowchart LR
     CH["3 docs_chunks<br/>change data feed on"]
-    GT["2 Gold tables<br/>tender_lots, tender_sections, fit_scores,<br/>requirements, awarded_lots"]
+    GT["2 Gold tables<br/>tender_lots, tender_sections, fit_scores,<br/>tender_requirements, awarded_lots"]
 
     subgraph P4["4 Context services in Unity Catalog"]
         IDX["Hybrid AI Search index<br/>Delta Sync, Qwen3 embeddings"]
@@ -103,10 +103,11 @@ AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and 
 - Concise rows hold rank, tender ID, title, buyer and city, voivodeship, deadline, estimated value, lots, fit, TED link, the number of matches and a message; `detailed` adds the fit reason, main CPV, procedure type and documents link.
 - The last row of a page says how to get the next one. A wrong argument, no match or a page past the end returns one row whose message says what to change.
 
-**`tenders_get`** (`tender_id`, `sections`, `lot`, `response_format`) returns rows of `part`, `lot_id`, `name` and `content`. The long format lets the requirements extracted from procurement documents (2.2) join later as another part without changing the signature.
+**`tenders_get`** (`tender_id`, `sections`, `lot`, `response_format`) returns rows of `part`, `lot_id`, `name` and `content`. The long format let the requirements extracted from the notice and the SWZ join as another part without changing the signature (2.2, DR-71).
 
 - Without `sections` it returns an overview (title, buyer, buyer reference, procedure, deadline, status, estimated value, TED and documents links), the fit with its reason and blockers, one line per lot, and the list of the tender's sections with their sizes. The agent then asks for only the sections it needs (step 3 above).
 - Sections are the 15 fixed keys the parsers write (DR-50), from gold `tender_sections`; a test checks that the function knows every key. `concise` cuts each section at 2,000 characters and lists at most 20 lots; `detailed` allows 20,000 characters and every lot; a cut says where it cut and how to get more. A requested section the notice lacks gets a message that points to the sections that often hold the same text and to the procurement documents.
+- `requirements` is a section name too: one `requirement` row per value from gold `tender_requirements`, in words (references with count, scope, value and years; a certificate and who holds it; the deposit; a minimum turnover; limits on subcontracting; joint bids; each award criterion and its weight), with its source, the SWZ pages or the notice's own words, and its confidence. Not stated says the source is silent, not that the requirement is absent. The first call lists how many values there are and from which input. A requirement's lot is a part number, so a lot asked for keeps the rows of the whole tender and of part N for `LOT-000N`; a tender with nothing extracted yet gets a message that says which tenders are read and points to the notice sections and the documents.
 - An earlier TED number works. A change notice replaces the contract notice it changes, and 74,634 of the 177,259 contract notices change another one (one swimming pool tender has 35 earlier versions). Gold `tender_lots.earlier_versions` lists them, so `tenders_get` answers with the current version and a message to cite its number, and `tenders_find` finds a tender by any of its numbers. The demo tender ZP 59/26 was published as 777986-2026 and replaced by 833977-2026 on 1 December 2026.
 
 ### Metric views
@@ -171,8 +172,8 @@ One curated Genie Agent over the gold tables does three jobs: it is the analytic
 - The job's SQL file task splits files at every semicolon (2.5c); `CREATE OR REPLACE VIEW` drops a view's tags, so the job tags the views again on every run, and certification runs as the owner, as the principal may not assign the certification tag (2.5d, 2.5e).
 - Genie questions were the largest quota item on 2 December 2026 (9.2 DBU), so variant A runs in the weekly evaluation, not per commit.
 - Not yet checked: a Genie Agent joining a Domain; the Genie Workbench installer.
-- The functions read `fit_scores`, which the fit scoring job creates, so on a new workspace that job runs before the semantics job.
-- Not yet built: the index and the Genie Agent (Phase 2 and 3); the requirements part of `tenders_get` (2.2).
+- The functions read `fit_scores`, which the fit scoring job creates, and `tender_requirements`, which the documents job creates, so on a new workspace both run before the semantics job.
+- Not yet built: the index and the Genie Agent (Phase 2 and 3). The `requirements` section (7 December 2026) came after the tool test of 2.7d, which runs again before the agent is evaluated.
 
 ## Status and code
 

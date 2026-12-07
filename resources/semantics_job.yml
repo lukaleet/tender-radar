@@ -34,7 +34,8 @@ resources:
               path: ../src/semantics/mv_awards.sql
         # The agent's tools (DR-64). A SQL function reads its tables with its owner's rights, so
         # a caller needs only EXECUTE on it (2.7a). Both read gold fit_scores, which the fit
-        # scoring job creates, so on a new workspace that job runs first.
+        # scoring job creates, and tenders_get reads gold tender_requirements, which the
+        # documents job creates, so on a new workspace those jobs run first.
         - task_key: tenders_find
           sql_task:
             warehouse_id: ${var.warehouse_id}
