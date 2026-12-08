@@ -46,8 +46,20 @@ UC_SCHEMA = "tender_radar_gold/agent"
 QUESTIONS = ["questions.jsonl", "questions_search.jsonl"]
 # Pairs of variants compared paired: the committed and the new descriptions (DR-66), the
 # typed search tool against the AI Bridge retriever's filter format (DR-22), and the
-# descriptions after tenders_get gained the requirements section (DR-71) against those before.
-COMPARE = [("old", "new"), ("new", "dynamic"), ("new", "requirements")]
+# descriptions after tenders_get gained the requirements section (DR-71) against those before,
+# and after tenders_find gained the requirement amounts (DR-81) against those before: first
+# worded with the named tender last (amounts), then first (amounts2), then first without the
+# TED number, which goes to tenders_get (amounts3, 2.7f).
+COMPARE = [
+    ("old", "new"),
+    ("new", "dynamic"),
+    ("new", "requirements"),
+    ("requirements", "amounts"),
+    ("requirements", "amounts2"),
+    ("amounts", "amounts2"),
+    ("requirements", "amounts3"),
+    ("amounts", "amounts3"),
+]
 Z = 1.959964
 
 SYSTEM = (
@@ -275,6 +287,8 @@ def check(args: dict, rule: dict) -> bool:
         return False
     if "gte" in rule:
         return any(isinstance(v, int | float) and v >= rule["gte"] for v in values)
+    if "lte" in rule:
+        return any(isinstance(v, int | float) and v <= rule["lte"] for v in values)
     if "equals" in rule:
         return any(fold(v) == fold(rule["equals"]) for v in values)
     if "startswith" in rule:

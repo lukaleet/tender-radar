@@ -1,6 +1,7 @@
 -- Metric view over every lot won in a Polish TED result notice (build plan 2.5, DR-19,
--- DR-56). Awarded value counts plausible values only (value_status ok in awarded_lots), and
--- the lots it leaves out are a measure of their own, so every answer can say how many.
+-- DR-56). Awarded value counts plausible values only (value_status ok in awarded_lots) of
+-- notices led from Poland (D36, DR-80), and the lots it leaves out are a measure of their
+-- own, so every answer can say how many.
 -- Applied by the job tender-radar-semantics as tender-radar-ci, like mv_tenders.
 CREATE OR REPLACE VIEW tender_radar_gold.tenders.mv_awards
 WITH METRICS
@@ -13,8 +14,10 @@ comment: >-
   awarded value in TED result notices, without VAT. TED covers tenders above the EU
   thresholds, not Polish below-threshold ones. Some published values are publisher errors
   (a lost decimal point can turn 113,000 PLN into 11 billion), so Awarded value counts only
-  lots whose value is plausible, and Lots left out says how many it leaves out. Give that
-  count, and the median, with every sum.
+  lots whose value is plausible. Results led by a buyer seated abroad (EU bodies, OCRE,
+  foreign companies), which TED lists under Poland because a Polish buyer joins them, count
+  in Awarded lots but not in Awarded value. Lots left out says how many lots with a value
+  it leaves out. Give that count, and the median, with every sum.
 dimensions:
   - name: Voivodeship
     expr: voivodeship
@@ -55,7 +58,11 @@ dimensions:
     synonyms: [year]
   - name: Value status
     expr: value_status
-    comment: ok (counted in Awarded value), implausible (a rule or a review rejected it), unreviewed (over 1 billion PLN, or over 100 million PLN with nothing to check it against, waiting for a verdict) or no value
+    comment: ok (counted in Awarded value unless led from abroad), implausible (a rule or a review rejected it), unreviewed (over 1 billion PLN, or over 100 million PLN with nothing to check it against, waiting for a verdict) or no value
+  - name: Led from abroad
+    expr: "CASE WHEN led_from_abroad THEN 'yes' ELSE 'no' END"
+    comment: yes when the lead buyer is seated outside Poland, for example an EU body in Brussels or OCRE, and TED lists the result under Poland because a Polish buyer joins it. Awarded value leaves these lots out
+    synonyms: [foreign buyer, foreign-led, joint procurement led abroad]
   - name: Single bid
     expr: "CASE WHEN bids_received = 1 THEN 'yes' WHEN bids_received > 1 THEN 'no' END"
     comment: yes when the lot received exactly one tender, null when the count is not published
@@ -76,32 +83,32 @@ measures:
     comment: Number of lots won
     synonyms: [contracts awarded, awards, udzielone zamówienia]
   - name: Awarded value (PLN)
-    expr: "SUM(awarded_value_pln) FILTER (WHERE value_status = 'ok')"
-    comment: Sum of plausible awarded values in Polish zloty at the ECB rate of the publication date, without VAT. Leaves out the lots counted in Lots left out and the lots without a value
+    expr: "SUM(awarded_value_pln) FILTER (WHERE value_status = 'ok' AND NOT led_from_abroad)"
+    comment: Sum of plausible awarded values of results led from Poland, in Polish zloty at the ECB rate of the publication date, without VAT. Leaves out the lots counted in Lots left out and the lots without a value
     synonyms: [spend, awarded value, total awarded, wartość udzielonych zamówień, contract value]
     format:
       type: currency
       currency_code: PLN
       abbreviation: compact
   - name: Awarded value (EUR)
-    expr: "SUM(awarded_value_eur) FILTER (WHERE value_status = 'ok')"
-    comment: Sum of plausible awarded values in euros, without VAT
+    expr: "SUM(awarded_value_eur) FILTER (WHERE value_status = 'ok' AND NOT led_from_abroad)"
+    comment: Sum of plausible awarded values of results led from Poland, in euros, without VAT
     format:
       type: currency
       currency_code: EUR
       abbreviation: compact
   - name: Lots in the sum
-    expr: "COUNT(1) FILTER (WHERE value_status = 'ok')"
-    comment: Lots whose awarded value Awarded value counts
+    expr: "COUNT(1) FILTER (WHERE value_status = 'ok' AND NOT led_from_abroad)"
+    comment: Lots whose awarded value Awarded value counts, the plausible ones led from Poland
   - name: Lots left out
-    expr: "COUNT(1) FILTER (WHERE value_status IN ('implausible', 'unreviewed'))"
-    comment: Lots with a published value that Awarded value leaves out, as implausible or not yet reviewed. Say this number with every sum
+    expr: "COUNT(1) FILTER (WHERE value_status IN ('implausible', 'unreviewed') OR (value_status = 'ok' AND led_from_abroad))"
+    comment: Lots with a published value that Awarded value leaves out, as implausible, not yet reviewed, or led from abroad. Say this number with every sum
     synonyms: [excluded lots, implausible lots]
   - name: Lots without a value
     expr: "COUNT(1) FILTER (WHERE value_status = 'no value')"
     comment: Lots whose awarded value is not published, is 0 or negative, or is in a currency with no ECB rate
   - name: Median awarded value (PLN)
-    expr: "MEDIAN(awarded_value_pln) FILTER (WHERE value_status = 'ok')"
+    expr: "MEDIAN(awarded_value_pln) FILTER (WHERE value_status = 'ok' AND NOT led_from_abroad)"
     comment: Median of the plausible awarded values, in Polish zloty, less sensitive than the sum to the largest contracts
     synonyms: [typical contract value, median contract]
     format:

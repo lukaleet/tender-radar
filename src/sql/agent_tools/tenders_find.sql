@@ -2,7 +2,8 @@
 -- DR-23, DR-64). A SQL table function in tender_radar_gold.agent, which holds only the two
 -- tool functions because the UC functions MCP server exposes every function in a schema. The
 -- function COMMENT is the tool description and the parameter comments are its arguments.
--- One row per tender, 10 a page, from gold tender_lots and fit_scores. Wrong arguments,
+-- One row per tender, 10 a page, from gold tender_lots and fit_scores, and with a requirement
+-- filter from tender_requirements (D37, DR-81). Wrong arguments,
 -- no match and a page past the end each return one row whose message says what to change.
 -- Parameters are written as tenders_find.<name> because a column of the same name would
 -- win. The SQL file task splits files at every semicolon, so this file has one, at the end.
@@ -13,6 +14,9 @@ CREATE OR REPLACE FUNCTION tender_radar_gold.agent.tenders_find(
   buyer STRING DEFAULT NULL COMMENT 'Part of the buyer name. Example: Szpital Uniwersytecki',
   min_value_pln DOUBLE DEFAULT NULL COMMENT 'Lowest estimated value of the whole tender in PLN without VAT. Most notices publish no estimate, so a value filter leaves those out',
   max_value_pln DOUBLE DEFAULT NULL COMMENT 'Highest estimated value of the whole tender in PLN without VAT',
+  requirement STRING DEFAULT NULL COMMENT 'With requirement_min_pln or requirement_max_pln, the amount a tender requires that they compare: deposit (the bid deposit, wadium), turnover (the minimum annual turnover a bidder must have) or references (the value the contracts a bidder must have done must reach). Read from the notice and the procurement documents (SWZ) of open tenders of CPV divisions 72 and 48 only',
+  requirement_min_pln DOUBLE DEFAULT NULL COMMENT 'Tenders whose requirement is at least this amount in PLN, for example 1000000 for references worth over 1 million PLN',
+  requirement_max_pln DOUBLE DEFAULT NULL COMMENT 'Tenders whose requirement is at most this amount in PLN, for example 50000 for a deposit of at most 50,000 PLN, or 2000000 for a minimum turnover the company meets with 2 million PLN. A tender that does not set the requirement matches too',
   deadline_from DATE DEFAULT NULL COMMENT 'Earliest deadline for tenders, as a date. Example: 2027-01-01',
   deadline_to DATE DEFAULT NULL COMMENT 'Latest deadline for tenders, as a date, the whole day included. Example: 2027-01-31',
   published_from DATE DEFAULT NULL COMMENT 'Earliest date the tender was published or last changed on TED, for new tenders. Example: 2026-11-30 for this week. Use it with sort_by newest',
@@ -37,10 +41,11 @@ RETURNS TABLE (
   procedure_type STRING COMMENT 'eForms procedure type, for example open (detailed only)',
   ted_url STRING COMMENT 'The notice on TED, to give with the answer',
   documents_url STRING COMMENT 'Where the procurement documents are (detailed only)',
+  requirement_match STRING COMMENT 'With a requirement filter: the amounts that match, each with its lot, for references with or without VAT, for each contract or all together and how many contracts, and where it was read: the SWZ file and its pages, or the notice. Or not required, where the source says so. A model read them: quote them with their source',
   total_matches INT COMMENT 'Number of tenders that match the filters',
   message STRING COMMENT 'On the last row of a page, how to get the next page. On a single row with no tender, what to change'
 )
-COMMENT 'Find Polish public tenders published on TED (tenders above the EU thresholds, from January 2024) by filters. Returns one row per tender, 10 per page, by default the open ones with the best fit for the company first. Use it to list or shortlist tenders by what is known about them, for example open IT tenders in a voivodeship, tenders of one buyer, tenders closing in a given month, tenders published since a date, or a tender by its buyer reference such as ZP 59/26, its TED number or words of its title. To find tenders by a subject or a requirement described in words, use the text search tool, then filter or read them here. Every filter is optional and filters combine with AND. Then call tenders_get with a tender_id for the details and the text. fit is a model judgement from the notice text for open tenders of CPV divisions 72 and 48 only: a shortlist hint, so check the conditions with tenders_get before calling a tender a match. Do not add up rows for totals or statistics: use the analytics tool. Cite tenders by tender_id with ted_url. message says how to get the next page, or what to change when nothing matches'
+COMMENT 'Find Polish public tenders published on TED (tenders above the EU thresholds, from January 2024) by filters. Returns one row per tender, 10 per page, by default the open ones with the best fit for the company first. Use it to find a tender by its buyer reference such as ZP 59/26 or words of its title, and to list or shortlist tenders by what is known about them, for example open IT tenders in a voivodeship, tenders of one buyer, tenders closing in a given month, tenders published since a date, or tenders whose bid deposit, minimum turnover or required references are above or below an amount in PLN. For a tender whose TED number you know, call tenders_get directly. To find tenders by a subject or a requirement described in words, such as a certificate or a skill, use the text search tool, then filter or read them here. Every filter is optional and filters combine with AND. Then call tenders_get with a tender_id for the details and the text. fit is a model judgement from the notice text for open tenders of CPV divisions 72 and 48 only: a shortlist hint, so check the conditions with tenders_get before calling a tender a match. Requirement amounts were read by a model from the notice and the SWZ, for open tenders of CPV divisions 72 and 48 only, and no person checked them: quote requirement_match with its source, check whether an amount is for each contract or all together and with or without VAT, and pass on what message says about tenders that could not be compared. Do not add up rows for totals or statistics: use the analytics tool. Cite tenders by tender_id with ted_url. message says how to get the next page, or what to change when nothing matches'
 RETURN
 WITH args AS (
   SELECT
@@ -48,6 +53,11 @@ WITH args AS (
     lower(trim(coalesce(tenders_find.sort_by, 'fit'))) AS sort_key,
     lower(trim(coalesce(tenders_find.status, 'open'))) AS status_key,
     lower(trim(tenders_find.min_fit)) AS fit_key,
+    nullif(lower(trim(tenders_find.requirement)), '') AS req_key,
+    -- As columns: an aggregate in a function may not mix a parameter with a table's columns
+    -- (AGGREGATE_FUNCTION_MIXED_OUTER_LOCAL_REFERENCES, 8 December 2026).
+    tenders_find.requirement_min_pln AS req_min,
+    tenders_find.requirement_max_pln AS req_max,
     coalesce(tenders_find.page, 1) AS page_no,
     nullif(regexp_replace(tenders_find.cpv, '\\s', ''), '') AS cpv_list,
     nullif(regexp_replace(translate(lower(trim(tenders_find.keywords)), 'ąćęłńóśźż', 'acelnoszz'), '\\s+', ' '), '') AS phrase,
@@ -82,6 +92,13 @@ checks AS (
         concat('cpv takes CPV code prefixes of 2 to 8 digits separated by commas, for example 72 or 72,48, not ', tenders_find.cpv, '.')
       WHEN tenders_find.min_value_pln > tenders_find.max_value_pln THEN 'min_value_pln is above max_value_pln.'
       WHEN tenders_find.deadline_from > tenders_find.deadline_to THEN 'deadline_from is after deadline_to.'
+      WHEN a.req_key IS NOT NULL AND a.req_key NOT IN ('deposit', 'turnover', 'references') THEN
+        concat('requirement must be deposit, turnover or references, not ', tenders_find.requirement, '.')
+      WHEN a.req_key IS NOT NULL AND tenders_find.requirement_min_pln IS NULL AND tenders_find.requirement_max_pln IS NULL THEN
+        'requirement needs requirement_min_pln or requirement_max_pln, the amount in PLN to compare with.'
+      WHEN a.req_key IS NULL AND (tenders_find.requirement_min_pln IS NOT NULL OR tenders_find.requirement_max_pln IS NOT NULL) THEN
+        'requirement_min_pln and requirement_max_pln need requirement: deposit, turnover or references.'
+      WHEN tenders_find.requirement_min_pln > tenders_find.requirement_max_pln THEN 'requirement_min_pln is above requirement_max_pln.'
       WHEN a.region IS NOT NULL AND NOT k.found THEN
         concat('No voivodeship starts with ', tenders_find.voivodeship, '. Use a Polish or English name, for example Slaskie or Silesian, Mazowieckie or Masovian.')
     END AS error
@@ -115,7 +132,8 @@ tenders AS (
   WHERE c.error IS NULL AND (c.status_key = 'any' OR l.is_open)
   GROUP BY l.publication_number
 ),
-matches AS (
+base AS (
+  -- Every filter but the requirement, which matches below.
   SELECT
     t.*,
     f.fit,
@@ -139,6 +157,70 @@ matches AS (
     AND (tenders_find.deadline_to IS NULL OR t.deadline < CAST(date_add(tenders_find.deadline_to, 1) AS TIMESTAMP))
     AND (tenders_find.published_from IS NULL OR t.published >= tenders_find.published_from)
     AND (c.fit_key IS NULL OR f.fit_score >= CASE c.fit_key WHEN 'strong' THEN 3 WHEN 'possible' THEN 2 ELSE 1 END)
+),
+req AS (
+  -- The requirement asked for, per tender read: the amounts in range, and whether the source
+  -- says the tender does not set it at all (every row applies false), which a maximum accepts.
+  SELECT
+    q.publication_number,
+    count_if(q.applies IS DISTINCT FROM false) = 0 AS not_required,
+    count(q.amount_pln) > 0 AS has_amount,
+    array_sort(collect_list(CASE
+      WHEN q.amount_pln IS NOT NULL
+        AND (c.req_min IS NULL OR q.amount_pln >= c.req_min)
+        AND (c.req_max IS NULL OR q.amount_pln <= c.req_max)
+      THEN named_struct('pln', q.amount_pln, 'text', concat_ws(', ',
+        CASE WHEN q.lot IS NOT NULL THEN concat('lot ', q.lot) END,
+        CASE WHEN q.alternative IS NOT NULL THEN concat('or set ', q.alternative) END,
+        concat(format_number(q.amount, 0), ' ', q.currency),
+        q.vat,
+        CASE q.value_per WHEN 'each' THEN 'each contract' WHEN 'together' THEN 'all contracts together' END,
+        CASE WHEN q.reference_count = 1 THEN '1 contract' WHEN q.reference_count IS NOT NULL THEN concat(q.reference_count, ' contracts') END,
+        CASE
+          WHEN q.source = 'swz' AND size(q.pages) > 0 THEN
+            concat('SWZ ', q.source_document, ' p. ', array_join(transform(q.pages, x -> CAST(x AS STRING)), ','))
+          WHEN q.source = 'swz' THEN concat('SWZ ', q.source_document)
+          ELSE concat('notice ', q.source_document)
+        END))
+    END)) AS hits,
+    first(concat(CASE WHEN q.source = 'swz' THEN 'SWZ ' ELSE 'notice ' END, q.source_document)) AS read_from
+  FROM tender_radar_gold.tenders.tender_requirements AS q
+  CROSS JOIN checks AS c
+  WHERE c.error IS NULL AND q.requirement = c.req_key
+  GROUP BY q.publication_number
+),
+matches AS (
+  SELECT b.*, q.hits, array_distinct(transform(q.hits, h -> h.text)) AS lines, q.not_required, q.read_from
+  FROM base AS b
+  CROSS JOIN checks AS c
+  LEFT JOIN req AS q ON q.publication_number = b.publication_number
+  WHERE c.req_key IS NULL
+    OR coalesce(size(q.hits), 0) > 0
+    OR (c.req_min IS NULL AND coalesce(q.not_required, false))
+),
+coverage AS (
+  -- Tenders that pass every other filter but whose requirement cannot be compared: not read,
+  -- or read with no amount (not stated, or required with no amount given).
+  SELECT
+    count_if(q.publication_number IS NULL) AS not_read,
+    count_if(q.publication_number IS NOT NULL AND NOT q.has_amount AND NOT q.not_required) AS not_stated
+  FROM base AS b
+  CROSS JOIN checks AS c
+  LEFT JOIN req AS q ON q.publication_number = b.publication_number
+  WHERE c.req_key IS NOT NULL
+),
+note AS (
+  SELECT CASE
+    WHEN c.req_key IS NOT NULL AND v.not_read + v.not_stated > 0 THEN concat(' Not compared, so not listed: ',
+      concat_ws(', and ',
+        CASE WHEN v.not_read > 0 THEN concat(v.not_read, ' tenders that pass the other filters but whose requirements are not read yet (only open tenders of CPV divisions 72 and 48 are read)') END,
+        CASE WHEN v.not_stated > 0 THEN concat(v.not_stated, ' whose notice or SWZ gives no ',
+          CASE c.req_key WHEN 'references' THEN 'reference value' ELSE concat(c.req_key, ' amount') END) END),
+      '.')
+    ELSE ''
+  END AS text
+  FROM checks AS c
+  CROSS JOIN coverage AS v
 ),
 ranked AS (
   SELECT
@@ -170,23 +252,30 @@ SELECT
   CASE WHEN r.fmt = 'detailed' THEN r.procedure_type END AS procedure_type,
   r.ted_url,
   CASE WHEN r.fmt = 'detailed' THEN r.documents_url END AS documents_url,
-  r.total_matches,
   CASE
+    -- Two items can read the same here (one amount for references of different scope).
+    WHEN coalesce(size(r.hits), 0) > 0 THEN concat(array_join(slice(r.lines, 1, 5), ' | '),
+      CASE WHEN size(r.lines) > 5 THEN concat(' | and ', size(r.lines) - 5, ' more') ELSE '' END)
+    WHEN r.not_required THEN concat('not required (', r.read_from, ')')
+  END AS requirement_match,
+  r.total_matches,
+  concat(CASE
     WHEN r.rank = least(r.page_no * 10, r.total_matches) AND r.total_matches > r.page_no * 10 THEN
       concat('Tenders ', (r.page_no - 1) * 10 + 1, ' to ', r.page_no * 10, ' of ', r.total_matches,
         '. For more, call again with page ', r.page_no + 1, '.')
     WHEN r.rank = r.total_matches AND r.total_matches = 1 THEN 'The one matching tender is shown.'
     WHEN r.rank = r.total_matches THEN
       concat('All ', r.total_matches, ' matching tenders shown.')
-  END AS message
+  END, nt.text) AS message
 FROM ranked AS r
+CROSS JOIN note AS nt
 WHERE r.rank > (r.page_no - 1) * 10 AND r.rank <= r.page_no * 10
 UNION ALL
 SELECT
   CAST(NULL AS INT), CAST(NULL AS STRING), CAST(NULL AS STRING), CAST(NULL AS STRING),
   CAST(NULL AS STRING), CAST(NULL AS TIMESTAMP), CAST(NULL AS DECIMAL(20,2)), CAST(NULL AS INT),
   CAST(NULL AS STRING), CAST(NULL AS STRING), CAST(NULL AS STRING), CAST(NULL AS STRING),
-  CAST(NULL AS STRING), CAST(NULL AS STRING),
+  CAST(NULL AS STRING), CAST(NULL AS STRING), CAST(NULL AS STRING),
   CAST(coalesce(n.total, 0) AS INT),
   CASE
     WHEN c.error IS NOT NULL THEN c.error
@@ -195,11 +284,13 @@ SELECT
         'tender matches these filters. Loosen one: fewer keywords or a shorter stem, a shorter CPV prefix, no value filter (most notices publish no estimate)',
         CASE WHEN c.status_key = 'open' THEN ', or status any to include closed tenders' ELSE '' END,
         CASE WHEN c.fit_key IS NOT NULL THEN ', or no min_fit (only open tenders of CPV 72 and 48 have a fit)' ELSE '' END,
-        '.')
+        CASE WHEN c.req_key IS NOT NULL THEN ', or another requirement amount' ELSE '' END,
+        '.', nt.text)
     ELSE concat('Page ', c.page_no, ' is past the last page, ', CAST(ceil(n.total / 10.0) AS INT),
       ' (', n.total, ' matching tenders).')
   END
 FROM checks AS c
+CROSS JOIN note AS nt
 LEFT JOIN (SELECT count(*) AS total FROM matches) AS n ON TRUE
 WHERE c.error IS NOT NULL
   OR coalesce(n.total, 0) = 0

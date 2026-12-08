@@ -47,14 +47,15 @@ def test_the_view_names_every_column_it_selects():
     final = SQL.rsplit("\nSELECT\n", 1)[1].split("\nFROM chosen", 1)[0]
     selected = [item.strip().split(" AS ")[-1].strip() for item in final.split(",\n")]
     assert declared == selected
-    assert len(declared) == 22
+    assert len(declared) == 23
 
 
-def test_the_view_reads_the_logs_and_tender_lots_only():
+def test_the_view_reads_the_logs_tender_lots_and_the_rates_only():
     names = set(re.findall(r"tender_radar_\w+\.\w+\.\w+", SQL))
     assert names == {
         "tender_radar_gold.tenders.tender_requirements",
         "tender_radar_gold.tenders.tender_lots",
+        "tender_radar_gold.tenders.fx_rates",
         "tender_radar_silver.documents.extraction_log",
         "tender_radar_silver.documents.parse_log",
         "tender_radar_silver.documents.notice_extraction_log",

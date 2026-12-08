@@ -36,7 +36,9 @@
 -- the review lines. A review whose lot_id is * covers every lot of the notice, for the value
 -- of its largest lot (the loader allows no other row for that notice, so a lot gets one
 -- verdict at most).
--- mv_awards and buyer_spend read this table.
+-- A notice whose lead buyer is seated abroad is in TED's Polish list because a Polish buyer
+-- joins it: led_from_abroad marks its lots, which counts keep and sums leave out (D36,
+-- DR-80). mv_awards and buyer_spend read this table.
 CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.awarded_lots (
   publication_number STRING COMMENT 'TED publication number of the result notice',
   lot_id STRING COMMENT 'Lot identifier within the notice',
@@ -48,6 +50,8 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.awarded_lots (
   buyer_name STRING COMMENT 'Lead buyer, as this notice names it',
   buyer_city STRING COMMENT 'City of the lead buyer, as this notice gives it',
   buyer_nuts STRING COMMENT 'NUTS region code of the lead buyer',
+  buyer_country STRING COMMENT 'Country of the lead buyer, as an ISO 3166 three-letter code, for example POL or BEL',
+  led_from_abroad BOOLEAN COMMENT 'True when the lead buyer is seated outside Poland, for example an EU body in Brussels or OCRE: TED lists the tender under Poland because a Polish buyer joins it. Sums of awarded value leave these lots out and count them as left out; counts, the tools and search keep them (D36)',
   voivodeship STRING COMMENT 'Voivodeship (province) of the lead buyer, for example Śląskie; null when the NUTS code names none or the buyer is abroad',
   voivodeship_en STRING COMMENT 'The voivodeship in English, for example Silesian',
   buyer_legal_type STRING COMMENT 'eForms buyer legal type code',
@@ -134,6 +138,8 @@ won AS (
     b.name AS buyer_name,
     b.city AS buyer_city,
     b.nuts AS buyer_nuts,
+    b.country AS buyer_country,
+    coalesce(b.country <> 'POL', false) AS led_from_abroad,
     v.voivodeship,
     v.voivodeship_en,
     b.legal_type AS buyer_legal_type,
@@ -230,6 +236,8 @@ SELECT
   buyer_name,
   buyer_city,
   buyer_nuts,
+  buyer_country,
+  led_from_abroad,
   voivodeship,
   voivodeship_en,
   buyer_legal_type,

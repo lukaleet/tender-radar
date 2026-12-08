@@ -22,6 +22,7 @@ CREATE OR REPLACE VIEW tender_radar_gold.tenders.tender_requirements (
   reference_count COMMENT 'For references only: how many such contracts the bidder must show',
   amount COMMENT 'For turnover: the minimum turnover. For references: the lowest value a contract, or all of them together, must reach. For deposit: the deposit. Null when not stated. In currency, not converted',
   currency COMMENT 'Currency of amount: PLN, EUR or USD',
+  amount_pln COMMENT 'amount in Polish zloty at the ECB rate of the tender''s publication date, to compare amounts across currencies. Null when amount is null or its currency has no ECB rate',
   vat COMMENT 'For references only: whether min_value includes VAT (gross) or not (net)',
   value_per COMMENT 'For references only: whether the amount applies to each contract (each) or to all of them together (together)',
   years_back COMMENT 'For references only: how many years back the contracts may be, counted from the bid deadline',
@@ -37,10 +38,11 @@ CREATE OR REPLACE VIEW tender_radar_gold.tenders.tender_requirements (
   extraction_version COMMENT 'Version of the extraction schema and instructions (a hash)',
   extracted_at COMMENT 'When the values were extracted'
 )
-COMMENT 'Requirements of public tenders extracted by a model (ai_extract) from the TED contract notice of every open tender of CPV divisions 72 and 48 and from the procurement documents (SWZ) loaded for some of them (DR-70, DR-71). One row per value: a reference, a certificate, a deposit, a minimum turnover, an award criterion, or the answer whether the requirement applies. Where both give an answer the SWZ wins. A notice often leaves conditions to the SWZ, so applies null means not stated, not absent. Amounts are as published, not converted, and not to be added up across tenders'
+COMMENT 'Requirements of public tenders extracted by a model (ai_extract) from the TED contract notice of every open tender of CPV divisions 72 and 48 and from the procurement documents (SWZ) loaded for some of them (DR-70, DR-71). One row per value: a reference, a certificate, a deposit, a minimum turnover, an award criterion, or the answer whether the requirement applies. Where both give an answer the SWZ wins. A notice often leaves conditions to the SWZ, so applies null means not stated, not absent. amount is as published and amount_pln converts it to compare. Amounts are not to be added up across tenders'
 AS
 WITH versions AS (
-  SELECT l.publication_number AS tender, v.number, count(DISTINCT l.lot_id) AS lot_count
+  SELECT l.publication_number AS tender, v.number, count(DISTINCT l.lot_id) AS lot_count,
+    max(l.publication_date) AS published
   FROM tender_radar_gold.tenders.tender_lots AS l
   LATERAL VIEW explode(array_union(array(l.publication_number), l.earlier_versions)) v AS number
   GROUP BY l.publication_number, v.number
@@ -49,6 +51,7 @@ swz AS (
   SELECT
     v.tender,
     v.lot_count,
+    v.published,
     'swz' AS source,
     e.file AS source_document,
     e.result,
@@ -68,6 +71,7 @@ notice AS (
   SELECT
     v.tender,
     v.lot_count,
+    v.published,
     'notice' AS source,
     n.publication_number AS source_document,
     n.result,
@@ -183,8 +187,11 @@ located AS (
       -- which is not the notice's wording.
       m -> trim(regexp_replace(substring(c.content, m.s + 1, m.e - m.s), '(?m)^## [^\n]*\n?', ''))
     ), q -> q <> '') END AS quotes,
-    size(c.given) > 0 AS gives
+    size(c.given) > 0 AS gives,
+    -- At the rate of the tender's publication date, as tender_lots converts its estimates.
+    CAST(c.amount * fx.pln_per_unit AS DECIMAL(20,2)) AS amount_pln
   FROM cited AS c
+  LEFT JOIN tender_radar_gold.tenders.fx_rates AS fx ON fx.currency = c.currency AND fx.day = c.published
 ),
 -- The SWZ wins for each requirement where it gives an answer, the notice where the SWZ is
 -- silent or missing. With no answer from either, the row of the SWZ, if there is one, says so.
@@ -206,6 +213,7 @@ SELECT
   reference_count,
   amount,
   currency,
+  amount_pln,
   vat,
   value_per,
   years_back,

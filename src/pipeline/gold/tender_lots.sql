@@ -21,6 +21,9 @@
 -- the value of its largest lot estimate. An estimate far above the award of the same lot is
 -- not a rule: it is as often a correct estimate beside an award stated as a unit price
 -- (DR-62).
+-- A tender whose lead buyer is seated abroad is in TED's Polish list because a Polish buyer
+-- joins it (EU bodies, OCRE, foreign companies): led_from_abroad marks its lots, which
+-- counts and the tools keep and sums of estimated value leave out (D36, DR-80).
 CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
   publication_number STRING COMMENT 'TED publication number of the contract notice',
   lot_id STRING COMMENT 'Lot identifier within the notice (LOT-0001 in eForms, the lot number in the old schema)',
@@ -34,6 +37,8 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
   buyer_name STRING COMMENT 'Lead buyer, as this notice names it',
   buyer_city STRING COMMENT 'City of the lead buyer, as this notice gives it',
   buyer_nuts STRING COMMENT 'NUTS region code of the lead buyer, for example PL213',
+  buyer_country STRING COMMENT 'Country of the lead buyer, as an ISO 3166 three-letter code, for example POL or BEL',
+  led_from_abroad BOOLEAN COMMENT 'True when the lead buyer is seated outside Poland, for example an EU body in Brussels or OCRE: TED lists the tender under Poland because a Polish buyer joins it. Sums of estimated value leave these lots out and count them as left out; counts, the tools and search keep them (D36)',
   voivodeship STRING COMMENT 'Voivodeship (province) of the lead buyer, from its NUTS code, for example Śląskie; null when the code names no voivodeship or the buyer is abroad',
   voivodeship_en STRING COMMENT 'The voivodeship in English, for example Silesian',
   buyer_legal_type STRING COMMENT 'eForms buyer legal type code, for example body-pl or la',
@@ -108,6 +113,8 @@ SELECT
   b.name AS buyer_name,
   b.city AS buyer_city,
   b.nuts AS buyer_nuts,
+  b.country AS buyer_country,
+  coalesce(b.country <> 'POL', false) AS led_from_abroad,
   v.voivodeship,
   v.voivodeship_en,
   b.legal_type AS buyer_legal_type,
