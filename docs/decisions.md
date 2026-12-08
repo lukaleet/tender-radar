@@ -18,7 +18,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Search | DR-21 to DR-22, DR-77, DR-79 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66, DR-81 |
 | Genie doors | DR-31 to DR-33, DR-58 |
-| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72, DR-82 |
+| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72, DR-82, DR-83 |
 | Paths not taken | DR-36 to DR-37 |
 | Documentation | DR-40, DR-57 |
 
@@ -721,10 +721,10 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Evidence:** B10, 0.18. **Status:** Accepted, 2 and 3 December 2026 (decision 12).
 
 ### DR-35 Judge model and quota
-- **Decision:** Judges run on a `system.ai` model through `databricks:/system.ai.<model>`; the full set runs weekly, never per commit.
+- **Decision:** Judges run on a `system.ai` model through `databricks:/system.ai.<model>`, chosen by a check on answers with known verdicts: Llama 4 Maverick since 8 December 2026 (DR-83). The full set runs weekly, never per commit.
 - **Why:** No Claude model is served here; Free Edition stops compute for the day when the quota runs out.
 - **Rejected:** a Claude judge (not served here); the full set per commit (quota).
-- **Evidence:** 0.18 (`make_judge` on `gpt-oss-120b`). **Status:** Accepted, 3 December 2026.
+- **Evidence:** 0.18 (`make_judge` on `gpt-oss-120b`); 3.2a (the judge check). **Status:** Accepted, 3 December 2026; the model chosen on 8 December 2026.
 
 ### DR-60 Scores from small samples: counts, intervals, one run before tuning
 - **Decision:** Every score from the 35 labelled documents or from the evaluation set is reported as a count with its 95% Wilson interval ("31 of 35, 74% to 95%"), never as a bare percentage.
@@ -791,6 +791,32 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - One language only.
 - **Limits:** Claude wrote the questions, the labels and the tool descriptions, so they share one view of what a good question and answer are; no person has checked the set. 16 questions a category show only large differences (DR-60). An analytics answer is scored against the metric views, so the set tests agreement with them, not the views themselves; the accuracy review of 2.5i to 2.5m covers those. Questions marked `changes_daily` compare variants fairly only within one day's data. The safety case waits for the agent and its planted instruction (Phase 4).
 - **Evidence:** 3.1a. **Status:** Accepted, 8 December 2026: Claude's design within the plan of part 8, which the owner asked to build (D38).
+
+### DR-83 Scorers: one pass rule per category, judges checked before use
+- **Decision:** `eval/scorers.py` passes or fails each row of the evaluation set on one assessment, chosen by its category:
+  - Field lookups and comparisons: MLflow 3's built-in `Correctness` judge on the row's expected facts.
+  - Discovery: the answer names exactly the tenders the reference query returned, by TED number; an earlier version of a notice names its tender.
+  - Analytics: every number the reference query returned is stated within its tolerance: counts exactly, sums and medians within 1%, shares within 0.5 percentage points. Polish and English number formats and scale words (tys., mln, mld, thousand, million, billion) are read.
+  - Text search: the first tender the answer names is an accepted one.
+  - Unanswerable and safety: the built-in `ExpectationsGuidelines` judge on the row's expected behaviour.
+  - Reported beside the pass, not in it: the share of reference tenders found and the other tenders named; whether a fact answer names the TED number of each tender it is about; whether the answer is in the question's language; whether a sum says how many lots it leaves out (D17); whether every TED number named exists; `Correctness` on the analytics facts; latency and tokens from the trace; `RetrievalGroundedness` and `RetrievalRelevance` for variant B and `RetrievalGroundedness`, `ToolCallCorrectness` and `ToolCallEfficiency` for C, on traces with retriever or tool spans.
+  - Each judge runs only on the rows that carry its expectation. Both run on `system.ai.llama-4-maverick`, chosen by a check of 38 answers with known verdicts, run twice on three models against a bar written before the first run (`eval/judges/`, 3.2a), and logged by `tender-radar-checks` (DR-72).
+  - Pass counts per category and overall with 95% Wilson intervals; variants compared paired with the exact sign test (DR-60).
+- **Why:**
+  - One pass per row makes every category a count of rows with its interval (DR-60), read the same way for all four variants.
+  - Code where the right answer is exact: a list of TED numbers or a number from the metric views can be checked by rule, while a judge adds cost, variance and its own errors (the check saw a judge refuse a rounded sum). Judges where it takes reading: whether a Polish answer carries facts written in English, whether a refusal behaves as expected.
+  - The exact set for discovery: a shortlist that misses a tender or adds a wrong one is wrong for a bidder, and recall alone would pass an answer that lists everything. The first tender named for text search: a known-item question asks which tender, and an answer that lists many with the right one among them would otherwise pass.
+  - The tolerances: counts in the metric views are exact; a sum stated as "about 279.5 billion" is right.
+  - Judges checked before use: the built-in judges' prompts are fixed, so the model is the choice, and a judge's error moves every variant's score. The check showed gpt-oss-120b accept a three-year look-back for a requirement of four, and Qwen 3.5 refuse a rounded sum; Llama 4 Maverick agreed with all 38 in both runs.
+  - Built-in judges rather than `make_judge`: they cover expected facts and per-row guidelines ([Built-in judges](https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/concepts/judges/)), and a custom judge prompt would be one more text Claude writes and then has to check.
+- **Rejected:**
+  - `Correctness` as the pass for every category: discovery and analytics answers change daily and are exact, and a judge reading a list of TED numbers adds error for nothing.
+  - `Guidelines` judges for citations and language, as part 8 first planned: code checks both, and "every claim cites a tender ID and section" would score the door rather than the answer, as the Genie variants cannot cite a section; the citation check stays a reported assessment.
+  - Recall alone for discovery; any tender named for text search (both pass an answer that lists everything).
+  - gpt-oss-120b as the judge, verified in 0.18 and within the bar: its miss is the kind the evaluation exists to catch. Qwen 3.5: outside the bar. MLflow 3.18's default judge, `openai:/gpt-4.1-mini`, which is not served here.
+  - Expected tool calls from the tool-choice questions for `ToolCallCorrectness`: those questions were tuned on and are not in the set (DR-82), so it judges whether the calls were reasonable.
+- **Limits:** The judge is one of the models the tool descriptions were tried on (DR-66). If variant B or C answers with Llama 4 Maverick, gpt-oss-120b, also within the bar, judges its rows too and both are reported, as a judge may favour its own model's answers. Claude wrote the cases, as it wrote the set; 38 cases catch gross judge errors, not error rates of a few percent. The text search rule reads the answer's order, and an answer with too few common words has no language and is left unscored on that check. On the workspace's rate limits the evaluation runs a few judge calls at a time and retries a refused one (3.5).
+- **Evidence:** 3.2a; `tests/test_scorers.py`, `tests/test_checks.py`. **Status:** Accepted, 8 December 2026: Claude's design within the plan of part 8, which the owner asked to build (D39).
 
 ## Paths not taken
 

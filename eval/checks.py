@@ -1,17 +1,17 @@
 """Log the component checks to MLflow 3 (build plan 2.8, DR-72).
 
-The three checks of part 8 (fit scoring against blind labels, tool choice, extraction against
-the labels) keep their rules in eval/fit/score.py, eval/tools/run.py and
-eval/extraction/score.py. This module runs the same rules as MLflow code scorers on the stored
-answers, with no model call:
+The checks of part 8 (fit scoring against blind labels, tool choice, extraction against the
+labels, and the evaluation's judges against answers whose verdict is known) keep their rules in
+eval/fit/score.py, eval/tools/run.py, eval/extraction/score.py and eval/judges/check.py. This
+module runs the same rules as MLflow code scorers on the stored answers, with no model call:
 
 - The labels become MLflow evaluation datasets in Unity Catalog (tender_radar_gold.eval:
-  fit_labels, tool_questions, extraction_labels), merged from the repository's files on every
-  run, so the datasets always hold what the scorers read.
+  fit_labels, tool_questions, extraction_labels, judge_cases), merged from the repository's
+  files on every run, so the datasets always hold what the scorers read.
 - Each version of a scored thing is one run of mlflow.genai.evaluate() on its stored answers:
   each fit prompt, each model and tool description variant, each extraction version per input
-  (SWZ or notice). The answers are the outputs; the labels are the expectations; a code scorer
-  per check returns one assessment per rule and record.
+  (SWZ or notice), each candidate judge model. The answers are the outputs; the labels are the
+  expectations; a code scorer per check returns one assessment per rule and record.
 - Each run also logs the counts with 95% Wilson intervals and the paired sign tests of DR-60 as
   metrics, and the check's own Markdown report as report.md, both computed by the scripts'
   functions, so the numbers are the ones the scripts print.
@@ -36,8 +36,13 @@ import json
 import sys
 from pathlib import Path
 
-CHECKS = ("fit", "tools", "extraction")
-DATASETS = {"fit": "fit_labels", "tools": "tool_questions", "extraction": "extraction_labels"}
+CHECKS = ("fit", "tools", "extraction", "judges")
+DATASETS = {
+    "fit": "fit_labels",
+    "tools": "tool_questions",
+    "extraction": "extraction_labels",
+    "judges": "judge_cases",
+}
 
 
 def modules():
@@ -335,7 +340,73 @@ def extraction_runs(labels: list[dict], rows: list[dict], source: str) -> list[d
     return runs
 
 
-ASSESS = {"fit": fit_assess, "tools": tools_assess, "extraction": extraction_assess}
+# --- The evaluation's judges against known verdicts (eval/judges/check.py, DR-83) -------------
+
+
+def judges_module():
+    from eval.judges import check as judges
+
+    return judges
+
+
+def scorers_module():
+    from eval import scorers
+
+    return scorers
+
+
+def judges_assess(inputs: dict, outputs: dict, expectations: dict) -> dict[str, object]:
+    return {"agrees": outputs["value"] == expectations["verdict"]}
+
+
+def judges_runs(cases: list[dict], results: list[dict]) -> list[dict]:
+    """One run per candidate model: its verdicts on every case in every run of the check."""
+    judges = judges_module()
+    report, chosen = judges.report(results)
+    by_id = {c["id"]: c for c in cases}
+    runs = []
+    for model in sorted({r["model"] for r in results}):
+        mine = [r for r in results if r["model"] == model]
+        records = [
+            {
+                "inputs": {k: by_id[r["id"]][k] for k in ("id", "judge", "row", "answer")},
+                "outputs": {"run": r["run"], "value": r["value"], "rationale": r["rationale"]},
+                "expectations": {k: by_id[r["id"]][k] for k in ("verdict", "why")},
+            }
+            for r in mine
+        ]
+        metrics: dict[str, float] = {}
+        for run in sorted({r["run"] for r in mine}):
+            for kind in judges.BAR:
+                rows = [r for r in mine if r["run"] == run and r["judge"] == kind]
+                metrics |= interval(
+                    f"run{run}_{kind}_agrees", sum(r["agree"] for r in rows), len(rows)
+                )
+        values: dict[str, set] = {}
+        for r in mine:
+            values.setdefault(r["id"], set()).add(r["value"])
+        metrics["changed_between_runs"] = sum(len(v) > 1 for v in values.values())
+        runs.append(
+            {
+                "check": "judges",
+                "name": f"judges {model}",
+                "version": model,
+                "params": {"model": f"system.ai.{model}", "runs": len({r["run"] for r in mine})},
+                "tags": {"chosen": str(model == chosen).lower()},
+                "records": records,
+                "metrics": metrics,
+                "report": report,
+            }
+        )
+    return runs
+
+
+ASSESS = {
+    "fit": fit_assess,
+    "tools": tools_assess,
+    "extraction": extraction_assess,
+    "judges": judges_assess,
+}
 
 
 # --- Loading -----------------------------------------------------------------------------------
@@ -384,10 +455,17 @@ def plan(checks: list[str], spark=None, answers: dict[str, Path] | None = None) 
         for source in ("swz", "notice"):
             rows = load_extraction_rows(spark, source, answers.get(source))
             runs += extraction_runs(labels, rows, source)
+    if "judges" in checks:
+        judges = judges_module()
+        results = judges.HERE / "results.jsonl"
+        if results.exists():
+            runs += judges_runs(judges.load(judges.HERE / "cases.jsonl"), judges.load(results))
     rules = {
         "fit": source_digest(fit),
         "tools": source_digest(tools),
         "extraction": source_digest(extraction),
+        # The judges are built by eval/scorers.py, so its code is part of their rules.
+        "judges": source_digest(judges_module(), scorers_module()),
     }
     for run in runs:
         run["digest"] = digest(run["records"], rules[run["check"]])

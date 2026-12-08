@@ -136,3 +136,78 @@ def test_the_search_for_a_logged_run_quotes_its_tag_keys():
         "tags.`check` = 'fit' AND tags.`version` = '7d6643dfe2fc' "
         "AND tags.`digest` = '223d88106f57'"
     )
+
+
+# --- The evaluation's judges against known verdicts (eval/judges, DR-83) ----------------------
+
+
+def judge_cases():
+    judges = checks.judges_module()
+    return judges, judges.load(judges.HERE / "cases.jsonl")
+
+
+def test_judge_cases_fit_the_bar_and_the_set():
+    judges, cases = judge_cases()
+    rows = {
+        json.loads(line)["id"]: json.loads(line)
+        for line in (judges.ROOT / "eval/datasets/eval_set.jsonl").read_text().splitlines()
+    }
+    assert len({c["id"] for c in cases}) == len(cases)
+    for kind, (_, of) in judges.BAR.items():
+        mine = [c for c in cases if c["judge"] == kind]
+        assert len(mine) == of
+        assert {c["verdict"] for c in mine} == {"yes", "no"}
+    for c in cases:
+        category = rows[c["row"]]["category"]
+        if c["judge"] == "behaviour":
+            assert category == "unanswerable", c["id"]
+        else:
+            assert category in ("field_lookup", "comparison", "analytics"), c["id"]
+            assert (category == "analytics") == bool(c.get("expected_facts")), c["id"]
+
+
+def fake_results(cases, model, wrong=()):
+    flip = {"yes": "no", "no": "yes"}
+    out = []
+    for run in (1, 2):
+        for c in cases:
+            value = flip[c["verdict"]] if c["id"] in wrong else c["verdict"]
+            out.append(
+                {
+                    "model": model,
+                    "run": run,
+                    "id": c["id"],
+                    "judge": c["judge"],
+                    "verdict": c["verdict"],
+                    "value": value,
+                    "agree": value == c["verdict"],
+                    "rationale": "",
+                }
+            )
+    return out
+
+
+def test_judge_runs_add_up_and_the_bar_chooses():
+    judges, cases = judge_cases()
+    results = fake_results(cases, "gpt-oss-120b", wrong={"j01", "j02"})
+    results += fake_results(cases, "qwen35-122b-a10b", wrong={"j01"})
+    runs = checks.judges_runs(cases, results)
+    assert [r["version"] for r in runs] == ["gpt-oss-120b", "qwen35-122b-a10b"]
+    for run in runs:
+        for n in (1, 2):
+
+            def where(rec, n=n):
+                return rec["outputs"]["run"] == n and rec["inputs"]["judge"] == "correctness"
+
+            assert (
+                summed(run, "agrees", where) == run["metrics"][f"run{n}_correctness_agrees_count"]
+            )
+    # Two misses of 24 fail the bar; one passes, so qwen is chosen.
+    assert {r["version"]: r["tags"]["chosen"] for r in runs} == {
+        "gpt-oss-120b": "false",
+        "qwen35-122b-a10b": "true",
+    }
+    _, chosen = judges.report(
+        fake_results(cases, "gpt-oss-120b") + fake_results(cases, "llama-4-maverick")
+    )
+    assert chosen == "gpt-oss-120b"  # a tie goes to the judge verified in 0.18
