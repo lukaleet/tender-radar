@@ -46,12 +46,7 @@ resources:
     silver_documents:
       catalog_name: ${var.silver_catalog}
       name: documents
-      comment: Parsed procurement documents, AI extractions with citations, chunks and the AI Search index
-      grants: ${var.owner_read}
-    silver_review:
-      catalog_name: ${var.silver_catalog}
-      name: review
-      comment: Low-confidence AI extractions waiting for review
+      comment: Parsed procurement documents, AI extractions with citations, and chunks
       grants: ${var.owner_read}
 
     gold_tenders:

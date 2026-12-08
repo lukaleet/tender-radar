@@ -10,8 +10,9 @@ hand after use and every night as a guard. Gold search.passages stays, and the d
 keeps it current, so bringing search up again embeds the passages of that day.
 
 They are created here, not declared in the bundle: a bundle resource exists after every
-deploy, and a deploy cannot leave one out. The index is created through the REST API, as the
-SDK in a job's environment may predate index_subtype, a Beta field.
+deploy, and a deploy cannot leave one out. Every call goes through the REST API: the SDK in a
+job's environment may predate index_subtype, a Beta field, and its typed methods want enums
+(create_endpoint failed on the string STANDARD, 8 December 2026).
 
     search_endpoint.py up --gold-catalog <c>
     search_endpoint.py down --gold-catalog <c>
@@ -67,30 +68,48 @@ def wait(what: str, check, seconds: int = WAIT_SECONDS) -> float:
         time.sleep(POLL_SECONDS)
 
 
-def endpoint_state(w) -> str | None:
+ENDPOINTS = "/api/2.0/vector-search/endpoints"
+INDEXES = "/api/2.0/vector-search/indexes"
+
+
+def not_found() -> type[Exception]:
+    """The SDK's error for a 404, which both APIs return for a missing endpoint or index."""
     from databricks.sdk.errors import NotFound
 
+    return NotFound
+
+
+def get(w, path: str) -> dict | None:
     try:
-        e = w.vector_search_endpoints.get_endpoint(ENDPOINT)
-    except NotFound:
+        return w.api_client.do("GET", path)
+    except not_found():
         return None
-    return str(e.endpoint_status.state.value if e.endpoint_status else "UNKNOWN")
+
+
+def gone(w, path: str) -> bool:
+    """True once a deleted endpoint or index is no longer found."""
+    try:
+        return get(w, path) is None
+    except Exception as e:  # an error while it is being deleted means not yet
+        if "being deleted" in str(e):
+            return False
+        raise
+
+
+def endpoint_state(w) -> str | None:
+    raw = get(w, f"{ENDPOINTS}/{ENDPOINT}")
+    return None if raw is None else raw.get("endpoint_status", {}).get("state", "UNKNOWN")
 
 
 def index_status(w, name: str) -> dict | None:
-    from databricks.sdk.errors import NotFound
-
-    try:
-        raw = w.api_client.do("GET", f"/api/2.0/vector-search/indexes/{name}")
-    except NotFound:
-        return None
-    return raw.get("status", {})
+    raw = get(w, f"{INDEXES}/{name}")
+    return None if raw is None else raw.get("status", {})
 
 
 def up(w, gold: str) -> None:
     name = index_name(gold)
     if endpoint_state(w) is None:
-        w.vector_search_endpoints.create_endpoint(name=ENDPOINT, endpoint_type="STANDARD")
+        w.api_client.do("POST", ENDPOINTS, body={"name": ENDPOINT, "endpoint_type": "STANDARD"})
         print(f"Endpoint {ENDPOINT} created")
 
     def online():
@@ -99,10 +118,10 @@ def up(w, gold: str) -> None:
 
     print(f"Endpoint online after {wait('endpoint', online):.1f} minutes")
     if index_status(w, name) is None:
-        w.api_client.do("POST", "/api/2.0/vector-search/indexes", body=index_spec(gold))
+        w.api_client.do("POST", INDEXES, body=index_spec(gold))
         print(f"Index {name} created")
     else:
-        w.vector_search_indexes.sync_index(name)
+        w.api_client.do("POST", f"{INDEXES}/{name}/sync")
         print(f"Index {name} exists: sync started")
 
     def ready():
@@ -120,15 +139,15 @@ def up(w, gold: str) -> None:
 def down(w, gold: str) -> None:
     name = index_name(gold)
     if index_status(w, name) is not None:
-        w.vector_search_indexes.delete_index(name)
+        w.api_client.do("DELETE", f"{INDEXES}/{name}")
         print(f"Index {name} deleted")
-        wait("index deletion", lambda: index_status(w, name) is None, 15 * 60)
+        wait("index deletion", lambda: gone(w, f"{INDEXES}/{name}"), 15 * 60)
     else:
         print(f"No index {name}")
     if endpoint_state(w) is not None:
-        w.vector_search_endpoints.delete_endpoint(ENDPOINT)
+        w.api_client.do("DELETE", f"{ENDPOINTS}/{ENDPOINT}")
         print(f"Endpoint {ENDPOINT} deleted")
-        wait("endpoint deletion", lambda: endpoint_state(w) is None, 15 * 60)
+        wait("endpoint deletion", lambda: gone(w, f"{ENDPOINTS}/{ENDPOINT}"), 15 * 60)
     else:
         print(f"No endpoint {ENDPOINT}")
 

@@ -19,8 +19,8 @@ resources:
         Then replaces the view gold tenders.tender_requirements over both logs
         (src/jobs/requirements.sql). The documents task also chunks each good parse with
         ai_prep_search into documents.chunk_log, and the passages task builds gold
-        search.passages from notices and chunks and syncs the AI Search index
-        (src/jobs/passages.py).
+        search.passages from notices and chunks and syncs the AI Search index while search
+        is up (src/jobs/passages.py, resources/search.yml).
       # Every job sets run_as (D12): this one runs as the principal that owns bronze docs,
       # silver documents and gold tenders.
       run_as:
@@ -102,9 +102,9 @@ resources:
               path: ../src/jobs/requirements.sql
         # Gold search.passages, the AI Search index's source, then a sync of the index (2.3,
         # 2.4, DR-77). It runs whatever the documents task did: the notice passages need no AI
-        # call, and a document chunked before a failure still gets in. The index name is
-        # written out rather than taken from the resource, so the job does not depend on an
-        # index that a new workspace can only create after this task has made its table.
+        # call, and a document chunked before a failure still gets in. The index is not a
+        # bundle resource: tender-radar-search-up creates it on demand (DR-21), so its name is
+        # written out, and the task reports a missing index and succeeds.
         - task_key: passages
           depends_on:
             - task_key: documents

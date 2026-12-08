@@ -14,7 +14,8 @@
 --
 -- The result columns come from the index, so the function can be created only while the
 -- index exists: the job tender-radar-search-up applies this file after creating it. Called
--- while search is down, it fails with RESOURCE_DOES_NOT_EXIST, which its COMMENT explains.
+-- while search is down, it fails with UC_DEPENDENCY_DOES_NOT_EXIST (the function is invalid
+-- because the index it reads does not exist), which its COMMENT explains (2.4g).
 -- Parameters are written as search_documents.<name>. The SQL file task splits files at every
 -- semicolon, so this file has one, at the end.
 CREATE OR REPLACE FUNCTION tender_radar_gold.genie.search_documents(
@@ -36,7 +37,7 @@ RETURNS TABLE (
   score DOUBLE COMMENT 'Relevance from the hybrid search, higher is better, comparable within one call only',
   message STRING COMMENT 'On a single row with no passage, what to change'
 )
-COMMENT 'Search the text of open Polish IT tenders (CPV divisions 72 and 48) and of the procurement documents (SWZ) collected for some of them, by meaning and by keyword. Use it to find or quote what a notice or an SWZ says, for example about the bid deposit (wadium), contractual penalties (kary umowne), required experience or staff. Without tender_ids it returns the best passage of each tender, so it finds tenders by a topic. With tender_ids it returns the best passages of those tenders. Each row gives the tender, the file and pages of a document passage or the lot and sections of a notice passage, and the text as published. Quote the text you rely on and cite the tender_id with the file and pages. For counts, sums or lists of tenders by fields, use the metric views and tenders_find, not this text. If the call fails because the index does not exist, document search is switched off to save cost: say so, and that the job tender-radar-search-up turns it on in about half an hour'
+COMMENT 'Search the text of open Polish IT tenders (CPV divisions 72 and 48) and of the procurement documents (SWZ) collected for some of them, by meaning and by keyword. Use it to find or quote what a notice or an SWZ says, for example about the bid deposit (wadium), contractual penalties (kary umowne), required experience or staff. Without tender_ids it returns the best passage of each tender, so it finds tenders by a topic. With tender_ids it returns the best passages of those tenders. Each row gives the tender, the file and pages of a document passage or the lot and sections of a notice passage, and the text as published. Quote the text you rely on and cite the tender_id with the file and pages. For counts, sums or lists of tenders by fields, use the metric views and tenders_find, not this text. If the call fails with UC_DEPENDENCY_DOES_NOT_EXIST or says an underlying resource does not exist, document search is switched off to save cost: say so, and that the job tender-radar-search-up turns it on in about half an hour'
 RETURN
 WITH args AS (
   SELECT

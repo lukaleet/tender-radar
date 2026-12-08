@@ -14,9 +14,10 @@ task's outcome, as the principal that owns the index (resources/documents_job.ym
 3. A MERGE into gold search.passages: new passages inserted, changed ones replaced, and those no
    longer in scope deleted (a tender that closed, or a notice a change notice replaced). A
    passage that has not changed is not written, so the index does not embed it again.
-4. A sync of the index, a TRIGGERED Delta Sync index (resources/search.yml). On a new workspace
-   the deploy can create the index only once this task has created its source table, so a
-   missing index is reported and the task still succeeds.
+4. A sync of the index, a TRIGGERED Delta Sync index, if it exists. Search runs on demand
+   (DR-21): the job tender-radar-search-up creates the index from this table, which must
+   exist first, and tender-radar-search-down deletes it (resources/search.yml). A missing
+   index is reported and the task still succeeds.
 
 Run by the job as a Python file on serverless compute, with the parsers' wheel installed. It
 ends without sys.exit (2.2b).
@@ -249,7 +250,9 @@ def sync(index_name: str) -> None:
     try:
         w.vector_search_indexes.get_index(index_name)
     except NotFound:
-        print(f"No index {index_name} yet: the next deploy creates it from this table")
+        # Search runs on demand (DR-21): tender-radar-search-up creates the index from this
+        # table when it is next needed.
+        print(f"No index {index_name}: search is down, and tender-radar-search-up builds it")
         return
     w.vector_search_indexes.sync_index(index_name)
     print(f"Sync of {index_name} started")

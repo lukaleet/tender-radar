@@ -105,7 +105,7 @@ Measured on the backfill (1.7d): an update with 9,303 new notices took 2 minutes
 | Catalog | Schemas | Holds |
 | --- | --- | --- |
 | `tender_radar_bronze` | `ted`, `fx`, `docs`, `profile` | One schema per source, each with a `landing` Volume and its Auto Loader tables: TED notices (a gzip JSON-lines file per publication date), ECB rates, hand-picked procurement documents, the company profile file |
-| `tender_radar_silver` | `tenders`, `documents`, `review` | Parsed notices, lots, buyers, CPV codes and sections, and every fit scoring answer (`fit_score_log`); AI extractions, chunks and the AI Search index; low-confidence extractions |
+| `tender_radar_silver` | `tenders`, `documents` | Parsed notices, lots, buyers, CPV codes and sections, and every fit scoring answer (`fit_score_log`); the documents job's logs of parses, extractions and chunks. The `review` schema for low-confidence extractions was removed on 8 December 2026 (DR-78) |
 | `tender_radar_gold` | `tenders`, `agent`, `genie`, `ai`, `search`, `eval` | Fact and dimension tables, metric views, fit scores, company profile (`tenders.company_profile`); the two tool functions only; `search_documents` for the Genie Agent's Agent mode, kept apart because the UC functions MCP server exposes every function in a schema; the Prompt Registry prompts and the model service, kept out of `agent` for the same reason; the AI Search index's source `search.passages` and, while search is up, the index (DR-77); evaluation sets and results |
 
 `tender-radar-ci` owns every schema it deploys, and owning the catalogs gives the owner no rights inside them (1.1d), so the bundle grants the owner's rights per schema (DR-43). Who may do what is in [plan.md](../plan.md#governance-and-security).
