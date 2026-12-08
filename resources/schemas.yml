@@ -76,6 +76,13 @@ resources:
       name: ai
       comment: Prompt Registry prompts and the model service
       grants: ${var.owner_read}
+    gold_search:
+      catalog_name: ${var.gold_catalog}
+      name: search
+      comment: >-
+        The AI Search index passages_index and its source table passages: notice and document
+        passages, replaced by the documents job (DR-77)
+      grants: ${var.owner_read}
     gold_eval:
       catalog_name: ${var.gold_catalog}
       name: eval

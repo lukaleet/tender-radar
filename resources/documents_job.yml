@@ -16,8 +16,11 @@ resources:
         Then extracts the same fields from the requirement sections of contract notices into
         documents.notice_extraction_log, at most max_notices a day: the sample's notices, and
         with notice_scope open also the open tenders of CPV 72 and 48 (src/jobs/documents.py).
-        Last it replaces the view gold tenders.tender_requirements over both logs
-        (src/jobs/requirements.sql).
+        Then replaces the view gold tenders.tender_requirements over both logs
+        (src/jobs/requirements.sql). The documents task also chunks each good parse with
+        ai_prep_search into documents.chunk_log, and the passages task builds gold
+        search.passages from notices and chunks and syncs the AI Search index
+        (src/jobs/passages.py).
       # Every job sets run_as (D12): this one runs as the principal that owns bronze docs,
       # silver documents and gold tenders.
       run_as:
@@ -47,6 +50,15 @@ resources:
           # sample: only the notices of the labelled tenders, as measured in 2.2d; open: also
           # every open tender of CPV 72 and 48, newest first (DR-70).
           default: open
+        - name: max_chunks
+          # Parses ai_prep_search may chunk a day. It left no AI Functions billing row of its
+          # own when the spike ran it (2.3a), so the cap is a guard, not a budget (DR-77).
+          default: "40"
+        - name: passage_scope
+          # Which notices go into the search index besides those of tenders with documents:
+          # target, the open tenders of CPV 72 and 48; open, every open tender. Target first,
+          # until the embedding cost per character is measured (DR-77).
+          default: target
       environments:
         - environment_key: default
           spec:
@@ -66,6 +78,8 @@ resources:
               - "{{job.parameters.max_documents}}"
               - --max-notices
               - "{{job.parameters.max_notices}}"
+              - --max-chunks
+              - "{{job.parameters.max_chunks}}"
               - --notice-scope
               - "{{job.parameters.notice_scope}}"
               - --run-id
@@ -86,3 +100,24 @@ resources:
             warehouse_id: ${var.warehouse_id}
             file:
               path: ../src/jobs/requirements.sql
+        # Gold search.passages, the AI Search index's source, then a sync of the index (2.3,
+        # 2.4, DR-77). It runs whatever the documents task did: the notice passages need no AI
+        # call, and a document chunked before a failure still gets in. The index name is
+        # written out rather than taken from the resource, so the job does not depend on an
+        # index that a new workspace can only create after this task has made its table.
+        - task_key: passages
+          depends_on:
+            - task_key: documents
+          run_if: ALL_DONE
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/passages.py
+            parameters:
+              - --scope
+              - "{{job.parameters.passage_scope}}"
+              - --index
+              - ${var.gold_catalog}.search.passages_index
+              - --silver-catalog
+              - ${var.silver_catalog}
+              - --gold-catalog
+              - ${var.gold_catalog}

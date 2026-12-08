@@ -201,3 +201,30 @@ def test_notice_statements_fill_every_column_and_name_their_values():
     assert documents.markers(documents.EXTRACT_NOTICE_FAILED) <= params | {"error"}
     state = documents.NOTICE_STATE.format(silver="s", good=documents.GOOD_EXTRACTION)
     assert documents.markers(state) == {"version"}
+
+
+def test_chunk_statements_call_ai_prep_search_once_and_fill_every_column():
+    assert documents.CHUNK.count("ai_prep_search(") == 1
+    select = documents.CHUNK.split("SELECT", 1)[1].split("\nFROM ", 1)[0]
+    assert len(top_level_items(select)) == columns(documents.CHUNK_LOG) == 8
+    values = documents.CHUNK_FAILED.split("VALUES (", 1)[1].rsplit(")", 1)[0]
+    assert len(top_level_items(values)) == 8
+    params = {"publication_number", "file", "parse_id", "prep_version", "run_id"}
+    assert documents.markers(documents.CHUNK) <= params
+    assert documents.markers(documents.CHUNK_FAILED) <= params | {"error"}
+    state = documents.CHUNK_STATE.format(silver="s", good=documents.GOOD_CHUNKS)
+    assert documents.markers(state) == {"prep_version"}
+    # The version is pinned (DR-16), never left to the service's default.
+    assert documents.PREP_VERSION == "1.0"
+    assert "map('version', :prep_version)" in documents.CHUNK
+
+
+def test_chunks_follow_the_latest_good_parse_and_skip_done_and_failed_ones():
+    parses = [("2-2026", "SWZ.pdf", "p2"), ("1-2026", "SWZ.pdf", "p1"), ("3-2026", "a.pdf", "p3")]
+    state = {"p1": (True, 0), "p3": (False, 3)}
+    assert documents.pick_chunks(parses, state, 10) == [("2-2026", "SWZ.pdf", "p2")]
+    assert documents.pick_chunks(parses, {}, 2) == [
+        ("1-2026", "SWZ.pdf", "p1"),
+        ("2-2026", "SWZ.pdf", "p2"),
+    ]
+    assert documents.pick_chunks(parses, {}, 0) == []

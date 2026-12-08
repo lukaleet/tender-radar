@@ -5,13 +5,16 @@
 -- last pipeline update; open_tenders is this table's open lots. mv_tenders reads it.
 -- Estimated values carry a status like awarded values in awarded_lots (D17, D23): silver
 -- keeps each as published, and sums count ok estimates only:
---   ok           at most 1 billion PLN and no rule fires, or a review found it plausible
+--   ok           at most 100 million PLN and no rule fires, or a review found it plausible
 --   implausible  more than 1.25 times the procedure's estimate in the same currency (a lot
 --                cannot be worth more than its whole procedure; most are a decimal point
 --                shifted in one of the two figures, which cannot tell which), or a review in
 --                tender_radar/data/estimated_value_reviews.csv rejected it
---   unreviewed   over 1 billion PLN with no rule firing and no verdict yet, or a verdict of
---                unsure
+--   unreviewed   over 100 million PLN with no rule firing and no verdict yet, or a verdict of
+--                unsure. Nothing in a notice checks an estimate's size: the procedure's
+--                estimate is the lot's own figure, the lots' sum or missing for 120 of the 124
+--                lots reviewed between 100 million and 1 billion PLN on 7 December 2026, 22 of
+--                which were wrong (DR-62)
 --   no value     no estimate is published, it is 0 or below, or its currency has no ECB rate
 -- A verdict covers the value it reviewed: one whose estimated_value and currency differ from
 -- the lot's no longer applies. A review whose lot_id is * covers every lot of the notice, for
@@ -52,9 +55,9 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
   estimated_currency STRING COMMENT 'Currency of the estimated value',
   estimated_value_eur DECIMAL(20,2) COMMENT 'Estimated value in euros at the ECB rate of the publication date',
   estimated_value_pln DECIMAL(20,2) COMMENT 'Estimated value in Polish zloty at the ECB rate of the publication date, whatever its estimate status',
-  estimate_status STRING COMMENT 'Whether sums may include the estimated value: ok (they do), implausible (above 1.25 times the procedure estimate, or a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value. Sums of estimated value count ok lots only',
+  estimate_status STRING COMMENT 'Whether sums may include the estimated value: ok (they do), implausible (above 1.25 times the procedure estimate, or a review rejected it), unreviewed (over 100 million PLN, waiting for a verdict) or no value. Sums of estimated value count ok lots only',
   estimate_check STRING COMMENT 'The rule that fired, if any: above 1.25 times the procedure estimate (the lot estimate exceeds the estimate of its whole procedure in the same currency)',
-  estimate_review_verdict STRING COMMENT 'Verdict of the review for estimates over 1 billion PLN: plausible, implausible or unsure; null when not reviewed or when the reviewed value is no longer the lot''s',
+  estimate_review_verdict STRING COMMENT 'Verdict of the review for estimates over 100 million PLN: plausible, implausible or unsure; null when not reviewed or when the reviewed value is no longer the lot''s',
   estimate_review_reason STRING COMMENT 'Short reason for the review verdict',
   duration_value DECIMAL(20,2) COMMENT 'Contract duration, in duration_unit',
   duration_unit STRING COMMENT 'Unit of the duration, for example MONTH or DAY',
@@ -134,7 +137,7 @@ SELECT
     WHEN r.verdict = 'implausible' THEN 'implausible'
     WHEN l.estimated_currency = n.estimated_currency
       AND l.estimated_value > 1.25 * n.estimated_value THEN 'implausible'
-    WHEN l.estimated_value * fx.pln_per_unit > 1000000000 THEN 'unreviewed'
+    WHEN l.estimated_value * fx.pln_per_unit > 100000000 THEN 'unreviewed'
     ELSE 'ok'
   END AS estimate_status,
   CASE

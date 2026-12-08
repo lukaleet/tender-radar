@@ -123,3 +123,12 @@ def test_the_digest_follows_the_answers():
 def test_unknown_checks_are_refused():
     with pytest.raises(ValueError):
         checks.main(["--checks", "fit,typo", "--dry-run"])
+
+
+def test_the_search_for_a_logged_run_quotes_its_tag_keys():
+    # The tracking server refuses tags.check bare: "Could not parse search filter" (2.8a).
+    run = {"check": "fit", "version": "7d6643dfe2fc", "digest": "223d88106f57"}
+    assert checks.logged_filter(run) == (
+        "tags.`check` = 'fit' AND tags.`version` = '7d6643dfe2fc' "
+        "AND tags.`digest` = '223d88106f57'"
+    )

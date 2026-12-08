@@ -1,0 +1,10 @@
+{"id": "k01", "language": "pl", "query": "certyfikat AUREA BPM Professional dla personelu wykonawcy", "tender_id": "788189-2026", "grounded_in": "required_certificates in the SWZ label"}
+{"id": "k02", "language": "pl", "query": "doświadczenie w dostawie co najmniej 20 tablic przystankowych e-papier zasilanych bateryjnie", "tender_id": "793397-2026", "grounded_in": "required_references in the SWZ label"}
+{"id": "k03", "language": "pl", "query": "kierownik projektu z certyfikatem IPMA poziom C, wdrożenie elektronicznego obiegu dokumentów z ePUAP", "tender_id": "833977-2026", "grounded_in": "required_certificates and required_references in the SWZ label of 777986-2026, which 833977-2026 replaced"}
+{"id": "k04", "language": "pl", "query": "lokalny system SCADA obsługujący co najmniej 25 000 zmiennych", "tender_id": "829940-2026", "grounded_in": "required_references in the SWZ label"}
+{"id": "k05", "language": "pl", "query": "kompleksowa obsługa informatyczna lotniska, certyfikat ITIL 4 Foundation", "tender_id": "842368-2026", "grounded_in": "the notice title and required_certificates in the SWZ label"}
+{"id": "k06", "language": "pl", "query": "asysta techniczna systemu opłat za korzystanie ze środowiska w urzędzie marszałkowskim", "tender_id": "790642-2026", "grounded_in": "the notice title and buyer"}
+{"id": "k07", "language": "pl", "query": "aktualizacje bazy danych nawigacyjnych dla floty co najmniej 20 statków powietrznych", "tender_id": "816835-2026", "grounded_in": "the notice title and required_references in the SWZ label"}
+{"id": "k08", "language": "en", "query": "CMMI-DEV level 3 certification required for software development services", "tender_id": "552655-2025", "grounded_in": "required_certificates in the SWZ label"}
+{"id": "k09", "language": "en", "query": "maintenance and development of the TRIVA ERP system at a national museum", "tender_id": "828859-2026", "grounded_in": "the notice title"}
+{"id": "k10", "language": "en", "query": "references for implementing a hospital information system for at least three healthcare providers", "tender_id": "817379-2026", "grounded_in": "required_references in the SWZ label"}

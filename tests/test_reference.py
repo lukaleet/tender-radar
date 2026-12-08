@@ -72,8 +72,11 @@ def test_wrong_columns_are_refused():
 
 def test_estimated_value_reviews():
     reviews = reference.estimated_value_reviews()
-    whole = [r for r in reviews if r[1] == "*"]
-    assert whole and all(r[2] == "implausible" for r in whole)
+    whole = {r[0]: r[2] for r in reviews if r[1] == "*"}
+    # The platforms' test notices are rejected whole; OCRE's lots are each one country's share.
+    assert whole["613471-2025"] == whole["761228-2025"] == "implausible"
+    assert whole["260645-2024"] == "plausible"
+    assert {r[2] for r in reviews} <= {"plausible", "implausible", "unsure"}
 
 
 def test_a_whole_notice_review_excludes_lot_reviews():

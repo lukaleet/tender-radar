@@ -6,7 +6,7 @@ Four Unity Catalog objects hold all the context a question needs beyond the comp
 
 ```mermaid
 flowchart LR
-    CH["3 docs_chunks<br/>change data feed on"]
+    CH["3 gold search.passages<br/>notice and document passages,<br/>change data feed on"]
     GT["2 Gold tables<br/>tender_lots, tender_sections, fit_scores,<br/>tender_requirements, awarded_lots"]
 
     subgraph P4["4 Context services in Unity Catalog"]
@@ -37,24 +37,24 @@ flowchart LR
 
 ## How it runs
 
-Each service is built from code. Metric views, their tags and the two functions are SQL that the job `tender-radar-semantics` applies, because neither is a bundle resource (the grants are the bundle's, per schema); the index and the Genie Agent are bundle resources. A metric view or function reads its gold tables live, so the job runs after a deploy that changes them or the tables they read, not after every pipeline update: by hand until `deploy.yml` (5.1) runs it. The index syncs after each pipeline update.
+Each service is built from code. Metric views, their tags and the two functions are SQL that the job `tender-radar-semantics` applies, because neither is a bundle resource (the grants are the bundle's, per schema); the endpoint, the index and the Genie Agent are bundle resources. A metric view or function reads its gold tables live, so the job runs after a deploy that changes them or the tables they read, not after every pipeline update: by hand until `deploy.yml` (5.1) runs it. The index syncs after each run of the documents job, which each pipeline update starts: the job's `passages` task replaces the changed passages in its source table and asks for the sync (DR-77).
 
 ```mermaid
 flowchart LR
     subgraph Deploy["Bundle deploy, as tender-radar-ci"]
-        R1["AI Search endpoint and HYBRID index"]
+        R1["search-up and search-down jobs"]
         R2["Genie Agent from its .geniespace.json"]
     end
     subgraph AfterDeploy["After a deploy that changes them, as tender-radar-ci"]
         S1["Semantics job, SQL file tasks:<br/>mv_tenders, mv_awards (YAML 1.1),<br/>Domain tags, the two functions (2.7)"]
         S3["Certify job, as the owner:<br/>certification tags"]
     end
-    subgraph Daily["After each pipeline update"]
-        S2["Index sync from docs_chunks"]
+    subgraph Daily["After each pipeline update, as tender-radar-ci"]
+        S2["passages task of the documents job:<br/>MERGE into search.passages, then a triggered sync"]
     end
     GOLD[("gold tables")] --> S1
-    CH[("docs_chunks")] -->|"triggered sync"| S2
-    R1 --> S2
+    CH[("search.passages")] -->|"triggered sync"| S2
+    R1 -->|"search-up, on demand:<br/>endpoint and HYBRID index"| S2
     S1 --> S3
     S1 --> R2
 ```
@@ -62,7 +62,7 @@ flowchart LR
 At question time the agent narrows in three steps it controls:
 
 1. **Filter.** Structured questions (open, in Silesia, deadline after 15 January, value above X) go to gold tables through `tenders_find`, never to vectors. The agent keeps only tender IDs and one-line summaries.
-2. **Search.** Hybrid search over chunked notice and document text through `tenders_search_text`, restricted with metadata filters (country, CPV prefix, deadline). Hybrid matters here because tender text is full of exact identifiers (CPV codes, notice numbers, certificate names) that pure vector search misses.
+2. **Search.** Hybrid search over chunked notice and document text through `tenders_search_text`, restricted with metadata filters (tender, CPV prefix, deadline, notice or documents). Hybrid matters here because tender text is full of exact identifiers (CPV codes, notice numbers, certificate names) that pure vector search misses.
 3. **Read.** `tenders_get(tender_id, sections=...)` returns only the requested sections. This is progressive disclosure: the agent pays tokens for a full requirements section only after search has shown it is relevant.
 
 Analytics questions skip the three steps: `tenders_analytics` asks the Genie Agent, which answers from the metric views. The full sequence is in [part 5](5-agent-and-chat-app.md#how-it-runs).
@@ -75,18 +75,18 @@ AI Search combines vector similarity with BM25 using Reciprocal Rank Fusion and 
 
 | Choice | Value | Why |
 | --- | --- | --- |
-| Index type | Delta Sync, Databricks-managed embeddings | Stays in sync with the chunk table; queries are embedded server-side |
+| Index type | Delta Sync, Databricks-managed embeddings of `text_to_embed` | Stays in sync with its source table; queries are embedded server-side |
 | Embedding model | `databricks-qwen3-embedding-0-6b` | Multilingual: Polish and cross-language queries ranked correctly in the spike; the other served embedding models are English only |
-| Endpoint | Standard | Supports continuous sync and column selection; storage-optimized lacks both and adds about 250 ms per query |
-| Source table | Change data feed on | Required for Delta Sync on standard endpoints |
-| Filter columns | `country`, `cpv_prefix`, `deadline`, `doc_type`, `tender_id` | Lets search follow the filter step |
+| Endpoint | Standard, on demand: `tender-radar-search-up` creates it and the index, `tender-radar-search-down` deletes them after use and every night | It bills a flat 4 DBU an hour, queried or not, about 96 DBU a day; bringing it up costs about 2.3 DBU and half an hour (2.4c, DR-21) |
+| Source table | Gold `search.passages`, change data feed on: passages of the notice text of the open target tenders and of every tender with chunked documents, and the documents' `ai_prep_search` chunks, each with the tender, buyer and lot or document in front of the text it embeds (DR-77) | Required for Delta Sync on standard endpoints; a MERGE writes only the passages that changed, so nothing is embedded twice |
+| Filter columns | `tender_id`, `source`, `cpv_division`, `cpv_group`, `cpv_class`, `cpv_category`, `main_cpv`, `deadline` | Lets search follow the filter step. A filter is an exact value or a list, so each CPV prefix length has a column of its own; every tender is Polish, so no country |
 | Query mode | Hybrid (`index_subtype: HYBRID`, a Beta field, verified) | Exact identifiers (see step 2) |
 | Synced columns | All (no `columns_to_sync` in the bundle) | With `columns_to_sync`, CLI v1.29.0 plans to recreate the index on every redeploy |
-| Reranking | The built-in reranker on the chunk text, if 2.4 shows it helps | Per the docs it re-scores the hybrid results in under a second for about 10 to 15% better results; nothing states its languages, so it is measured on Polish against hybrid alone and stays optional (DR-21, 2.4a) |
+| Reranking | None: the built-in reranker is refused on this workspace ("not yet enabled", 2.4d) | Per the docs it re-scores the hybrid results in under a second for about 10 to 15% better results; nothing states its languages, so it is measured on Polish against hybrid alone and stays optional (DR-21, 2.4a) |
 
-**How the agent calls it.** Through a small custom tool, `tenders_search_text`, that calls the index query API with `query_type = HYBRID`, metadata filters from the filter step and a low `num_results`, and returns tender ID, section, page and chunk text. The model sets the filters as typed arguments (`tender_id`, one or several, `cpv`, `deadline_from`, `deadline_to`, `status`, `source`), the tool adds the reranker if 2.4 keeps it, and it traces its call as a retriever span for MLflow's retrieval judges (D25, DR-22). The managed AI Search MCP server was tested and works, but its tool takes only a query string, with no filters and no result count, so it cannot follow the filters. The tool runs as the app's service principal, which needs `SELECT` on the index. Since then the docs list filters, `num_results`, `HYBRID` and reranking for the managed tool as `_meta` parameters the client sets, and recommend the AI Bridge `VectorSearchRetrieverTool` for Python agents, so the choice was reopened (2.4a). Tried on models: with the AI Bridge format, where the model writes each filter as a key with its operator and a value, Qwen 3.5 122B and gpt-oss-120b each wrote 4 wrong filters that the typed tool avoided, for example "open" as a deadline equal to today, and Llama 4 Maverick none (2.4b). The owner kept the local tool (D25).
+**How the agent calls it.** Through a small custom tool, `tenders_search_text`, that calls the index query API with `query_type = HYBRID`, metadata filters from the filter step and a low `num_results`, and returns tender ID, section, page and chunk text. The model sets the filters as typed arguments (`tender_id`, one or several, `cpv`, `deadline_from`, `deadline_to`, `status`, `source`), the tool turns them into `filters_json` (2.4e), returns the best passage of each tender from the 50 it asks for unless tender IDs are given (D33), and it traces its call as a retriever span for MLflow's retrieval judges (D25, DR-22). The managed AI Search MCP server was tested and works, but its tool takes only a query string, with no filters and no result count, so it cannot follow the filters. The tool runs as the app's service principal, which needs `SELECT` on the index. Since then the docs list filters, `num_results`, `HYBRID` and reranking for the managed tool as `_meta` parameters the client sets, and recommend the AI Bridge `VectorSearchRetrieverTool` for Python agents, so the choice was reopened (2.4a). Tried on models: with the AI Bridge format, where the model writes each filter as a key with its operator and a value, Qwen 3.5 122B and gpt-oss-120b each wrote 4 wrong filters that the typed tool avoided, for example "open" as a deadline equal to today, and Llama 4 Maverick none (2.4b). The owner kept the local tool (D25).
 
-**Not used, and why.** The reranker is not a dependency: if it is unavailable, the query returns hybrid results with a warning. `tenders_find` gets no ranking model: its filters are exact (a reference, a date, a region), and Genie's SQL, which calls the same function, cannot reach `vector_search()` (0.17). Genie Search, which indexes Drive, Jira and Confluence for Genie One, needs an account admin, so it is out of reach and not needed here.
+**Not used, and why.** The built-in reranker: this workspace refuses it (2.4d). `tenders_find` gets no ranking model: its filters are exact (a reference, a date, a region), and Genie's SQL, which calls the same function, cannot reach `vector_search()` (0.17). Genie Search, which indexes Drive, Jira and Confluence for Genie One, needs an account admin, so it is out of reach and not needed here.
 
 ### UC table functions
 
@@ -155,7 +155,8 @@ One curated Genie Agent over the gold tables does three jobs: it is the analytic
 
 | Choice | Instead of | Decision |
 | --- | --- | --- |
-| One standard endpoint, one hybrid index with multilingual embeddings | A storage-optimized endpoint; the English-only embedding models | [DR-21](../decisions.md#dr-21-one-ai-search-endpoint-one-hybrid-index) |
+| One standard endpoint on demand, one hybrid index with multilingual embeddings, no reranker | An endpoint always on (96 DBU a day); the endpoint as a bundle resource; a storage-optimized endpoint; English-only embedding models | [DR-21](../decisions.md#dr-21-one-ai-search-endpoint-one-hybrid-index-up-only-when-needed) |
+| The index's source: notice and document passages with the tender in front, written by a MERGE | One passage per section; chunks without context; every open notice from the start | [DR-77](../decisions.md#dr-77-the-indexs-source-passages-of-notices-and-documents-built-by-the-documents-job) |
 | A local search tool over the query API, with filters | The managed AI Search MCP tool, which takes no filters | [DR-22](../decisions.md#dr-22-the-agents-search-tool-is-a-local-tool-over-the-query-api) |
 | Four consolidated retrieval tools, no raw SQL | A generic SQL tool; the `system.ai.dbsql` MCP for the agent; multi-agent designs | [DR-23](../decisions.md#dr-23-one-agent-four-retrieval-tools-no-raw-sql) |
 | Metric views as the single source of numbers, YAML 1.1, no window measures | An LLM adding numbers up; window measures (YAML 0.1, which lacks synonyms and formats) | [DR-19](../decisions.md#dr-19-metric-views-are-the-single-source-of-truth-for-numbers) |
@@ -166,17 +167,19 @@ One curated Genie Agent over the gold tables does three jobs: it is the analytic
 
 ## Limits and open items
 
-- Free Edition allows one AI Search endpoint. In CLI v1.29.0 `vector-search-indexes query-index` fails to parse the response (the Python client and the REST API work), and `columns_to_sync` makes every redeploy want to recreate the index (0.17b).
-- Reranking: listed, no details; an experiment, not a dependency.
+- Free Edition allows one AI Search endpoint. In CLI v1.29.0 `vector-search-indexes query-index` fails to parse the response (the Python client and the REST API work), and `columns_to_sync` makes every redeploy want to recreate the index (0.17b). Filters on a Standard endpoint are exact values, lists and comparisons; a date string bounds a timestamp's whole day (2.4e).
+- Reranking: refused on this workspace, "Reranking is not yet enabled for this workspace" (2.4d), so search is hybrid alone.
+- The endpoint runs on demand (4 DBU an hour, 2.4c): search answers only after someone has run `tender-radar-search-up` and waited about half an hour, and the nightly `tender-radar-search-down` ends a session at 22:00 UTC. The tools must say that search is down rather than fail.
+- The gate's known-item queries: 8 of 10 tenders in the top 5, 7 of 10 counted by passage (2.4d; the gate counts tenders since D33), with 5 of the 35 SWZ files not yet parsed; Polish words are not stemmed, so a query's word form must match the text's for the keyword half to count it.
 - Metric views: query-time joins are Beta, window measures Experimental; neither is used. Materialization is not switched on yet.
 - The job's SQL file task splits files at every semicolon (2.5c); `CREATE OR REPLACE VIEW` drops a view's tags, so the job tags the views again on every run, and certification runs as the owner, as the principal may not assign the certification tag (2.5d, 2.5e).
 - Genie questions were the largest quota item on 2 December 2026 (9.2 DBU), so variant A runs in the weekly evaluation, not per commit.
 - Not yet checked: a Genie Agent joining a Domain; the Genie Workbench installer.
 - The functions read `fit_scores`, which the fit scoring job creates, and `tender_requirements`, which the documents job creates, so on a new workspace both run before the semantics job.
-- Not yet built: the index and the Genie Agent (Phase 2 and 3). The `requirements` section (7 December 2026) came after the tool test of 2.7d, which runs again before the agent is evaluated.
+- Not yet built: the Genie Agent (Phase 3) and `search_documents`, which needs search up. The `requirements` section (7 December 2026) came after the tool test of 2.7d, which runs again before the agent is evaluated.
 
 ## Status and code
 
-- Built: the metric views and the semantics job (2.5, 4 December 2026); the two functions (2.7, 6 December 2026). To build: the index (2.4) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search); the Genie Agent's curation (3.3) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines); tool descriptions tuned from evaluation failures (4.2) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c).
-- Code: `src/sql/agent_tools/` (the two functions), `src/sql/genie/` (`search_documents`), `src/semantics/` (`mv_tenders.sql`, `mv_awards.sql`, `domain.sql`, `certify.sql`, the glossary, later the `.geniespace.json`), `resources/semantics_job.yml`, `resources/search.yml`.
-- Evidence: A2b in [round 1](../spike-results.md#round-1-installed-tooling-vs-plan-2-december-2026); B8 and B12 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.7, 0.8 and 0.17b in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 2.5c, 2.5e and 2.7a in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).
+- Built: the metric views and the semantics job (2.5, 4 December 2026); the two functions (2.7, 6 December 2026); the passages and the hybrid index, on demand since 8 December 2026 (2.3, 2.4 in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search)). To build: `search_documents`; the Genie Agent's curation (3.3) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines); tool descriptions tuned from evaluation failures (4.2) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c).
+- Code: `src/sql/agent_tools/` (the two functions), `src/sql/genie/` (`search_documents`), `src/semantics/` (`mv_tenders.sql`, `mv_awards.sql`, `domain.sql`, `certify.sql`, the glossary, later the `.geniespace.json`), `resources/semantics_job.yml`, `resources/search.yml` and `src/jobs/search_endpoint.py` (search up and down), `src/jobs/passages.py` and `src/tender_radar/passages.py` (the index's source), `eval/search/` (the known-item queries).
+- Evidence: A2b in [round 1](../spike-results.md#round-1-installed-tooling-vs-plan-2-december-2026); B8 and B12 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.7, 0.8 and 0.17b in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 2.5c, 2.5e and 2.7a in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026); 2.3b, 2.4c, 2.4d and 2.4e for the index.

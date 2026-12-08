@@ -427,6 +427,14 @@ def merge_dataset(table: str, records: list[dict]):
     return ds
 
 
+def logged_filter(run: dict) -> str:
+    """The MLflow search for a run logged before: same check, version and digest. The tag keys
+    are in backticks, as `check` is an SQL keyword the tracking server will not parse bare
+    (2.8a)."""
+    keys = ("check", "version", "digest")
+    return " AND ".join(f"tags.`{key}` = '{run[key]}'" for key in keys)
+
+
 def log_runs(runs: list[dict], experiment: str, eval_schema: str) -> None:
     import mlflow
 
@@ -436,11 +444,7 @@ def log_runs(runs: list[dict], experiment: str, eval_schema: str) -> None:
         merge_dataset(f"{eval_schema}.{DATASETS[check]}", records)
     for run in runs:
         found = mlflow.search_runs(
-            experiment_ids=[exp.experiment_id],
-            filter_string=(
-                f"tags.check = '{run['check']}' AND tags.version = '{run['version']}' "
-                f"AND tags.digest = '{run['digest']}'"
-            ),
+            experiment_ids=[exp.experiment_id], filter_string=logged_filter(run)
         )
         if len(found):
             print(f"{run['name']}: logged before, skipped")

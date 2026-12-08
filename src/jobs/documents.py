@@ -1,10 +1,10 @@
-"""Parse and extract procurement documents and notices: the documents job (build plan 2.2;
-DR-15, DR-41, DR-67, DR-69, DR-70).
+"""Parse, extract and chunk procurement documents, and extract notices: the documents job
+(build plan 2.2 and 2.3; DR-15, DR-16, DR-41, DR-67, DR-69, DR-70).
 
 A job of its own, like fit scoring (DR-63), not a part of the pipeline: a pipeline update reads
 every file that is waiting, so it cannot keep to the daily cap of DR-41, and a quota stop inside
 it would fail the daily run that the Phase 1 gate counts. It starts after each pipeline update
-(resources/documents_job.yml), and each run takes three steps, each with a daily (UTC) cap
+(resources/documents_job.yml), and each run takes four steps, each with a daily (UTC) cap
 that counts the rows earlier runs and attempts wrote today: serverless retries a failed task on
 its own, and a retry would otherwise take the next files (2.2b):
 
@@ -19,7 +19,13 @@ its own, and a retry would otherwise take the next files (2.2b):
    ai_extract reads the stored parse with the schema, instructions and options from the wheel,
    passed as named parameters (2.2a), and its result is appended to silver
    documents.extraction_log.
-3. Notices, at most max_notices a day (DR-70). The latest contract notices of the labelled
+3. Chunk, at most max_chunks files a day (2.3, DR-16). The latest good parse of each file with
+   no good chunking under the pinned ai_prep_search version and fewer than three failed ones.
+   ai_prep_search reads the stored parse, and its output is appended to silver
+   documents.chunk_log, from which the passages task builds the AI Search index's source
+   (src/jobs/passages.py). On 3 December 2026, when the spike ran it, it left no AI Functions
+   billing row of its own, unlike ai_parse_document and ai_extract (2.3a).
+4. Notices, at most max_notices a day (DR-70). The latest contract notices of the labelled
    sample's tenders, and with notice_scope "open" also the open tenders of CPV divisions 72 and
    48 (as fit scoring takes them), newest first, with no good extraction under the current
    version. ai_extract reads the notice's requirement sections from gold tender_sections, with
@@ -31,15 +37,15 @@ its own, and a retry would otherwise take the next files (2.2b):
 The logs are only appended to, so a file is parsed once and extracted once per version: a new
 schema or new instructions extract again from the stored parse and pay for ai_extract alone.
 The AI output is stored as returned and referenced once in each statement, so the optimizer
-cannot call a model twice; whether a row is good is read from it (GOOD_PARSE, GOOD_EXTRACTION).
-A failure is written as a row with its error, and the run goes on with the next file.
+cannot call a model twice; whether a row is good is read from it (GOOD_PARSE, GOOD_EXTRACTION,
+GOOD_CHUNKS). A failure is written as a row with its error, and the run goes on with the next file.
 
 Run by the job as a Python file on serverless compute, with the parsers' wheel installed. It
 ends without sys.exit: serverless runs the file in IPython, which reports even SystemExit(0) as
 a failure (2.2b).
 
-    documents.py --max-documents 10 --max-notices 40 --notice-scope sample --run-id <id>
-        --bronze-catalog <c> --silver-catalog <c> --gold-catalog <c>
+    documents.py --max-documents 10 --max-notices 40 --max-chunks 40 --notice-scope sample
+        --run-id <id> --bronze-catalog <c> --silver-catalog <c> --gold-catalog <c>
 """
 
 from __future__ import annotations
@@ -73,12 +79,19 @@ NOTICE_SECTIONS = (
     "payment_terms",
 )
 PARSE_OPTIONS = {"version": "2.0"}
+# ai_prep_search is Beta and its output may change on a major version, so the version is
+# pinned (DR-16): a new one chunks every parse again.
+PREP_VERSION = "1.0"
 GOOD_PARSE = (
     "error IS NULL AND parsed:document IS NOT NULL AND NOT is_variant_null(parsed:document)"
 )
 GOOD_EXTRACTION = (
     "error IS NULL AND result:response IS NOT NULL AND NOT is_variant_null(result:response) "
     "AND result:error_message::string IS NULL"
+)
+GOOD_CHUNKS = (
+    "error IS NULL AND "
+    "coalesce(size(variant_get(prepared, '$.document.contents', 'ARRAY<VARIANT>')), 0) > 0"
 )
 
 PARSE_LOG = """
@@ -127,6 +140,20 @@ CREATE TABLE IF NOT EXISTS {silver}.documents.notice_extraction_log (
 COMMENT 'Every extraction of requirements from a contract notice text, one row per notice, version and attempt, appended only (DR-70). A good one has a response and no error'
 """
 
+CHUNK_LOG = """
+CREATE TABLE IF NOT EXISTS {silver}.documents.chunk_log (
+  publication_number STRING NOT NULL COMMENT 'TED publication number the documents were downloaded under',
+  file STRING NOT NULL COMMENT 'Path of the file inside its folder',
+  parse_id STRING NOT NULL COMMENT 'The parse in parse_log that was chunked',
+  prep_version STRING NOT NULL COMMENT 'The ai_prep_search output version asked for, pinned (DR-16)',
+  prepared VARIANT COMMENT 'ai_prep_search output as returned: document.contents (chunk_id, chunk_position, chunk_to_retrieve, chunk_to_embed, pages) and error_status',
+  error STRING COMMENT 'An error raised by the call. Null when ai_prep_search returned',
+  prepared_at TIMESTAMP COMMENT 'When the row was written',
+  run_id STRING COMMENT 'The job run that wrote the row'
+)
+COMMENT 'Every chunking of a parsed procurement document with ai_prep_search, one row per parse, version and attempt, appended only (DR-16, DR-69). A good one has chunks and no error'
+"""
+
 PARSE_STATE = """
 SELECT publication_number, file, bool_or({good}) AS good, count_if(NOT ({good})) AS failures
 FROM {silver}.documents.parse_log
@@ -137,7 +164,8 @@ DONE_TODAY = """
 SELECT
   (SELECT count(*) FROM {silver}.documents.parse_log WHERE parsed_at >= current_date()),
   (SELECT count(*) FROM {silver}.documents.extraction_log WHERE extracted_at >= current_date()),
-  (SELECT count(*) FROM {silver}.documents.notice_extraction_log WHERE extracted_at >= current_date())
+  (SELECT count(*) FROM {silver}.documents.notice_extraction_log WHERE extracted_at >= current_date()),
+  (SELECT count(*) FROM {silver}.documents.chunk_log WHERE prepared_at >= current_date())
 """
 
 LATEST_GOOD_PARSES = """
@@ -145,6 +173,28 @@ SELECT publication_number, file, max_by(parse_id, parsed_at) AS parse_id
 FROM {silver}.documents.parse_log
 WHERE {good}
 GROUP BY publication_number, file
+"""
+
+CHUNK_STATE = """
+SELECT parse_id, bool_or({good}) AS good, count_if(NOT ({good})) AS failures
+FROM {silver}.documents.chunk_log
+WHERE prep_version = :prep_version
+GROUP BY parse_id
+"""
+
+CHUNK = """
+INSERT INTO {silver}.documents.chunk_log
+SELECT publication_number, file, parse_id, :prep_version,
+  ai_prep_search(parsed, map('version', :prep_version)),
+  NULL, current_timestamp(), :run_id
+FROM {silver}.documents.parse_log
+WHERE parse_id = :parse_id
+"""
+
+CHUNK_FAILED = """
+INSERT INTO {silver}.documents.chunk_log
+VALUES (:publication_number, :file, :parse_id, :prep_version, NULL, :error, current_timestamp(),
+  :run_id)
 """
 
 EXTRACTION_STATE = """
@@ -367,6 +417,22 @@ def pick_extractions(parses, state: dict, limit: int) -> list[tuple[str, str, st
     return out
 
 
+def pick_chunks(parses, state: dict, limit: int) -> list[tuple[str, str, str]]:
+    """(publication_number, file, parse_id) of the next good parses to chunk.
+
+    `parses` lists the latest good parse of each file; `state` maps a parse_id to (has a good
+    chunking under PREP_VERSION, failed attempts under it)."""
+    out = []
+    for number, file, parse_id in sorted(parses):
+        good, failures = state.get(parse_id, (False, 0))
+        if good or failures >= MAX_ATTEMPTS:
+            continue
+        if len(out) == limit:
+            break
+        out.append((number, file, parse_id))
+    return out
+
+
 def volume_path(path: str) -> str:
     """A path as binaryFile gives it (`dbfs:/Volumes/...`, maybe percent-encoded), as the
     Volume path it names, in NFC."""
@@ -463,6 +529,23 @@ def extract_file(spark, args, number: str, file: str, parse_id: str) -> str:
         return error
 
 
+def chunk_file(spark, args, number: str, file: str, parse_id: str) -> str:
+    params = {
+        "publication_number": number,
+        "file": file,
+        "parse_id": parse_id,
+        "prep_version": PREP_VERSION,
+        "run_id": args.run_id,
+    }
+    try:
+        run(spark, CHUNK.format(silver=args.silver_catalog), params)
+        return "chunked"
+    except Exception as e:  # written to the log, and the run goes on
+        error = f"{type(e).__name__}: {e}"[:2000]
+        run(spark, CHUNK_FAILED.format(silver=args.silver_catalog), params | {"error": error})
+        return error
+
+
 def temp_view(spark, name: str, column: str, values: list[str]) -> str:
     spark.createDataFrame([(v,) for v in values], f"{column} STRING").createOrReplaceTempView(name)
     return name
@@ -506,6 +589,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--max-documents", type=int, default=10)
     ap.add_argument("--max-notices", type=int, default=40)
+    ap.add_argument("--max-chunks", type=int, default=40)
     ap.add_argument("--notice-scope", choices=["sample", "open"], default="sample")
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--bronze-catalog", required=True)
@@ -520,17 +604,19 @@ def main(argv: list[str] | None = None) -> int:
     spark.sql(PARSE_LOG.format(silver=silver))
     spark.sql(EXTRACTION_LOG.format(silver=silver))
     spark.sql(NOTICE_LOG.format(silver=silver))
+    spark.sql(CHUNK_LOG.format(silver=silver))
     version = extraction.version()
-    parsed_today, extracted_today, noticed_today = (
+    parsed_today, extracted_today, noticed_today, chunked_today = (
         int(n) for n in run(spark, DONE_TODAY.format(silver=silver), {}).first()
     )
     parse_budget = budget(args.max_documents, parsed_today)
     extract_budget = budget(args.max_documents, extracted_today)
     notice_budget = budget(args.max_notices, noticed_today)
+    chunk_budget = budget(args.max_chunks, chunked_today)
     print(
         f"Extraction version {version}; left today: {parse_budget} parses, "
-        f"{extract_budget} file extractions, {notice_budget} notice extractions "
-        f"(notice scope {args.notice_scope})"
+        f"{extract_budget} file extractions, {notice_budget} notice extractions, "
+        f"{chunk_budget} chunkings (notice scope {args.notice_scope})"
     )
 
     listed = reference.document_files()
@@ -556,6 +642,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     for number, file, parse_id in pick_extractions(latest, extract_state, extract_budget):
         print(f"extract {number} {file}: {extract_file(spark, args, number, file, parse_id)}")
+
+    chunk_state = {
+        r[0]: (bool(r[1]), int(r[2]))
+        for r in run(
+            spark,
+            CHUNK_STATE.format(silver=silver, good=GOOD_CHUNKS),
+            {"prep_version": PREP_VERSION},
+        ).collect()
+    }
+    for number, file, parse_id in pick_chunks(latest, chunk_state, chunk_budget):
+        print(f"chunk {number} {file}: {chunk_file(spark, args, number, file, parse_id)}")
 
     sample = sorted({f[0] for f in listed if f[2] == "swz" and f[5]})
     notices_step(spark, args, sample, notice_budget)

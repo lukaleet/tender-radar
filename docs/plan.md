@@ -57,7 +57,7 @@ The design fits the documented Free Edition limits, but several services it reli
 | 1 SQL warehouse, 2X-Small | Genie Agent and dashboards share it; keep gold tables small and pre-aggregated |
 | 5 concurrent job tasks | Job DAG has at most 5 tasks |
 | 1 active pipeline per pipeline type | One Lakeflow pipeline holds bronze, silver and gold |
-| 1 AI Search endpoint, 1 search unit; no Direct Vector Access | One Delta Sync index (two only if the endpoint allows, for the chunking experiment) |
+| 1 AI Search endpoint, 1 search unit; no Direct Vector Access; the endpoint bills a flat 4 DBU an hour, about 96 DBU a day (2.4c); no reranker ("not yet enabled", 2.4d) | One Delta Sync index, up on demand: two jobs create and delete the endpoint and index, the second also every night (DR-21) |
 | Up to 3 apps, each stopped 24 h after start | The agent app uses 1 slot and is started before demos and smoke tests; Genie Workbench uses 1 while tuning; another project's app holds the third |
 | 1 Lakebase project; managed stores must have scale-to-zero | One project, declared in the bundle with scale-to-zero on, holds agent sessions and long-term memory. The Agent Bricks managed Runtime Store breaks this rule, so `agentbricks deploy` is not used; the template's Runtime Store runs on this project instead. Suspend timeout at least 300 s and minimum size 1 CU on this tier |
 | Quota exceeded → compute off for the rest of the day | AI Functions process each document once (incremental) with a daily cap; start with Polish notices in two CPV divisions (72 and 48, D6), filter with SQL before any LLM call, and run the full evaluation weekly |
@@ -70,7 +70,7 @@ Verified in this workspace:
 
 - Unity AI Gateway with 8 `system.ai` chat models and no Claude model. Embedding endpoints include `databricks-qwen3-embedding-0-6b`, which ranked Polish and cross-language queries correctly in a small test.
 - Managed MCP servers for UC functions, a Genie Agent and an AI Search index (query string only, no filters), and the Genie One MCP server.
-- AI Search from a bundle: a STANDARD endpoint and a Delta Sync `HYBRID` index with managed embeddings; filtered hybrid queries through the REST API.
+- AI Search from a bundle: a STANDARD endpoint and a Delta Sync `HYBRID` index with managed embeddings; filtered hybrid queries through the REST API. Since 8 December 2026 the endpoint runs on demand from two jobs, as it costs 4 DBU an hour (2.4c, DR-21).
 - Genie Agents from a bundle with the `genie_spaces` resource. Genie Agents were formerly called Genie spaces; the API paths (`/api/2.0/genie/spaces`), the `space_id` field, the CLI's `genie` commands and the bundle's `genie_spaces` resource keep the old name. The newer `genie_agents` resource calls `POST /api/2.0/genie/agents`, which returns 404 here and which the docs do not describe.
 - Agent Bricks CLI 0.11.0: under `agentbricks deploy` the default server fails with "Scale-to-zero must be enabled for this workspace tier". Deployed by a bundle, the same default template runs with its `agent.toml` tool bindings and its chat UI; this is the chosen setup. With the project's Lakebase database as an app resource, its Runtime Store and a LangGraph checkpointer keep runs and conversations across an app restart, and the bound prompt and model service load.
 - A bundle-deployed agent app: a UC function tool as the app, the Genie tool as the signed-in user (`user_api_scopes: [genie]`; the Genie message carries the caller's user ID), the filtered search tool as the app, and the default template's chat UI. Start after stop works from the CLI.
@@ -110,7 +110,7 @@ Phase 0, third round (3 December 2026; evidence in `spike-results.md`):
 | Agent Bricks CLI and default template | Beta (its help says experimental) | 0.11.0: `agentbricks deploy` fails on the managed Runtime Store; the template deployed by a bundle runs with its tool bindings, user auth, chat UI, a Runtime Store on the project's Lakebase and the prompt and model bindings | The agent's server, tool bindings, tracing, prompt and model bindings; scaffolding, local runs and inspection |
 | Managed MCP Servers | Public Preview | Verified: UC functions, Genie Agent, AI Search (query only) | `tenders_find` and `tenders_get` (the Agent Bricks UC function binding uses the UC functions server) |
 | Genie API (`/api/2.0/genie/spaces`) and the `genie_spaces` bundle resource | GA | Verified; the `genie_agents` resource returns 404 | The curated Genie Agent |
-| AI Search hybrid index (`index_subtype: HYBRID`) | Beta field | Verified | `tenders_search_text` |
+| AI Search hybrid index (`index_subtype: HYBRID`) | Beta field | Verified; built on 7 December 2026 over 2,931 notice and document passages (2.4c) | `tenders_search_text` |
 | Genie Agent volumes | Beta | Refused here: attaching a Volume to a Genie Agent fails with `REQUIRED_MODEL_NOT_AVAILABLE` | Not used; variant A+ dropped |
 | Genie Ontology | GA since 11 November 2026 | Available; empty until assets exist | Business context for Genie: certified metric views, a Domain and a glossary Page |
 | Genie Agent mode and MCP connections on a Genie Agent | Agent mode API enabled here; `system.ai.dbsql` is Beta | Verified: `system.ai.dbsql` and a Unity Gateway MCP service both reached the index (0.17e, 0.17f) | Document text search in the Genie Agent, Agent mode only (D9b) |
@@ -254,7 +254,7 @@ These are the points the docs did not settle. Each is resolved by the Phase 0 sp
 | Jobs that need a user identity when CI deploys | A non-admin principal can set `run_as` only to itself (0.19e) | Settled (D12): `tender-radar-ci` is a workspace admin; the evaluation job runs as the owner and reaches Genie's MCP tools (0.19g, 0.19h) |
 | Long-term memory tools | The template's memory tools need the managed memory store | Settled (D10): memories up front plus one `memory_update` tool over `AsyncPostgresStore` |
 | Prompt injection into memory | A tender document can carry instructions; Unity Gateway guardrails are not available here | Settled (D13): every memory write needs the user's approval; fallback, a quote check in code |
-| AI Search reranking | The docs give the parameters (`columns_to_rerank`), latency and a gain of about 10 to 15%, but no languages, price or release status (2.4a) | Measured on Polish against hybrid alone with the known-item queries of the Phase 2 gate; kept only if it helps, and optional, as the query falls back to unreranked results (DR-21) |
+| AI Search reranking | The docs give the parameters (`columns_to_rerank`), latency and a gain of about 10 to 15%, but no languages, price or release status (2.4a) | Settled (2.4d, 8 December 2026): refused on this workspace, "Reranking is not yet enabled for this workspace"; search is hybrid alone (DR-21) |
 | AI/BI dashboard from the bundle | The `dashboards` resource is in the v1.29.0 bundle schema but not yet deployed here | Deploy it in 5.5 (D19); fallback: build it in the UI and keep its exported JSON in the repo |
 
 ## Sources

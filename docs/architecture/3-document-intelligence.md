@@ -59,7 +59,7 @@ flowchart TD
     F{"SWZ, not parsed yet,<br/>fewer than 3 failures,<br/>within max_documents?"}
     D1["parse_log<br/>ai_parse_document 2.0<br/>elements with page boxes"]
     D2["extraction_log<br/>ai_extract 2.1, citations, confidence,<br/>precision mode, schema from the wheel"]
-    D3["chunks (2.3)<br/>ai_prep_search, pinned<br/>chunk_to_embed, chunk_to_retrieve"]
+    D3["chunk_log (2.3)<br/>ai_prep_search 1.0, pinned,<br/>up to 40 files a day"]
     R["review schema<br/>low-confidence values"]
     GQ["gold tender_requirements view<br/>one row per value, the SWZ first,<br/>SWZ pages or notice quotes"]
     D0 --> F
@@ -72,7 +72,9 @@ flowchart TD
     DN --> GQ
     D2 -->|"confidence below threshold"| R
     D2 --> GQ
-    D3 -->|"change data feed on"| IDX[("AI Search index<br/>part 4")]
+    D3 --> PS["gold search.passages<br/>document chunks and notice passages,<br/>change data feed on"]
+    N0 -->|"notice sections of the tenders in scope"| PS
+    PS -->|"triggered sync"| IDX[("AI Search index<br/>part 4")]
 ```
 
 Fit scoring runs in a job of its own after the pipeline, not inside it:
@@ -131,9 +133,11 @@ The `instructions` option (fewer than 20,000 characters; this one has about 8,20
 
 ### Chunks and sections
 
-**Chunking: `ai_prep_search` (Beta).** It takes `ai_parse_document` output and produces semantic chunks with two texts: `chunk_to_retrieve` (raw text shown to the model) and `chunk_to_embed` (the chunk enriched with title, section header, page and a one-sentence document summary). Embedding the enriched text while returning the raw text is the current Databricks way to give each chunk its document context. On the spike's SWZ the chunks averaged about 2,600 characters; on a table-heavy DOCX they averaged 8,500 and reached 18,900, because whole tables stay in one chunk (0.3), so chunk length is checked before indexing. The output is written to a Delta table with `chunk_id` as primary key and change data feed on, which the AI Search index syncs from ([part 4](4-context-services.md#search-index)) ([ai\_prep\_search docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_prep_search)).
+**Chunking: `ai_prep_search` (Beta), version 1.0 pinned.** It takes `ai_parse_document` output and produces semantic chunks with two texts: `chunk_to_retrieve` (raw text shown to the model) and `chunk_to_embed` (the chunk with the document title, section header, page header and footer in front). Embedding the enriched text while returning the raw text is the current Databricks way to give each chunk its document context ([ai\_prep\_search docs](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_prep_search)). It is an AI Function on every parse, so it runs in the documents job, not the pipeline: the job's third step chunks the latest good parse of each file, once per version, into silver `documents.chunk_log`, appended to like the other logs, at most 40 files a day (DR-16, DR-69). On the spike's SWZ the chunks averaged about 2,600 characters; on a table-heavy DOCX they averaged 8,500 and reached 18,900, because whole tables stay in one chunk (0.3).
 
-**Sections table.** One table holds the notice sections from the XML parsers and the document sections from parsing alike, keyed by tender and section, so `tenders_get` can return only the sections the agent asks for ([part 4](4-context-services.md#uc-table-functions)).
+**Passages for search.** The job's last task, `passages`, builds gold `search.passages`, the AI Search index's source ([part 4](4-context-services.md#search-index)), and asks the index to sync: each document's chunks as `ai_prep_search` returned them (a chunk over 5,000 characters split into pieces), and passages of notice text packed from gold `tender_sections`, with the tender, buyer and lot or document in front of the text the index embeds. It covers the open target tenders and every tender with chunked documents, and a MERGE writes only the passages that changed (DR-77).
+
+**Sections table.** Gold `tender_sections` holds the notice sections from the XML parsers, keyed by tender, lot and section, so `tenders_get` can return only the sections the agent asks for ([part 4](4-context-services.md#uc-table-functions)). A document's text is read through search with the tender's ID, and its requirement values through `tenders_get`'s `requirements` section: an SWZ runs to dozens of pages, and its headings are each buyer's own (DR-77).
 
 ### Daily fit scoring
 
@@ -159,6 +163,7 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
 | eForms codes kept, placeholders null, strict awarded value, winners from signed contracts | Labels in the parser; zero estimates as values; a lot's listed tenders as winners | [DR-50](../decisions.md#dr-50-the-eforms-parser-what-it-reads-and-how-it-settles-unclear-cases) |
 | `ai_parse_document` 2.0 and `ai_extract` 2.1 with citations and confidence | `ai_query` with a hand-written prompt | [DR-15](../decisions.md#dr-15-ai-functions-for-parsing-and-extraction) |
 | `ai_prep_search`, version pinned | Fixed-size chunking in SQL (kept as the fallback) | [DR-16](../decisions.md#dr-16-chunking-with-ai_prep_search-pinned) |
+| Search passages of notices and documents with the tender in front, built by the documents job, written by a MERGE | One passage per section; chunk text with no context; a pipeline materialized view as the source; every open notice from the start | [DR-77](../decisions.md#dr-77-the-indexs-source-passages-of-notices-and-documents-built-by-the-documents-job) |
 | A job of its own with logs that are only appended to, at most 10 SWZ files a day, the file list in the wheel for the labelled sample | Streaming tables in the pipeline with a reset guard (DR-17, superseded), which cannot keep to the cap; a manifest per tender folder | [DR-69](../decisions.md#dr-69-documents-parsed-and-extracted-in-a-job-of-its-own-the-file-list-in-the-wheel) |
 | Requirements from the notice for every target tender, and from the SWZ where someone uploads one to `swz/` | Requirements from hand-loaded SWZ files only; fetching documents by script; extraction for every Polish notice | [DR-70](../decisions.md#dr-70-requirements-from-the-notice-for-every-target-tender-the-swz-where-someone-uploads-it) |
 | Gold `tender_requirements`: a view of both logs, one row per value, every requirement for every tender read, the SWZ first, with pages or quotes | A table the job refreshes; a materialized view in the pipeline; one view per requirement; both inputs side by side | [DR-71](../decisions.md#dr-71-gold-tender_requirements-one-row-per-value-the-swz-first-a-view-of-the-logs) |
@@ -173,7 +178,7 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
 
 ## Limits and open items
 
-- `ai_prep_search` is Beta: its output schema may change on a major version, so the version is pinned, chunk length is checked, and fixed-size chunking stays as the fallback.
+- `ai_prep_search` is Beta: its output schema may change on a major version, so the version (1.0) is pinned, a chunk over 5,000 characters is split before it is indexed, and fixed-size chunking stays as the fallback.
 - The caps come from billing (2.2e): 6 December 2026 used about 150 DBU with no quota stop, but Free Edition does not publish its quota, so a day above that is untried. `system.billing.usage` lags by up to a day.
 - The notice states award criteria for nearly every open target tender but selection criteria for about a third (2.2c), and gives references half as often as the SWZ (2.2d), so for a tender with no SWZ loaded most conditions come back unknown. SWZ files come only by hand: the sample is curated (D8) and nothing is fetched by script (DR-59).
 - Not yet tried: `ai_classify`.
@@ -191,6 +196,6 @@ The scores land in gold, so `tenders_find` returns them without any agent work a
 
 ## Status and code
 
-- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Done: the document sample and its labels (2.1), the company profile and fit scoring (2.6). Written: the extraction schema and instructions, the scorer, the documents job and gold `tender_requirements` (2.2; DR-67 to DR-71). To build: the review queue (2.2), sections and chunks (2.3) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
-- Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`; `extraction.py` with `data/extraction_schema.json` and `data/extraction_instructions.md`, scored by `eval/extraction/score.py`) with tests; the documents job in `src/jobs/documents.py` and `resources/documents_job.yml` with gold `tender_requirements` in `src/jobs/requirements.sql`, its file list in `src/tender_radar/data/document_files.csv` and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the company profile in `src/pipeline/bronze/company_profile.sql` and `src/pipeline/gold/company_profile.sql`, the scoring job in `src/jobs/fit_scoring.sql` and `resources/fit_scoring_job.yml`, its labels in `eval/labels/fit.jsonl` and its evaluation in `eval/fit/`.
-- Evidence: 0.3 to 0.6 and 0.13 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 1.4a, 1.4b and 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.2a to 2.2e and 2.6a to 2.6f in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).
+- Built: the eForms parser (1.4), the old-schema parser (1.4b) and the eSender fix (1.7f) in [build-plan.md](../build-plan.md#phase-1-data-foundation). Done: the document sample and its labels (2.1), the company profile and fit scoring (2.6). Written: the extraction schema and instructions, the scorer, the documents job and gold `tender_requirements` (2.2; DR-67 to DR-71). Built on 7 December 2026: the chunks and the search passages (2.3; 2.3a, 2.3b). To build: the review queue (2.2) in [build-plan.md](../build-plan.md#phase-2-document-intelligence-and-search).
+- Code: `src/tender_radar/` (`eforms.py`, `ted_export.py`, `records.py`, `notices.py`, `rows.py`; `extraction.py` with `data/extraction_schema.json` and `data/extraction_instructions.md`, scored by `eval/extraction/score.py`) with tests; the documents job in `src/jobs/documents.py` and `resources/documents_job.yml` with gold `tender_requirements` in `src/jobs/requirements.sql`, its file list in `src/tender_radar/data/document_files.csv` and redacted fixtures in `tests/`; from Phase 2, the AI steps in `src/pipeline/`, the labels in `eval/labels/extraction.jsonl`, the company profile in `src/pipeline/bronze/company_profile.sql` and `src/pipeline/gold/company_profile.sql`, the scoring job in `src/jobs/fit_scoring.sql` and `resources/fit_scoring_job.yml`, its labels in `eval/labels/fit.jsonl` and its evaluation in `eval/fit/`; the passages task in `src/jobs/passages.py` with `src/tender_radar/passages.py`.
+- Evidence: 0.3 to 0.6 and 0.13 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 1.4a, 1.4b and 1.7f in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.2a to 2.2e, 2.3a, 2.3b and 2.6a to 2.6f in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).
