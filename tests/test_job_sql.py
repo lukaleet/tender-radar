@@ -83,3 +83,30 @@ def test_agent_tools_read_gold_only():
         names = set(re.findall(r"tender_radar_\w+\.\w+\.\w+", path.read_text(encoding="utf-8")))
         assert names <= allowed, (path.name, names - allowed)
         assert "SELECT *" not in path.read_text(encoding="utf-8")
+
+
+def test_search_documents_reads_the_index_and_gold_only():
+    """It runs with its owner's rights too, through Genie's dbsql MCP (DR-32)."""
+    import sys
+
+    sys.path.insert(0, str(ROOT / "src" / "jobs"))
+    import search_endpoint
+
+    text = (ROOT / "src" / "sql" / "genie" / "search_documents.sql").read_text(encoding="utf-8")
+    names = set(re.findall(r"tender_radar_\w+\.\w+\.\w+", text))
+    assert names == {
+        "tender_radar_gold.genie.search_documents",
+        "tender_radar_gold.tenders.tender_lots",
+        "tender_radar_gold.search.passages",
+        search_endpoint.index_name("tender_radar_gold"),
+    }
+    assert "SELECT *" not in text
+    # vector_search() returns at most 100 rows (2.4f), and filters apply after it.
+    assert "num_results => 100" in text
+
+
+def test_search_up_creates_search_documents_after_the_index():
+    jobs = (ROOT / "resources" / "search.yml").read_text(encoding="utf-8")
+    up = jobs.split("tender_radar_search_down:")[0]
+    assert "../src/sql/genie/search_documents.sql" in up
+    assert "depends_on:\n            - task_key: up" in up

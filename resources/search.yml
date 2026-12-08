@@ -10,8 +10,9 @@ resources:
       name: tender-radar-search-up
       description: >-
         Creates the AI Search endpoint tender-radar-search and the hybrid index
-        search.passages_index on gold search.passages, and waits until the index has embedded
-        every passage, about 30 minutes (src/jobs/search_endpoint.py). Run tender-radar-search-down
+        search.passages_index on gold search.passages, waits until the index has embedded
+        every passage, about 30 minutes (src/jobs/search_endpoint.py), then creates the Genie
+        Agent's search function genie.search_documents over it. Run tender-radar-search-down
         when done: the endpoint costs about 4 DBU an hour.
       # Every job sets run_as (D12): the principal owns gold search and so the index.
       run_as:
@@ -31,6 +32,15 @@ resources:
               - up
               - --gold-catalog
               - ${var.gold_catalog}
+        # The Genie Agent's text search (D9b, DR-32). Its result columns come from the index, so
+        # it can be created only while the index exists, and is created again with it.
+        - task_key: search_documents
+          depends_on:
+            - task_key: up
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/sql/genie/search_documents.sql
 
     tender_radar_search_down:
       name: tender-radar-search-down
