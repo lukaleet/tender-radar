@@ -8,9 +8,14 @@ and every change to them goes through a pull request:
 - `buyer_legal_types.csv`: labels and a coarser group for the eForms buyer legal type codes,
   which silver keeps as published.
 - `awarded_value_reviews.csv` and `estimated_value_reviews.csv`: a person's (or Claude's
-  first-pass) verdict on awarded and estimated lot values over 1 billion PLN that no rule
-  flags, `plausible`, `implausible` or `unsure` (D17, D23). A row whose `lot_id` is `*`
-  covers every lot of the notice, for notices whose lots are all wrong in the same way.
+  first-pass) verdict on lot values that no rule flags: awarded values over 1 billion PLN, or
+  over 100 million PLN when no rule can check them, and estimates over 100 million PLN; `plausible`,
+  `implausible` or `unsure` (D17, D23). A row whose `lot_id` is `*` covers every lot of the
+  notice, for notices whose lots are all wrong in the same way.
+- `document_files.csv`: every procurement document file the owner downloaded by hand (D8,
+  DR-59), with its role (`swz` for the specification the extraction reads), size, SHA-256 and
+  whether it is in the bronze `docs` landing Volume, at `<publication_number>/<file>`. The
+  documents job (DR-69) takes the SWZ files from it and checks each file's SHA-256.
 
 Standard library only: the pipeline calls these loaders, and the tests run without Spark.
 Each loader checks its file and raises `ValueError` on the first problem, so a bad edit
@@ -158,3 +163,52 @@ def estimated_value_reviews(text: str | None = None) -> list[Review]:
     reviewed_by, reviewed_on) for every reviewed lot of a contract notice. For a `*` row the
     value is the largest lot estimate of the notice."""
     return _value_reviews("estimated_value_reviews.csv", "estimated_value", text)
+
+
+DOCUMENT_ROLES = (
+    "swz",
+    "swz copy",
+    "opz",
+    "change",
+    "clarification",
+    "contract",
+    "annex",
+    "form",
+    "espd",
+    "notice",
+    "other",
+)
+DocumentFile = tuple[str, str, str, int, str, bool]
+
+
+def document_files(text: str | None = None) -> list[DocumentFile]:
+    """(publication_number, file, role, bytes, sha256, staged) for every downloaded procurement
+    document file; `file` is its path inside the tender's folder, and `staged` says whether it
+    was uploaded to the `docs` landing Volume."""
+    name = "document_files.csv"
+    columns = ["publication_number", "file", "role", "bytes", "sha256", "staged", "skipped_because"]
+    rows = _rows(name, text, columns)
+    out = []
+    for row in rows:
+        problems = [
+            not _PUBLICATION_NUMBER.fullmatch(row["publication_number"]),
+            not row["file"] or row["file"].startswith("/") or ".." in row["file"].split("/"),
+            row["role"] not in DOCUMENT_ROLES,
+            not row["bytes"].isdigit(),
+            not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]),
+            row["staged"] not in ("yes", "no"),
+        ]
+        if any(problems):
+            raise ValueError(f"{name}: bad row {row}")
+        out.append(
+            (
+                row["publication_number"],
+                row["file"],
+                row["role"],
+                int(row["bytes"]),
+                row["sha256"],
+                row["staged"] == "yes",
+            )
+        )
+    _unique(name, rows, "publication_number", "file")
+    return out

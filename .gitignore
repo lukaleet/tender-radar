@@ -11,3 +11,8 @@ __pycache__/
 
 # Fetcher output (python -m ingest), uploaded by the workflow, never committed
 build/
+
+# Extraction answers exported for the scorer (eval/extraction/fetch.py): copies of the silver
+# extraction logs, which keep every answer, so not committed. Answer files that are the only
+# record of their run (eval/fit/answers.csv, eval/tools/answers.jsonl) are committed.
+eval/extraction/answers*.jsonl

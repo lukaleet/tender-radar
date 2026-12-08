@@ -41,7 +41,8 @@ def buyer_legal_types():
 @dp.materialized_view(
     private=True,
     comment=(
-        "Verdicts on awarded lots over 1 billion PLN that no rule flags: plausible, "
+        "Verdicts on awarded lots that no rule flags, over 1 billion PLN or over 100 million "
+        "PLN with nothing to check them against: plausible, "
         "implausible or unsure, with the reason; lot_id * covers every lot (D17, DR-56)"
     ),
 )
@@ -57,8 +58,8 @@ def awarded_value_reviews():
 @dp.materialized_view(
     private=True,
     comment=(
-        "Verdicts on lot estimates over 1 billion PLN: plausible, implausible or unsure, with the "
-        "reason; lot_id * covers every lot of the notice (D23)"
+        "Verdicts on lot estimates over 100 million PLN: plausible, implausible or unsure, with "
+        "the reason; lot_id * covers every lot of the notice (D23)"
     ),
 )
 def estimated_value_reviews():

@@ -17,8 +17,10 @@ comment: >-
   tenders are published nationally and are not here. Estimated value is what the buyer
   expected to pay, as published, and is not spend: for awarded value use mv_awards. Some
   published estimates are publisher errors (one test notice alone states 5.5 trillion PLN),
-  so value measures count only plausible estimates, and Estimates left out says how many
-  they leave out. Give that count with every sum.
+  so value measures count only plausible estimates. Tenders led by a buyer seated abroad
+  (EU bodies, OCRE, foreign companies), which TED lists under Poland because a Polish buyer
+  joins them, count in Tenders and Lots but not in value measures. Estimates left out says
+  how many lots with an estimate value measures leave out. Give that count with every sum.
 dimensions:
   - name: Voivodeship
     expr: voivodeship
@@ -29,8 +31,8 @@ dimensions:
     comment: The voivodeship in English, for example Silesian or Masovian
     synonyms: [region in English, province name]
   - name: Buyer
-    expr: buyer_name
-    comment: The lead buyer (contracting authority)
+    expr: buyer_label
+    comment: The lead buyer (contracting authority) as one organisation, whichever of its registration numbers and spellings a notice gives, named as it most often names itself, with its city added when another buyer has the same name. Units of one organisation under one tax number (NIP), such as regional offices, are one buyer
     synonyms: [contracting authority, zamawiający, zamawiajacy, buyer name]
   - name: Buyer group
     expr: buyer_group
@@ -79,7 +81,11 @@ dimensions:
     comment: yes when EU funds finance the lot
   - name: Estimate status
     expr: estimate_status
-    comment: ok (counted in the value measures), implausible (a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value
+    comment: ok (counted in the value measures unless the tender is led from abroad), implausible (above 1.25 times the procedure estimate, or a review rejected it), unreviewed (over 100 million PLN, waiting for a verdict) or no value
+  - name: Led from abroad
+    expr: "CASE WHEN led_from_abroad THEN 'yes' ELSE 'no' END"
+    comment: yes when the lead buyer is seated outside Poland, for example an EU body in Brussels or OCRE, and TED lists the tender under Poland because a Polish buyer joins it. Value measures leave these lots out
+    synonyms: [foreign buyer, foreign-led, joint procurement led abroad]
 measures:
   - name: Tenders
     expr: COUNT(DISTINCT publication_number)
@@ -96,26 +102,26 @@ measures:
     expr: COUNT(estimated_value_pln)
     comment: Lots whose estimated value is published, plausible or not. Most notices give none, so value measures cover these lots only
   - name: Estimates left out
-    expr: "COUNT(1) FILTER (WHERE estimate_status IN ('implausible', 'unreviewed'))"
-    comment: Lots with a published estimate that the value measures leave out, as implausible or not yet reviewed. Say this number with every sum
+    expr: "COUNT(1) FILTER (WHERE estimate_status IN ('implausible', 'unreviewed') OR (estimate_status = 'ok' AND led_from_abroad))"
+    comment: Lots with a published estimate that the value measures leave out, as implausible, not yet reviewed, or of a tender led from abroad. Say this number with every sum
     synonyms: [excluded estimates, implausible estimates]
   - name: Estimated value (PLN)
-    expr: "SUM(estimated_value_pln) FILTER (WHERE estimate_status = 'ok')"
-    comment: Sum of plausible published estimated values in Polish zloty at the ECB rate of the publication date, without VAT. Not spend. Lots without an estimate add nothing, and Estimates left out are not counted
+    expr: "SUM(estimated_value_pln) FILTER (WHERE estimate_status = 'ok' AND NOT led_from_abroad)"
+    comment: Sum of plausible published estimated values of tenders led from Poland, in Polish zloty at the ECB rate of the publication date, without VAT. Not spend. Lots without an estimate add nothing, and Estimates left out are not counted
     synonyms: [estimated value, expected value, wartość szacunkowa]
     format:
       type: currency
       currency_code: PLN
       abbreviation: compact
   - name: Estimated value (EUR)
-    expr: "SUM(estimated_value_eur) FILTER (WHERE estimate_status = 'ok')"
-    comment: Sum of plausible published estimated values in euros, without VAT
+    expr: "SUM(estimated_value_eur) FILTER (WHERE estimate_status = 'ok' AND NOT led_from_abroad)"
+    comment: Sum of plausible published estimated values of tenders led from Poland, in euros, without VAT
     format:
       type: currency
       currency_code: EUR
       abbreviation: compact
   - name: Open estimated value (PLN)
-    expr: "SUM(estimated_value_pln) FILTER (WHERE is_open AND estimate_status = 'ok')"
+    expr: "SUM(estimated_value_pln) FILTER (WHERE is_open AND estimate_status = 'ok' AND NOT led_from_abroad)"
     comment: Plausible estimated value of the lots still open, in Polish zloty
     synonyms: [open value, value of open tenders]
     format:
@@ -123,14 +129,14 @@ measures:
       currency_code: PLN
       abbreviation: compact
   - name: Average estimated value (PLN)
-    expr: "AVG(estimated_value_pln) FILTER (WHERE estimate_status = 'ok')"
+    expr: "AVG(estimated_value_pln) FILTER (WHERE estimate_status = 'ok' AND NOT led_from_abroad)"
     comment: Average plausible estimated value of the lots that publish one, in Polish zloty
     format:
       type: currency
       currency_code: PLN
       abbreviation: compact
   - name: Median estimated value (PLN)
-    expr: "MEDIAN(estimated_value_pln) FILTER (WHERE estimate_status = 'ok')"
+    expr: "MEDIAN(estimated_value_pln) FILTER (WHERE estimate_status = 'ok' AND NOT led_from_abroad)"
     comment: Median plausible estimated value of the lots that publish one, in Polish zloty
     format:
       type: currency

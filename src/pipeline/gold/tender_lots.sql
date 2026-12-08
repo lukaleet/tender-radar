@@ -5,14 +5,25 @@
 -- last pipeline update; open_tenders is this table's open lots. mv_tenders reads it.
 -- Estimated values carry a status like awarded values in awarded_lots (D17, D23): silver
 -- keeps each as published, and sums count ok estimates only:
---   ok           at most 1 billion PLN, or a review found it plausible
---   implausible  a review in tender_radar/data/estimated_value_reviews.csv rejected it (a
---                review whose lot_id is * covers every lot of the notice)
---   unreviewed   over 1 billion PLN with no verdict yet, or a verdict of unsure
+--   ok           at most 100 million PLN and no rule fires, or a review found it plausible
+--   implausible  more than 1.25 times the procedure's estimate in the same currency (a lot
+--                cannot be worth more than its whole procedure; most are a decimal point
+--                shifted in one of the two figures, which cannot tell which), or a review in
+--                tender_radar/data/estimated_value_reviews.csv rejected it
+--   unreviewed   over 100 million PLN with no rule firing and no verdict yet, or a verdict of
+--                unsure. Nothing in a notice checks an estimate's size: the procedure's
+--                estimate is the lot's own figure, the lots' sum or missing for 120 of the 124
+--                lots reviewed between 100 million and 1 billion PLN on 7 December 2026, 22 of
+--                which were wrong (DR-62)
 --   no value     no estimate is published, it is 0 or below, or its currency has no ECB rate
--- No rule flags estimates. Contract notices carry no total value in silver, so there is
--- nothing to compare a lot's estimate with; and an estimate far above the award of the same
--- lot is as often a correct estimate beside an award stated as a unit price (DR-62).
+-- A verdict covers the value it reviewed: one whose estimated_value and currency differ from
+-- the lot's no longer applies. A review whose lot_id is * covers every lot of the notice, for
+-- the value of its largest lot estimate. An estimate far above the award of the same lot is
+-- not a rule: it is as often a correct estimate beside an award stated as a unit price
+-- (DR-62).
+-- A tender whose lead buyer is seated abroad is in TED's Polish list because a Polish buyer
+-- joins it (EU bodies, OCRE, foreign companies): led_from_abroad marks its lots, which
+-- counts and the tools keep and sums of estimated value leave out (D36, DR-80).
 CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
   publication_number STRING COMMENT 'TED publication number of the contract notice',
   lot_id STRING COMMENT 'Lot identifier within the notice (LOT-0001 in eForms, the lot number in the old schema)',
@@ -21,9 +32,13 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
   buyer_reference STRING COMMENT 'Reference the buyer gives the procedure, for example ZP 59/26',
   earlier_versions ARRAY<STRING> COMMENT 'Publication numbers of earlier versions of this contract notice that change notices replaced, for example 777986-2026 for 833977-2026',
   lot_title STRING COMMENT 'Title of the lot',
-  buyer_name STRING COMMENT 'Lead buyer',
-  buyer_city STRING COMMENT 'City of the lead buyer',
+  buyer_id STRING COMMENT 'The lead buyer as one organisation, the same across notices that spell its name differently or give its other number: NIP <number> (its tax number), REGON <number> where no NIP can be linked to it, or name <name>, <city> where it gives neither (DR-76)',
+  buyer_label STRING COMMENT 'The lead buyer as it most often names itself, with its city (and its ID where needed) added when another buyer has the same name: one label per buyer_id, to group and show buyers by',
+  buyer_name STRING COMMENT 'Lead buyer, as this notice names it',
+  buyer_city STRING COMMENT 'City of the lead buyer, as this notice gives it',
   buyer_nuts STRING COMMENT 'NUTS region code of the lead buyer, for example PL213',
+  buyer_country STRING COMMENT 'Country of the lead buyer, as an ISO 3166 three-letter code, for example POL or BEL',
+  led_from_abroad BOOLEAN COMMENT 'True when the lead buyer is seated outside Poland, for example an EU body in Brussels or OCRE: TED lists the tender under Poland because a Polish buyer joins it. Sums of estimated value leave these lots out and count them as left out; counts, the tools and search keep them (D36)',
   voivodeship STRING COMMENT 'Voivodeship (province) of the lead buyer, from its NUTS code, for example Śląskie; null when the code names no voivodeship or the buyer is abroad',
   voivodeship_en STRING COMMENT 'The voivodeship in English, for example Silesian',
   buyer_legal_type STRING COMMENT 'eForms buyer legal type code, for example body-pl or la',
@@ -45,8 +60,9 @@ CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.tender_lots (
   estimated_currency STRING COMMENT 'Currency of the estimated value',
   estimated_value_eur DECIMAL(20,2) COMMENT 'Estimated value in euros at the ECB rate of the publication date',
   estimated_value_pln DECIMAL(20,2) COMMENT 'Estimated value in Polish zloty at the ECB rate of the publication date, whatever its estimate status',
-  estimate_status STRING COMMENT 'Whether sums may include the estimated value: ok (they do), implausible (a review rejected it), unreviewed (over 1 billion PLN, waiting for a verdict) or no value. Sums of estimated value count ok lots only',
-  estimate_review_verdict STRING COMMENT 'Verdict of the review for estimates over 1 billion PLN: plausible, implausible or unsure; null when not reviewed',
+  estimate_status STRING COMMENT 'Whether sums may include the estimated value: ok (they do), implausible (above 1.25 times the procedure estimate, or a review rejected it), unreviewed (over 100 million PLN, waiting for a verdict) or no value. Sums of estimated value count ok lots only',
+  estimate_check STRING COMMENT 'The rule that fired, if any: above 1.25 times the procedure estimate (the lot estimate exceeds the estimate of its whole procedure in the same currency)',
+  estimate_review_verdict STRING COMMENT 'Verdict of the review for estimates over 100 million PLN: plausible, implausible or unsure; null when not reviewed or when the reviewed value is no longer the lot''s',
   estimate_review_reason STRING COMMENT 'Short reason for the review verdict',
   duration_value DECIMAL(20,2) COMMENT 'Contract duration, in duration_unit',
   duration_unit STRING COMMENT 'Unit of the duration, for example MONTH or DAY',
@@ -63,6 +79,11 @@ AS WITH awarded_procedures AS (
 ),
 lead_buyers AS (
   SELECT * FROM ${silver_catalog}.tenders.buyers WHERE position = 0
+),
+largest_estimate AS (
+  SELECT publication_number, max(estimated_value) AS largest
+  FROM ${silver_catalog}.tenders.lots
+  GROUP BY publication_number
 ),
 -- A change notice replaces the contract notice of the same procedure, so a TED number from an
 -- earlier alert names a version this table leaves out (74,634 of 177,259 contract notices
@@ -87,9 +108,13 @@ SELECT
   n.internal_id AS buyer_reference,
   coalesce(e.earlier_versions, array()) AS earlier_versions,
   l.title AS lot_title,
+  bi.buyer_id,
+  bi.buyer_label,
   b.name AS buyer_name,
   b.city AS buyer_city,
   b.nuts AS buyer_nuts,
+  b.country AS buyer_country,
+  coalesce(b.country <> 'POL', false) AS led_from_abroad,
   v.voivodeship,
   v.voivodeship_en,
   b.legal_type AS buyer_legal_type,
@@ -117,9 +142,15 @@ SELECT
     WHEN l.estimated_value * fx.pln_per_unit IS NULL OR l.estimated_value <= 0 THEN 'no value'
     WHEN r.verdict = 'plausible' THEN 'ok'
     WHEN r.verdict = 'implausible' THEN 'implausible'
-    WHEN l.estimated_value * fx.pln_per_unit > 1000000000 THEN 'unreviewed'
+    WHEN l.estimated_currency = n.estimated_currency
+      AND l.estimated_value > 1.25 * n.estimated_value THEN 'implausible'
+    WHEN l.estimated_value * fx.pln_per_unit > 100000000 THEN 'unreviewed'
     ELSE 'ok'
   END AS estimate_status,
+  CASE
+    WHEN l.estimated_currency = n.estimated_currency
+      AND l.estimated_value > 1.25 * n.estimated_value THEN 'above 1.25 times the procedure estimate'
+  END AS estimate_check,
   r.verdict AS estimate_review_verdict,
   r.reason AS estimate_review_reason,
   l.duration_value,
@@ -131,6 +162,7 @@ SELECT
 FROM current_notices AS n
 JOIN ${silver_catalog}.tenders.lots AS l ON l.publication_number = n.publication_number
 LEFT JOIN lead_buyers AS b ON b.publication_number = n.publication_number
+LEFT JOIN buyer_identities AS bi ON bi.publication_number = n.publication_number
 LEFT JOIN earlier AS e ON e.publication_number = n.publication_number
 LEFT JOIN voivodeships AS v ON v.nuts2 = left(b.nuts, 4)
 LEFT JOIN buyer_legal_types AS t ON t.code = b.legal_type
@@ -138,6 +170,13 @@ LEFT JOIN cpv_divisions AS c ON c.division = left(l.main_cpv, 2)
 LEFT JOIN ${gold_catalog}.tenders.fx_rates AS fx
   ON fx.currency = l.estimated_currency AND fx.day = n.publication_date
 LEFT JOIN awarded_procedures AS a ON a.procedure_id = n.procedure_id
+LEFT JOIN largest_estimate AS g ON g.publication_number = l.publication_number
+-- A verdict covers the value it reviewed (for a * row, the notice's largest lot estimate).
 LEFT JOIN estimated_value_reviews AS r
-  ON r.publication_number = l.publication_number AND r.lot_id IN (l.lot_id, '*')
+  ON r.publication_number = l.publication_number
+  AND r.currency = l.estimated_currency
+  AND (
+    (r.lot_id = l.lot_id AND r.estimated_value = l.estimated_value)
+    OR (r.lot_id = '*' AND r.estimated_value = g.largest)
+  )
 WHERE n.form_type = 'competition';

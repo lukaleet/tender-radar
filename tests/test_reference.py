@@ -72,8 +72,11 @@ def test_wrong_columns_are_refused():
 
 def test_estimated_value_reviews():
     reviews = reference.estimated_value_reviews()
-    whole = [r for r in reviews if r[1] == "*"]
-    assert whole and all(r[2] == "implausible" for r in whole)
+    whole = {r[0]: r[2] for r in reviews if r[1] == "*"}
+    # The platforms' test notices are rejected whole; OCRE's lots are each one country's share.
+    assert whole["613471-2025"] == whole["761228-2025"] == "implausible"
+    assert whole["260645-2024"] == "plausible"
+    assert {r[2] for r in reviews} <= {"plausible", "implausible", "unsure"}
 
 
 def test_a_whole_notice_review_excludes_lot_reviews():
@@ -84,3 +87,34 @@ def test_a_whole_notice_review_excludes_lot_reviews():
     )
     with pytest.raises(ValueError, match="two verdicts"):
         reference.estimated_value_reviews(header + rows)
+
+
+def test_document_files_name_one_uploaded_swz_per_labelled_tender():
+    files = reference.document_files()
+    assert len(files) == 536
+    swz = [f for f in files if f[2] == "swz"]
+    assert len(swz) == 35 and all(f[5] for f in swz)
+    assert len({f[0] for f in swz}) == 35
+
+
+def test_document_files_refuses_bad_rows():
+    header = "publication_number,file,role,bytes,sha256,staged,skipped_because\n"
+    good = f"777986-2026,SWZ.pdf,swz,10,{'a' * 64},yes,\n"
+    assert reference.document_files(header + good)[0] == (
+        "777986-2026",
+        "SWZ.pdf",
+        "swz",
+        10,
+        "a" * 64,
+        True,
+    )
+    for bad in [
+        good.replace("swz,", "invoice,"),
+        good.replace("SWZ.pdf", "../SWZ.pdf"),
+        good.replace(",yes,", ",maybe,"),
+        good.replace("a" * 64, "a" * 63),
+    ]:
+        with pytest.raises(ValueError, match="bad row"):
+            reference.document_files(header + bad)
+    with pytest.raises(ValueError, match="twice"):
+        reference.document_files(header + good + good)

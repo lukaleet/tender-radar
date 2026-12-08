@@ -1,0 +1,71 @@
+# AI Search on demand (build plan 2.4; DR-21, DR-77). The STANDARD endpoint bills a flat
+# 4 DBU an hour whether or not it is queried, about 96 DBU a day (2.4c), so it is not a bundle
+# resource, which every deploy would create again: tender-radar-search-up creates the endpoint
+# and the HYBRID index on gold search.passages for an evaluation run or a demo, and
+# tender-radar-search-down deletes them, by hand after use and every night as a guard. The
+# documents job keeps gold search.passages current either way (src/jobs/passages.py).
+resources:
+  jobs:
+    tender_radar_search_up:
+      name: tender-radar-search-up
+      description: >-
+        Creates the AI Search endpoint tender-radar-search and the hybrid index
+        search.passages_index on gold search.passages, waits until the index has embedded
+        every passage, about 30 minutes (src/jobs/search_endpoint.py), then creates the Genie
+        Agent's search function genie.search_documents over it. Run tender-radar-search-down
+        when done: the endpoint costs about 4 DBU an hour.
+      # Every job sets run_as (D12): the principal owns gold search and so the index.
+      run_as:
+        service_principal_name: ${var.ci_principal}
+      max_concurrent_runs: 1
+      timeout_seconds: 4800
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "5"
+      tasks:
+        - task_key: up
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/search_endpoint.py
+            parameters:
+              - up
+              - --gold-catalog
+              - ${var.gold_catalog}
+        # The Genie Agent's text search (D9b, DR-32). Its result columns come from the index, so
+        # it can be created only while the index exists, and is created again with it.
+        - task_key: search_documents
+          depends_on:
+            - task_key: up
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/sql/genie/search_documents.sql
+
+    tender_radar_search_down:
+      name: tender-radar-search-down
+      description: >-
+        Deletes the hybrid index search.passages_index and the AI Search endpoint
+        tender-radar-search (src/jobs/search_endpoint.py). Gold search.passages stays. Runs every
+        night at 22:00 UTC, so a forgotten endpoint costs at most one day.
+      run_as:
+        service_principal_name: ${var.ci_principal}
+      max_concurrent_runs: 1
+      timeout_seconds: 2400
+      schedule:
+        quartz_cron_expression: "0 0 22 * * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "5"
+      tasks:
+        - task_key: down
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/search_endpoint.py
+            parameters:
+              - down
+              - --gold-catalog
+              - ${var.gold_catalog}

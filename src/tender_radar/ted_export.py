@@ -57,6 +57,7 @@ from tender_radar.records import (
     join,
     lines,
     mask,
+    polish_ids,
     positive,
     publication_number,
     read_xml,
@@ -442,6 +443,8 @@ class _Parser:
                 position=position,
                 name=_text(address, "OFFICIALNAME"),
                 company_id=_text(address, "NATIONALID"),
+                nip=ids[0],
+                regon=ids[1],
                 city=_text(address, "TOWN"),
                 nuts=_attr(address, "NUTS", "CODE"),
                 country=_country(_attr(address, "COUNTRY", "VALUE")),
@@ -451,6 +454,11 @@ class _Parser:
                 buyer_profile=_text(address, "URL_BUYER"),
             )
             for position, address in enumerate(addresses)
+            for ids in [
+                polish_ids(
+                    _text(address, "NATIONALID"), _country(_attr(address, "COUNTRY", "VALUE"))
+                )
+            ]
         ]
 
     # -- lots and results
@@ -766,18 +774,22 @@ def _result(awards: list[tuple[ET.Element, bool]]) -> dict:
         parties = [c for c in won.iter() if _local(c.tag) in ("CONTRACTOR", "WINNER")]
         for party in parties:
             address = _either(_find(party, "ADDRESS_CONTRACTOR"), _find(party, "ADDRESS_WINNER"))
+            country = _country(_attr(address, "COUNTRY", "VALUE"))
+            ids = polish_ids(_text(address, "NATIONALID"), country)
             winners.append(
                 Winner(
                     tender_id=_text(award, "CONTRACT_NO"),
                     org_id=None,
                     name=_text(address, "OFFICIALNAME"),
                     company_id=_text(address, "NATIONALID"),
+                    nip=ids[0],
+                    regon=ids[1],
                     natural_person=None,
                     size=None,
                     sme=_flag(party, "SME", "NO_SME"),
                     city=_text(address, "TOWN"),
                     nuts=_attr(address, "NUTS", "CODE"),
-                    country=_country(_attr(address, "COUNTRY", "VALUE")),
+                    country=country,
                     tender_value=value,
                     currency=currency,
                     rank=None,
@@ -795,6 +807,8 @@ def _result(awards: list[tuple[ET.Element, bool]]) -> dict:
         "awarded_value": sum(values, Decimal(0)) if complete else None,
         "awarded_currency": currencies.pop() if complete else None,
         "contract_date": min(known_dates) if known_dates else None,
+        "framework_max_value": None,
+        "framework_max_currency": None,
         "winners": winners,
     }
 

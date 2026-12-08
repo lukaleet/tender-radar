@@ -1,0 +1,54 @@
+# The component checks in MLflow 3 (build plan 2.8, DR-72): fit scoring against blind labels,
+# tool choice and extraction against the labels, scored by the rules of their scripts as MLflow
+# code scorers on the stored answers, with no model call. The labels become evaluation datasets
+# in gold eval, and each version scored becomes one run in the experiment tender-radar-eval,
+# which Phase 3 adds the variants' evaluation to (DR-34).
+resources:
+  experiments:
+    tender_radar_eval:
+      name: /Users/${workspace.current_user.userName}/tender-radar-eval
+
+  jobs:
+    tender_radar_checks:
+      name: tender-radar-checks
+      description: >-
+        Logs the component checks to the MLflow experiment tender-radar-eval (eval/checks.py):
+        merges the labels into the evaluation datasets in tender_radar_gold.eval, then runs
+        mlflow.genai.evaluate() with the checks' rules as code scorers on each version's stored
+        answers, the extraction answers read from the silver logs. A version already logged
+        with the same answers, labels and rules is skipped. Run by hand after new answers,
+        labels or rules, and after the documents job finishes the labelled SWZ files.
+      # Every job sets run_as (D12): this one runs as the principal that owns gold eval and the
+      # silver logs it reads.
+      run_as:
+        service_principal_name: ${var.ci_principal}
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      parameters:
+        - name: checks
+          # Any of fit, tools and extraction, comma-separated.
+          default: fit,tools,extraction
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "5"
+            dependencies:
+              # The version verified in a serverless job (0.18).
+              - mlflow[databricks]==3.18.0
+              # The parsers' wheel: the extraction scorer reads the schema's flags from it.
+              - ../dist/*.whl
+      tasks:
+        - task_key: checks
+          environment_key: default
+          spark_python_task:
+            python_file: ../eval/checks.py
+            parameters:
+              - --checks
+              - "{{job.parameters.checks}}"
+              - --root
+              - ${workspace.file_path}
+              # The experiment's path, as above (written out, not a resource reference).
+              - --experiment
+              - /Users/${workspace.current_user.userName}/tender-radar-eval
+              - --eval-schema
+              - ${var.gold_catalog}.eval

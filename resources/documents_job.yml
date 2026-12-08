@@ -1,0 +1,123 @@
+# The documents job (build plan 2.2; DR-15, DR-41, DR-67, DR-69 to DR-71): SWZ files parsed
+# with ai_parse_document and read with ai_extract, at most max_documents files a step a day,
+# the requirement sections of contract notices read with ai_extract, at most max_notices a
+# day, and gold tender_requirements over both. A job of its own, like fit scoring, not a part
+# of the pipeline: a pipeline update reads every file that is waiting, so it cannot keep to
+# the daily cap, and a quota stop inside it would fail the daily run the Phase 1 gate counts.
+resources:
+  jobs:
+    tender_radar_documents:
+      name: tender-radar-documents
+      description: >-
+        Parses the next SWZ files (the labelled sample of tender_radar/data/document_files.csv,
+        then files uploaded to <publication number>/swz/ in the docs landing Volume) into
+        silver documents.parse_log and extracts each good parse under the current schema and
+        instructions into documents.extraction_log, at most max_documents files a step a day.
+        Then extracts the same fields from the requirement sections of contract notices into
+        documents.notice_extraction_log, at most max_notices a day: the sample's notices, and
+        with notice_scope open also the open tenders of CPV 72 and 48 (src/jobs/documents.py).
+        Then replaces the view gold tenders.tender_requirements over both logs
+        (src/jobs/requirements.sql). The documents task also chunks each good parse with
+        ai_prep_search into documents.chunk_log, and the passages task builds gold
+        search.passages from notices and chunks and syncs the AI Search index while search
+        is up (src/jobs/passages.py, resources/search.yml).
+      # Every job sets run_as (D12): this one runs as the principal that owns bronze docs,
+      # silver documents and gold tenders.
+      run_as:
+        service_principal_name: ${var.ci_principal}
+      max_concurrent_runs: 1
+      timeout_seconds: 7200
+      # Started by each pipeline update that changes open_tenders, as fit scoring is, so the
+      # sample is worked through max_documents files a day.
+      trigger:
+        pause_status: UNPAUSED
+        table_update:
+          table_names:
+            - ${var.gold_catalog}.tenders.open_tenders
+          condition: ANY_UPDATED
+          wait_after_last_change_seconds: 60
+      parameters:
+        - name: max_documents
+          # Files a step may take a day (UTC), counted across runs and retries: serverless
+          # retries a failed task on its own (2.2b). About 3.3 DBU an SWZ parsed and extracted
+          # once (6 December 2026: 66 DBU for 20 parses and 16 extractions, 2.2e, DR-41).
+          default: "10"
+        - name: max_notices
+          # About 1.1 DBU a notice (38 DBU for 35, 2.2e): 40 a day clears the open backlog in
+          # about six days, then the 10 or so new notices a day cost about 13 DBU (DR-70).
+          default: "40"
+        - name: notice_scope
+          # sample: only the notices of the labelled tenders, as measured in 2.2d; open: also
+          # every open tender of CPV 72 and 48, newest first (DR-70).
+          default: open
+        - name: max_chunks
+          # Parses ai_prep_search may chunk a day. It left no AI Functions billing row of its
+          # own when the spike ran it (2.3a), so the cap is a guard, not a budget (DR-77).
+          default: "40"
+        - name: passage_scope
+          # Which notices go into the search index besides those of tenders with documents:
+          # target, the open tenders of CPV 72 and 48; open, every open tender. Target first,
+          # until the embedding cost per character is measured (DR-77).
+          default: target
+      environments:
+        - environment_key: default
+          spec:
+            # 3 or later for ai_parse_document on serverless; 5 has Python 3.12.
+            environment_version: "5"
+            dependencies:
+              # The parsers' wheel (artifacts in databricks.yml): the extraction schema and
+              # instructions and the document file list ship in it (DR-67, DR-69).
+              - ../dist/*.whl
+      tasks:
+        - task_key: documents
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/documents.py
+            parameters:
+              - --max-documents
+              - "{{job.parameters.max_documents}}"
+              - --max-notices
+              - "{{job.parameters.max_notices}}"
+              - --max-chunks
+              - "{{job.parameters.max_chunks}}"
+              - --notice-scope
+              - "{{job.parameters.notice_scope}}"
+              - --run-id
+              - "{{job.run_id}}"
+              - --bronze-catalog
+              - ${var.bronze_catalog}
+              - --silver-catalog
+              - ${var.silver_catalog}
+              - --gold-catalog
+              - ${var.gold_catalog}
+        # Gold tender_requirements, a view of the two extraction logs (DR-71). A view reads the
+        # logs live, so this only has to run after a change to it, but it is cheap, and running
+        # it after every documents task also creates it on a new workspace once the logs exist.
+        - task_key: requirements
+          depends_on:
+            - task_key: documents
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/jobs/requirements.sql
+        # Gold search.passages, the AI Search index's source, then a sync of the index (2.3,
+        # 2.4, DR-77). It runs whatever the documents task did: the notice passages need no AI
+        # call, and a document chunked before a failure still gets in. The index is not a
+        # bundle resource: tender-radar-search-up creates it on demand (DR-21), so its name is
+        # written out, and the task reports a missing index and succeeds.
+        - task_key: passages
+          depends_on:
+            - task_key: documents
+          run_if: ALL_DONE
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/passages.py
+            parameters:
+              - --scope
+              - "{{job.parameters.passage_scope}}"
+              - --index
+              - ${var.gold_catalog}.search.passages_index
+              - --silver-catalog
+              - ${var.silver_catalog}
+              - --gold-catalog
+              - ${var.gold_catalog}
