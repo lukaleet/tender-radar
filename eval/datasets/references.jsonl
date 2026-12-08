@@ -1,0 +1,56 @@
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d01", "rows": [{"tender_id": "789478-2026"}, {"tender_id": "806903-2026"}, {"tender_id": "814174-2026"}, {"tender_id": "809327-2026"}, {"tender_id": "829194-2026"}, {"tender_id": "816142-2026"}, {"tender_id": "817196-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d02", "rows": [{"tender_id": "449971-2025"}, {"tender_id": "740434-2025"}, {"tender_id": "57915-2025"}, {"tender_id": "49481-2025"}, {"tender_id": "64908-2025"}, {"tender_id": "597213-2025"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d03", "rows": [{"tender_id": "465994-2026"}, {"tender_id": "491645-2026"}, {"tender_id": "477173-2026"}, {"tender_id": "507899-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d04", "rows": [{"tender_id": "841023-2026"}, {"tender_id": "845726-2026"}, {"tender_id": "778210-2026"}, {"tender_id": "806066-2026"}, {"tender_id": "829927-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d05", "rows": [{"tender_id": "835615-2026"}, {"tender_id": "715992-2026"}, {"tender_id": "717080-2026"}, {"tender_id": "718566-2026"}, {"tender_id": "822532-2026"}, {"tender_id": "834511-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d06", "rows": [{"tender_id": "718552-2025"}, {"tender_id": "625954-2025"}, {"tender_id": "576604-2025"}, {"tender_id": "563991-2025"}, {"tender_id": "565587-2025"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d07", "rows": [{"tender_id": "842235-2026"}, {"tender_id": "842475-2026"}, {"tender_id": "844200-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d08", "rows": [{"tender_id": "176404-2025"}, {"tender_id": "153049-2025"}, {"tender_id": "69711-2025"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d09", "rows": [{"tender_id": "10458-2025"}, {"tender_id": "473913-2025"}, {"tender_id": "675647-2025"}, {"tender_id": "595775-2025"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d10", "rows": [{"tender_id": "817827-2026"}, {"tender_id": "819863-2026"}, {"tender_id": "821381-2026"}, {"tender_id": "822532-2026"}, {"tender_id": "816760-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d11", "rows": [{"tender_id": "712152-2026"}, {"tender_id": "739020-2026"}, {"tender_id": "716129-2026"}, {"tender_id": "702583-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d12", "rows": [{"tender_id": "548567-2025"}, {"tender_id": "723441-2025"}, {"tender_id": "16908-2025"}, {"tender_id": "346455-2025"}, {"tender_id": "572081-2025"}, {"tender_id": "771828-2025"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d13", "rows": [{"tender_id": "122794-2025"}, {"tender_id": "682223-2025"}, {"tender_id": "117984-2025"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d14", "rows": [{"tender_id": "843870-2026"}, {"tender_id": "589344-2026"}, {"tender_id": "462347-2026"}, {"tender_id": "761657-2026"}, {"tender_id": "748697-2026"}, {"tender_id": "793465-2026"}, {"tender_id": "567406-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d15", "rows": [{"tender_id": "845726-2026"}, {"tender_id": "828859-2026"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "d16", "rows": [{"tender_id": "683817-2025"}, {"tender_id": "185221-2025"}, {"tender_id": "404569-2025"}, {"tender_id": "99595-2025"}, {"tender_id": "570512-2025"}, {"tender_id": "577189-2025"}, {"tender_id": "196492-2025"}, {"tender_id": "161830-2025"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a01", "rows": [{"lots_left_out": "1696", "value_pln": "279451708319.20"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a02", "rows": [{"tenders": "3839"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a03", "rows": [{"share": "0.5828677839851024"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a04", "rows": [{"left_out": "2", "value_pln": "2067122385.53"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a05", "rows": [{"buyer": "PKP Polskie Linie Kolejowe S.A.", "value_pln": "19803776233.68"}, {"buyer": "\"PKP Intercity\" S.A.", "value_pln": "17598068715.50"}, {"buyer": "ENEA ELKOGAZ sp. z o.o.", "value_pln": "6381934770.00"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a06", "rows": [{"median_pln": "71315.64"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a07", "rows": [{"tenders": "9464", "voivodeship": "Masovian"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a08", "rows": [{"share": "0.5714757103574702"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a09", "rows": [{"tenders": "669", "year": "2024"}, {"tenders": "794", "year": "2025"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a10", "rows": [{"lots": "132", "value_pln": "2370062151.58"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a11", "rows": [{"bids": "1.8888888888888888"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a12", "rows": [{"value_pln": "597210025.95"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a13", "rows": [{"tenders": "12"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a14", "rows": [{"tenders": "6537"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a15", "rows": [{"buyer_group": "Body governed by public law", "value_pln": "138157016989.70"}]}
+{"checked_on": "2026-12-08", "set": "eval_set.jsonl", "id": "a16", "rows": [{"tenders": "28"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tf1", "row_count": 1}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tf2", "row_count": 1}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tf3", "row_count": 2}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tf4", "row_count": 2}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tf5", "row_count": 1}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tf6", "row_count": 1}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "td1", "rows": [{"tender_id": "843648-2026"}, {"tender_id": "794150-2026"}, {"tender_id": "817547-2026"}, {"tender_id": "827449-2026"}, {"tender_id": "830705-2026"}, {"tender_id": "817131-2026"}, {"tender_id": "817197-2026"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "td2", "rows": [{"tender_id": "858294-2025"}, {"tender_id": "192588-2025"}, {"tender_id": "221670-2025"}, {"tender_id": "582653-2025"}, {"tender_id": "517156-2025"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "td3", "rows": [{"tender_id": "618756-2025"}, {"tender_id": "219977-2025"}, {"tender_id": "74434-2025"}, {"tender_id": "38527-2025"}, {"tender_id": "612565-2025"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "td4", "rows": [{"tender_id": "776937-2026"}, {"tender_id": "767319-2026"}, {"tender_id": "794479-2026"}, {"tender_id": "822801-2026"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "td5", "rows": [{"tender_id": "502349-2025"}, {"tender_id": "612832-2025"}, {"tender_id": "499716-2025"}, {"tender_id": "469213-2025"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "td6", "rows": [{"tender_id": "172610-2024"}, {"tender_id": "260645-2024"}, {"tender_id": "536936-2024"}, {"tender_id": "116997-2024"}, {"tender_id": "422253-2024"}, {"tender_id": "186081-2024"}, {"tender_id": "408546-2024"}, {"tender_id": "487158-2024"}, {"tender_id": "662523-2024"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tc1", "row_count": 2}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tc2", "row_count": 2}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tc3", "row_count": 4}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tc4", "row_count": 2}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tc5", "row_count": 2}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "tc6", "rows": [{"deadline": "2026-12-21T09:00:00.000Z", "publication_number": "842235-2026"}, {"deadline": "2026-12-07T09:00:00.000Z", "publication_number": "835456-2026"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "ta1", "rows": [{"value_pln": "81310305734.24"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "ta2", "rows": [{"tenders": "1024"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "ta3", "rows": [{"share": "0.5318181818181819"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "ta4", "rows": [{"median_pln": "278145.875"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "ta5", "rows": [{"value_pln": "134951509216.77", "voivodeship": "Masovian"}, {"value_pln": "30098388087.61", "voivodeship": "Silesian"}, {"value_pln": "27559522649.97", "voivodeship": "Lower Silesian"}]}
+{"checked_on": "2026-12-08", "set": "tuning_set.jsonl", "id": "ta6", "rows": [{"lots": "3000"}]}

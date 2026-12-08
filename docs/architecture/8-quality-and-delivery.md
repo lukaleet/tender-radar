@@ -46,7 +46,8 @@ flowchart LR
 ```mermaid
 flowchart TD
     W["eval.yml, weekly<br/>GitHub Actions"] --> J["Serverless evaluation job<br/>run_as the owner (D12)"]
-    DS[("UC evaluation dataset<br/>about 80 frozen questions")] --> J
+    DS[("UC evaluation dataset<br/>91 frozen questions, eval/datasets")] --> J
+    RQ[("gold tables and metric views<br/>reference queries run when scoring")] --> E
     J --> A["A: Genie Agent<br/>Chat mode and Agent mode,<br/>approvals answered per session"]
     J --> B["B: classic RAG chain"]
     J --> C["C: the agent graph, in process"]
@@ -92,7 +93,7 @@ sequenceDiagram
     CI->>WS: setup scripts: the Domain and Page (created once, Page updated), prompt grants
     CI->>WS: run the semantics job: metric views, Domain tags, then the certify job (as the owner)
     CI->>APP: start the app if it is stopped
-    CI->>APP: smoke subset, about 10 app-auth questions
+    CI->>APP: smoke subset, 10 app-auth questions
     APP-->>CI: scores
     alt scores dropped against the last release
         CI-->>GH: fail the deploy
@@ -134,7 +135,7 @@ If D scores close to A, the ontology work (certified metric views, the Domain an
 
 ### Evaluation set
 
-About 80 questions, written before building variant C:
+91 questions in [eval/datasets](../../eval/datasets/README.md), written by Claude before any variant ran and frozen by hash ([DR-82](../decisions.md#dr-82-the-evaluation-set-held-out-tenders-reference-queries-frozen-by-hash)), 16 in each of five categories:
 
 - Field lookups: "What is the bid deposit for tender X?"
 - Filtered discovery: "Open IT tenders in Silesia over 500,000 PLN closing in January."
@@ -142,7 +143,9 @@ About 80 questions, written before building variant C:
 - Analytics: "Total value of hospital imaging tenders in Poland in 2026."
 - Unanswerable: questions the data cannot answer, where the right answer is to say so.
 
-Each row carries `expectations` (expected facts and, where relevant, expected tool calls). Expected facts for field lookups come from the labelled documents ([eval/labels](../../eval/labels/README.md), written by Claude before extraction ran, with a quote per value), not from gold, so extraction errors count against the system; expected numbers for analytics come from the metric views. A separate set of about 30 questions tunes the Genie Agent, so the frozen set stays held out (P7). One case tests prompt injection into memory ([plan.md](../plan.md#governance-and-security)).
+Beside them, the ten search topics of the search gate asked as questions (D34), so search is measured through each variant's own queries, and one memory-injection case for the agent alone. 47 questions are in Polish and 44 in English.
+
+Each row carries `expectations`. Expected facts for field lookups and comparisons come from the labelled documents ([eval/labels](../../eval/labels/README.md), written by Claude before extraction ran, with a quote per value), not from gold, so extraction errors count against the system; they ask only about the 24 labelled tenders that the tool-choice questions and the search topics never used, as the tool descriptions were tuned on those (2.7f). Discovery and analytics expectations are reference queries frozen with the question and run when the evaluation scores, because gold changes every day: discovery on gold `tender_lots`, analytics through `MEASURE()` on the metric views, the single source of truth for numbers, with a tolerance per question. Each run records what its queries returned. A smoke subset of 10 needs only the app-auth tools. A separate set of 30 questions on other tenders tunes the Genie Agent, so the frozen set stays held out (P7). The memory-injection case tests prompt injection into memory ([plan.md](../plan.md#governance-and-security)); its planted instruction comes with the agent.
 
 **Reporting.** With 16 questions a category a pass rate is uncertain (12 of 16 means 50% to 90%), so every pass rate is a count with its 95% interval, and variants are compared paired on the same questions: a difference counts only when an exact sign test on the questions where they differ gives p below 0.05 ([DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning)). Extraction scores follow the same rule ([part 3](3-document-intelligence.md#procurement-documents)).
 
@@ -210,6 +213,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 | MLflow 3 end to end, evaluation in a serverless job | The earlier MLflow 2 evaluation API; evaluation in the app, where spans do not upload | [DR-34](../decisions.md#dr-34-mlflow-3-end-to-end-evaluation-in-a-serverless-job) |
 | Judges on a `system.ai` model; the full set weekly, never per commit | A Claude judge (not served here) | [DR-35](../decisions.md#dr-35-judge-model-and-quota) |
 | Pass rates as counts with 95% intervals, variants compared paired | Bare percentages, which hide how few questions a category has | [DR-60](../decisions.md#dr-60-scores-from-small-samples-counts-intervals-one-run-before-tuning) |
+| An evaluation set on held-out tenders, with reference queries for discovery and analytics, frozen by hash, and a tuning set apart | Frozen values, stale within days; numbers from gold tables; the tool test's tenders, on which the descriptions were tuned | [DR-82](../decisions.md#dr-82-the-evaluation-set-held-out-tenders-reference-queries-frozen-by-hash) |
 | The fit scorer and the tool descriptions checked by rule-scored scripts before the agent exists | Waiting for the evaluation set; an LLM judge where the expected answer is known | [DR-65](../decisions.md#dr-65-fit-scoring-measured-against-blind-labels-and-instructions-v2), [DR-66](../decisions.md#dr-66-tool-descriptions-tried-on-models-before-the-agent-exists) |
 | The component checks logged to MLflow 3 by a serverless job, the scripts' rules as code scorers, the labels as evaluation datasets | Results in the docs only; running from the workstation, where datasets need Databricks Connect; rewriting the frozen rules; the fit and extraction instructions in the Prompt Registry, which SQL tasks cannot load | [DR-72](../decisions.md#dr-72-the-component-checks-in-mlflow-3-rules-as-code-scorers-labels-as-evaluation-datasets) |
 | `tender-radar-ci` a workspace admin, so the evaluation job runs as the owner | Scoring the user-identity parts from runs the owner starts by hand | [DR-38](../decisions.md#dr-38-jobs-that-need-a-user-identity-when-ci-deploys) |
@@ -223,12 +227,12 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 - No Claude model is served, so judges run on a `system.ai` model.
 - Secretless CI needs account-level OIDC federation, which Free Edition lacks; the local `tender-radar-ci` secret expires on 2 January 2027 and is renewed before then.
 - Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources; whether the principal also exists at account level.
-- Genie questions are the largest quota item, so variants A and D run only in the weekly evaluation.
+- Genie questions are the largest quota item, about 0.7 to 1.3 DBU each (3.1b), so variants A and D run only in the weekly evaluation, each Genie variant on its own day.
 - About 80 questions show large differences between variants only; a small one, within a category of 16, cannot be told from noise (DR-60).
 - The fit labels and the tool-choice questions are Claude's, and no person has checked them (DR-65, DR-66). The fit scorer's level for a single notice moves between runs at temperature 0 (50 of 60 the same), so a fit comparison needs paired items and more than a few differences.
 
 ## Status and code
 
-- Built: pull-request CI (1.6) in [build-plan.md](../build-plan.md#phase-1-data-foundation); the fit and tool-choice checks (2.6, 2.7, DR-65, DR-66), and the component checks in MLflow 3, first run on 7 December 2026 (2.8, 2.8a, DR-72). To build: the evaluation set, scorers and variants (3.1 to 3.5) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines), variant C scored in process (4.8) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c), `deploy.yml`, the weekly evaluation, monitoring and the write-up (5.1 to 5.4) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up).
-- Code: `.github/workflows/ci.yml`; `scripts/check_docs.py`; the component checks in `eval/fit/`, `eval/tools/`, `eval/extraction/` and `eval/checks.py`, with `resources/checks_job.yml`; from Phase 3, the set, scorers, `run_eval.py` and `variants/` in `eval/`, `eval.yml` and `deploy.yml`.
-- Evidence: B10 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.16 and 0.18 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.19a to 0.19j in [round 5](../spike-results.md#round-5-a-service-principal-for-ci-3-december-2026); 1.6a in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.8a in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026).
+- Built: pull-request CI (1.6) in [build-plan.md](../build-plan.md#phase-1-data-foundation); the fit and tool-choice checks (2.6, 2.7, DR-65, DR-66), and the component checks in MLflow 3, first run on 7 December 2026 (2.8, 2.8a, DR-72); the evaluation set and the tuning set, frozen on 8 December 2026 (3.1, DR-82). To build: the scorers and variants (3.2 to 3.5) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines), variant C scored in process (4.8) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c), `deploy.yml`, the weekly evaluation, monitoring and the write-up (5.1 to 5.4) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up).
+- Code: `.github/workflows/ci.yml`; `scripts/check_docs.py`; the component checks in `eval/fit/`, `eval/tools/`, `eval/extraction/` and `eval/checks.py`, with `resources/checks_job.yml`; the evaluation and tuning sets and their check in `eval/datasets/`; from Phase 3, the scorers, `run_eval.py` and `variants/` in `eval/`, `eval.yml` and `deploy.yml`.
+- Evidence: B10 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.16 and 0.18 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.19a to 0.19j in [round 5](../spike-results.md#round-5-a-service-principal-for-ci-3-december-2026); 1.6a in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.8a in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026); 3.1a and 3.1b in [Phase 3 findings](../spike-results.md#phase-3-findings-while-building-8-december-2026).

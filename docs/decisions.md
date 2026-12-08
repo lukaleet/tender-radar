@@ -18,7 +18,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Search | DR-21 to DR-22, DR-77, DR-79 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66, DR-81 |
 | Genie doors | DR-31 to DR-33, DR-58 |
-| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72 |
+| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72, DR-82 |
 | Paths not taken | DR-36 to DR-37 |
 | Documentation | DR-40, DR-57 |
 
@@ -767,6 +767,30 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - The fit and extraction instructions in the Prompt Registry: both run in SQL tasks (`ai_query`, `ai_extract`), which cannot load a registered prompt; they ship in the wheel with a version hash, which each run records. The agent's prompt goes to the registry as planned (DR-29).
   - LLM judges for these checks: the expected answers are known, and a judge would add cost and its own errors.
 - **Evidence:** 0.18 (MLflow 3.18 in a serverless job: a UC evaluation dataset, `evaluate()`, span upload); `tests/test_checks.py`; a dry run reproduced the recorded results (fit instructions v2 17 of 20 held out, DR-65; tool choice 34, 33 and 33 of 34, DR-66; the notice extraction of 2.2d). **Status:** Accepted, 7 December 2026 (the owner agreed to move the checks into MLflow 3 before the extraction headline).
+
+### DR-82 The evaluation set: held-out tenders, reference queries, frozen by hash
+- **Decision:** The evaluation set of build plan 3.1 is 91 questions in `eval/datasets/eval_set.jsonl`, written by Claude before any variant ran and frozen by its SHA-256 in `eval/datasets/frozen.json`. A change is a new version there with its reason, and scores from two versions are not compared.
+  - Five categories of 16 (field lookups, comparisons, discovery, analytics, unanswerable), the ten search topics of D34 asked as questions, and the memory-injection case for the agent alone. 47 are in Polish and 44 in English.
+  - Field lookups and comparisons take their expected facts from the SWZ labels and ask only about the 24 labelled tenders that neither the tool-choice questions nor the search topics use.
+  - Discovery and analytics expectations are reference queries, frozen with the question and run when the evaluation scores: discovery on gold `tender_lots`, returning the tenders, and analytics through `MEASURE()` on the metric views, with a fact to fill in and a tolerance (0 for counts, 1% for sums and medians, 0.5 points for shares). `eval/datasets/check.py` runs them all and records what they returned.
+  - A smoke subset of 10 rows needs only the app-auth tools, for the deploy check of DR-30.
+  - A separate tuning set of 30 questions, on other tenders and slices with expectations from gold, is the only thing the Genie Agent and later the agent's prompt may be tuned on. Tests keep the two sets apart, keep the field lookups on held-out tenders, and hold the evaluation set to its hash.
+- **Why:**
+  - P7 and DR-60: a set fixed before the variants exist, and never tuned on, is what makes their scores comparable and honest.
+  - The tool descriptions were tuned on the tool-choice questions (2.7f), and the search was measured on the topics, so their tenders would favour what was tuned on them. 24 labelled tenders are left for 32 questions, enough with two or three tenders a comparison.
+  - Expected facts from the labels, not from gold, count extraction errors against every variant ([part 8](architecture/8-quality-and-delivery.md#evaluation-set)).
+  - Gold changes every day: tenders open and close, the daily run adds notices, and a rule or a verdict moves a sum. Frozen values would go stale within days for every question about open tenders, and an analytics expectation that disagreed with the metric views would contradict the rule that they are the single source of truth for numbers. A frozen query keeps the question's meaning fixed while its answer follows the data, and each run records the answer it scored against.
+  - 91 rather than about 80: 16 a category is the least DR-60 allows a category, and D34 adds the ten search topics as their own category.
+  - Polish and English: the company bids in Polish and the documents are Polish, and the tool test found the models' misses in both.
+- **Rejected:**
+  - Frozen values for discovery and analytics (stale within days; a verdict or the daily run would make right answers wrong).
+  - Expected numbers from gold tables rather than the metric views (a second source of truth for numbers).
+  - Field facts from gold `tender_requirements` (it would score extraction against itself; the tuning set uses it, where that does not matter).
+  - Reusing the tool-choice questions or their tenders (the descriptions were tuned on them).
+  - Writing or changing the set after reading a variant's answers (P7), and generating the questions with a model.
+  - One language only.
+- **Limits:** Claude wrote the questions, the labels and the tool descriptions, so they share one view of what a good question and answer are; no person has checked the set. 16 questions a category show only large differences (DR-60). An analytics answer is scored against the metric views, so the set tests agreement with them, not the views themselves; the accuracy review of 2.5i to 2.5m covers those. Questions marked `changes_daily` compare variants fairly only within one day's data. The safety case waits for the agent and its planted instruction (Phase 4).
+- **Evidence:** 3.1a. **Status:** Accepted, 8 December 2026: Claude's design within the plan of part 8, which the owner asked to build (D38).
 
 ## Paths not taken
 
