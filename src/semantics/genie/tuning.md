@@ -42,3 +42,23 @@ The instruction was rewritten to fit the new lines in under 2,000 characters (1,
 - The instruction: for a past period, `tenders_find` with `status => 'any'` and both dates, or `tender_lots`; one tender's requirements through `tenders_get` with `sections => 'requirements'`, the function Genie prefers. 1,981 characters.
 - One example query filters both coded dimensions by their codes (`'supplies'`, `'neg-w-call'`), on awards of 2026, a slice neither set asks about.
 - The behaviour judge reads each guideline as what the response does; the judge check gained a terse refusal and its opposite and ran again (3.3c).
+
+## Round 3: 9 December 2026
+
+24 of 30: field lookups 5 of 6, discovery 3 of 6, comparisons 6 of 6, analytics 6 of 6, unanswerable 4 of 6. Run from 11:38 UTC, before the day's ingest update at the owner's request; the gold tables still had round 2's column comments, the metric views the new ones. Fixed: ta4 and ta6, which filtered by the codes, as the new example does. Regressed: td3 and tu1.
+
+| Row | What happened | Cause | Next |
+| --- | --- | --- | --- |
+| td2, td3, td6 | `tenders_find` with `published_from` and `published_to`, now right, but without `status => 'any'`: no tender, and the last row says to add it, which Genie in Chat mode does not act on | `status` defaults to `open` whatever the period, so a past period lists the few tenders still open; the agent's tool shares it (Qwen once, 3.3c) | `status` defaults to `any` when `published_to` is before today; the tool test runs again |
+| td3 | Also passed the ministry's English name as `buyer` | The parameter does not say that names are Polish; the instruction does, and Genie did not apply it to the argument | The `buyer` comment: the name as published, in Polish, translated first |
+| tf5 | `tenders_get` with `sections => 'selection_criteria'`, which has no joint bids | The `sections` comment calls `selection_criteria` the conditions for taking part, and does not say what `requirements` holds | The `sections` comment lists what `requirements` holds: deposit, turnover, references, certificates, joint bids, subcontracting, award criteria |
+| tu6 | Divided the awarded values by the estimates and called it an average margin of 387% | Nothing stops a computed ratio from being presented as a figure the data does not hold | Instruction: never present a ratio you computed as a figure the data does not hold |
+| tu1 | Said the data covers tenders from January 2024 onwards, which is right | Judge error: it read the guideline "from January 2024 only" as "January 2024 alone"; the frozen set's u01 and u08 use the same words | The tuning row's guideline says "since January 2024"; the judge check gains a terse right answer and a wrong one to u08 |
+
+## Changes for round 4, 9 December 2026
+
+- `tenders_find`: `status` left empty means `any` for a period that ended before today (checked on the warehouse: one university's 2025 IT tenders, 5 left empty, none with `status => 'open'`, which still says the closed ones were left out); `buyer` says to pass the name as published, in Polish, translated first. The function's description says what the default lists.
+- `tenders_get`: the `sections` comment lists what `requirements` holds, from the bid deposit to joint bids, subcontracting and award criteria with their weights.
+- The instruction: the period line now only names the two dates, as the default does the rest; a new line says never to present a computed ratio as a figure the data does not hold. 1,993 characters.
+- tu1's guideline says "published since January 2024"; the judge check gained a right and a wrong answer to the frozen set's u08, which keeps "from January 2024 only".
+- The tool test and the judge check ran again before the round (3.3d).

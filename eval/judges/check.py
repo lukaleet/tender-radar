@@ -1,16 +1,16 @@
 """Check the evaluation's judges on answers whose verdict is known, before they score a variant.
 
-eval/judges/cases.jsonl holds 40 answers Claude wrote to questions of the evaluation set: 24 for
+eval/judges/cases.jsonl holds 42 answers Claude wrote to questions of the evaluation set: 24 for
 the Correctness judge (field lookups, comparisons and analytics facts, right and wrong, many in
-Polish against English facts) and 16 for the ExpectationsGuidelines judge (unanswerable
-questions, declined or answered anyway; g15 and g16, added on 9 December 2026 after a judge
-failed a terse refusal in tuning, are such a refusal and its opposite). Each carries the verdict
-a sound judge gives. The judges run through eval/scorers.judges(), as the evaluation runs them,
-on each candidate system.ai model, twice, and the verdicts go to results.jsonl.
+Polish against English facts) and 18 for the ExpectationsGuidelines judge (unanswerable
+questions, declined or answered anyway; g15 to g18, added on 9 December 2026 after a judge
+failed right refusals in tuning, are two such refusals and their opposites). Each carries the
+verdict a sound judge gives. The judges run through eval/scorers.judges(), as the evaluation
+runs them, on each candidate system.ai model, twice, and the verdicts go to results.jsonl.
 
 The bar, written before the first run (DR-83): a model is fit to judge when, in each of the two
 runs, it gives the case's verdict on at least 23 of the 24 Correctness cases and 13 of the 14
-behaviour cases; with g15 and g16, 15 of the 16, one miss allowed as before. Of the models that
+behaviour cases; with g15 to g18, 17 of the 18, one miss allowed as before. Of the models that
 pass, the judge is the one with the most agreements over both runs, then the fewest verdicts
 that change between runs, then gpt-oss-120b, verified as a judge in 0.18. If none passes, no
 judge scores a variant until that is settled and recorded.
@@ -33,7 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MODELS = ["gpt-oss-120b", "qwen35-122b-a10b", "llama-4-maverick"]
-BAR = {"correctness": (23, 24), "behaviour": (15, 16)}
+BAR = {"correctness": (23, 24), "behaviour": (17, 18)}
 
 
 def load(path: Path) -> list[dict]:
@@ -52,9 +52,11 @@ def record(case: dict, rows: dict[str, dict]) -> tuple[dict, dict]:
 
 
 def judge_once(judge, case, rows, tries: int = 4) -> dict:
-    """One verdict. A call the workspace's rate limit refuses is tried again, up to four times
-    (since 9 December 2026; 3.2a counted such calls as misses); any other failure counts as a
-    disagreement."""
+    """One verdict. A call that failed for a passing reason, the rate limit or a token that
+    could not be refreshed, is tried again, up to four times (scorers.transient, since 9 December
+    2026; 3.2a counted such calls as misses); any other failure counts as a disagreement."""
+    from eval import scorers
+
     inputs, exp = record(case, rows)
     for attempt in range(tries):
         try:
@@ -64,8 +66,7 @@ def judge_once(judge, case, rows, tries: int = 4) -> dict:
                 value, rationale = "error", str(fb.error)[:300]
         except Exception as e:
             value, rationale = "error", f"{type(e).__name__}: {str(e)[:300]}"
-        refused = "REQUEST_LIMIT_EXCEEDED" in rationale or "429" in rationale
-        if value != "error" or not refused or attempt == tries - 1:
+        if value != "error" or not scorers.transient(rationale) or attempt == tries - 1:
             break
         time.sleep(15 * 2**attempt)
     return {
@@ -76,6 +77,12 @@ def judge_once(judge, case, rows, tries: int = 4) -> dict:
         "agree": value == case["verdict"],
         "rationale": rationale,
     }
+
+
+def _plain(text: str) -> str:
+    """The report is a document: a judge's dashes become hyphens there, and stay as given in
+    results.jsonl."""
+    return text.replace("\u2013", "-").replace("\u2014", "-")
 
 
 def report(results: list[dict]) -> tuple[str, str | None]:
@@ -109,7 +116,7 @@ def report(results: list[dict]) -> tuple[str, str | None]:
     chosen = max(fit, key=lambda m: totals[m][1:]) if fit else None
     misses = [
         f"- {r['model']} run {r['run']}, {r['id']}: gave {r['value']}, case says "
-        f"{r['verdict']}. {r['rationale'][:240]}"
+        f"{r['verdict']}. {_plain(r['rationale'][:240])}"
         for r in results
         if not r["agree"]
     ]

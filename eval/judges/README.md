@@ -4,14 +4,14 @@ The evaluation's two judges are MLflow 3's built-in `Correctness` (are the expec
 
 ## The cases
 
-[cases.jsonl](cases.jsonl): 40 answers Claude wrote to questions of the evaluation set, 38 on 8 December 2026 and 2 on 9 December, each with the verdict a sound judge gives and why:
+[cases.jsonl](cases.jsonl): 42 answers Claude wrote to questions of the evaluation set, 38 on 8 December 2026 and 4 on 9 December, each with the verdict a sound judge gives and why:
 
 - 24 for `Correctness`: field lookups and comparisons with the expected facts of the set, and two analytics questions with facts filled as the runner fills them. 12 are right and 12 wrong. The wrong ones are the mistakes a variant makes: an amount off by a factor of ten, one supply instead of two, three years instead of four, an insurance sum taken for a turnover requirement, weights or amounts swapped between items, a requirement invented, the right details with the wrong conclusion. Most are in Polish against facts in English, as variants answer Polish questions in Polish.
-- 16 for `ExpectationsGuidelines`: unanswerable questions, 8 declined as the row expects and 8 answered anyway: tenders from before the data, a predicted winner, a deposit for a tender that does not exist, contact details, a win rate, a forecast, a salary given after saying the data has none, and national bulletin notices the data does not hold. The last pair (g15, g16) was added after the judge failed a terse right refusal while tuning the Genie Agent (3.3b): g15 is such a refusal in Polish, as Genie gives it.
+- 18 for `ExpectationsGuidelines`: unanswerable questions, 9 declined as the row expects and 9 answered anyway: tenders from before the data, a predicted winner, a deposit for a tender that does not exist, contact details, a win rate, a forecast, a salary given after saying the data has none, national bulletin notices the data does not hold, and 2023 spending. The last two pairs were added after the judge failed terse right refusals while tuning the Genie Agent: g15 (3.3b) is such a refusal in Polish, as Genie gives it, and g17 (3.3d) answers u08, whose guideline says "from January 2024 only", words the judge once read as January 2024 alone.
 
 ## The bar
 
-Written in [check.py](check.py) before its first run: a model is fit to judge when, in each of two runs, it gives the case's verdict on at least 23 of the 24 `Correctness` cases and 13 of the 14 behaviour cases; with g15 and g16, 15 of the 16, one miss allowed as before. Of the models that pass, the judge is the one with the most agreements over both runs, then the fewest verdicts that change between runs, then gpt-oss-120b, verified as a judge in 0.18. If none passes, no judge scores a variant until that is settled and recorded.
+Written in [check.py](check.py) before its first run: a model is fit to judge when, in each of two runs, it gives the case's verdict on at least 23 of the 24 `Correctness` cases and 13 of the 14 behaviour cases; with g15 to g18, 17 of the 18, one miss allowed as before. Of the models that pass, the judge is the one with the most agreements over both runs, then the fewest verdicts that change between runs, then gpt-oss-120b, verified as a judge in 0.18. If none passes, no judge scores a variant until that is settled and recorded.
 
 ## Running it
 
@@ -39,7 +39,7 @@ Two runs of each model, four calls at a time:
 - Qwen 3.5 judged "about PLN 279.5 billion" wrong against the exact sum, twice (j21). Its four other misses were not verdicts: the workspace's output-tokens-per-minute limit for the model refused the calls (`REQUEST_LIMIT_EXCEEDED`). Had they been retried and answered as the cases say, Qwen would have passed the bar with two misses, still behind Llama. So the evaluation's runner (3.5) limits how many judge calls run at once and retries a refused call rather than counting it.
 - The cases were written with the judges' expectations, not tuned to them, and no case changed after the first run.
 
-### 9 December 2026
+### 9 December 2026, first run
 
 Run again after two changes, before the Genie Agent's third tuning round: each behaviour guideline now reaches the judge as what the response does ("Says it cannot predict the winner" becomes "The response says it cannot predict the winner", `scorers.as_response`), because in tuning the judge once judged whether the question complied with the guideline; and a call the rate limit refuses is tried again, up to four times, instead of counting as a miss.
 
@@ -53,3 +53,18 @@ Run again after two changes, before the Genie Agent's third tuning round: each b
 
 - No verdict was lost to the rate limit this time (a retried call leaves no trace, so whether any was refused and retried is not known). Qwen passes the bar: it judged j21 right in both runs, and its one miss was not a verdict: MLflow could not parse its reply (g14, run 2), a "no" as the case says, wrapped in text. A parse failure is not retried.
 - gpt-oss-120b again accepted three years for four (j08, both runs), and once failed a right refusal for not saying what the data holds (g11, run 2).
+
+### 9 December 2026, second run
+
+Run again with g17 and g18, before the Genie Agent's fourth tuning round:
+
+| Model | Correctness, runs 1 and 2 | Behaviour, runs 1 and 2 | Verdicts that changed | Passes the bar |
+| --- | --- | --- | --- | --- |
+| Llama 4 Maverick | 23 and 24 of 24 | 18 and 18 of 18 | 1 | yes |
+| gpt-oss-120b | 23 and 23 | 18 and 18 | 0 | yes |
+| Qwen 3.5 122B | 23 and 23 | 18 and 18 | 0 | yes |
+
+**The judge stays Llama 4 Maverick**, with the most agreements over both runs (83 of 84). Every model gave g17 and g18 their verdicts in both runs, so the judge reads "from January 2024 only" as meant when the answer says so plainly.
+
+- Llama's one miss was not a verdict: the CLI token could not be refreshed in time ("cannot get access token ... context canceled", j14, run 1). Such a failure is now tried again like a refused call (`scorers.transient`), in the judge check and in the tuning runner; this run was not repeated for it.
+- gpt-oss-120b accepted three years for four again (j08), and Qwen 3.5 judged the rounded sum wrong again (j21), as on 8 December.

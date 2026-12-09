@@ -33,6 +33,8 @@ Claude (Opus 5.5, in Claude Code) wrote both sets on 8 December 2026, before any
 
 [tuning_set.jsonl](tuning_set.jsonl): 30 questions, six each of field lookups, discovery, comparison, analytics and unanswerable, for curating the Genie Agent (3.3) and later the agent's prompt. They use other tenders, buyers and slices than the evaluation set: the tenders the tool test used, and other regions, years and measures. Their expectations are reference queries on gold, including `tender_requirements`, as tuning checks what a variant reads rather than whether extraction is right. A test keeps the two sets apart: no shared id, question or tender.
 
+Changed while tuning, as the set is not frozen, each time an expectation was wrong rather than an answer: tc3's reference query returned every award criterion where the question asks for the price criteria (round 1, 8 December 2026), and tu1's guideline said "from January 2024 only", which the judge read as January 2024 alone and failed a right answer (round 3, 9 December 2026); it now says "published since January 2024".
+
 ## Freezing
 
 [frozen.json](frozen.json) holds the SHA-256 of `eval_set.jsonl`; a test fails when the file and the hash differ. A change to the set is a new entry in `frozen.json` with its date and reason, and scores before and after it are not compared. The tuning set is not frozen.

@@ -121,7 +121,10 @@ def aliases_for(tenders: set[str], profile: str) -> dict[str, str]:
 
 
 def judge(scorer, question: str, answer: str, exp: dict, tries: int = 4):
-    """One judge verdict as (value, rationale), retrying a refused call (3.2a)."""
+    """One judge verdict as (value, rationale), retrying a call that failed for a passing
+    reason (scorers.transient)."""
+    from eval import scorers
+
     for attempt in range(tries):
         try:
             fb = scorer(inputs={"question": question}, outputs=answer, expectations=exp)
@@ -133,7 +136,7 @@ def judge(scorer, question: str, answer: str, exp: dict, tries: int = 4):
             error = str(fb.error)[:300] if fb.error else None
             if not error:
                 return str(fb.value).lower(), fb.rationale or ""
-        if "REQUEST_LIMIT_EXCEEDED" not in error and "429" not in error:
+        if not scorers.transient(error):
             return "error", error
         time.sleep(15 * 2**attempt)
     return "error", error

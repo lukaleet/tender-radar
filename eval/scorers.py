@@ -402,6 +402,15 @@ def answer_text(outputs) -> str:
     return str(outputs or "")
 
 
+# A judge call that failed for one of these reasons is tried again rather than counted: the
+# rate limit refused it (3.2a), or the CLI token could not be refreshed in time (3.3d).
+TRANSIENT = ("REQUEST_LIMIT_EXCEEDED", "429", "cannot get access token")
+
+
+def transient(error: str | None) -> bool:
+    return bool(error) and any(s in error for s in TRANSIENT)
+
+
 def as_response(guideline: str) -> str:
     """A behaviour guideline as what the response does: "Says ..." becomes "The response says
     ...". Without a subject, the judge once judged whether the question complied (3.3b)."""

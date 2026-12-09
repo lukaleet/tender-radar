@@ -229,3 +229,10 @@ def test_behaviour_guidelines_are_said_of_the_response():
         "The response gives no personal contact details"
     )
     assert s.as_response("The response declines") == "The response declines"
+
+
+def test_a_passing_failure_is_tried_again_and_others_are_not():
+    assert s.transient("MlflowException: REQUEST_LIMIT_EXCEEDED: output tokens per minute")
+    assert s.transient("ValueError: default auth: databricks-cli: cannot get access token: ...")
+    assert not s.transient("MlflowException: Failed to parse response from judge model")
+    assert not s.transient(None)
