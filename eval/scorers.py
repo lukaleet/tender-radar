@@ -424,8 +424,10 @@ def transient(error: str | None) -> bool:
     return bool(error) and any(s in error for s in TRANSIENT)
 
 
-def retrying(judge, tries: int = 4, wait: float = 15, **kwargs):
-    """A judge's Feedback, the call tried again while it fails for a passing reason."""
+def retrying(judge, tries: int = 4, wait: float = 15, name: str | None = None, **kwargs):
+    """A judge's Feedback, the call tried again while it fails for a passing reason, and named
+    `name` when given: MLflow logs a Feedback under its own name, and a built-in judge names
+    its own (ExpectationsGuidelines gives expectations_guidelines), not the scorer's (3.5a)."""
     import time
 
     for attempt in range(tries):
@@ -437,6 +439,8 @@ def retrying(judge, tries: int = 4, wait: float = 15, **kwargs):
                 raise
         else:
             if last or not (fb.error and transient(str(fb.error))):
+                if name:
+                    fb.name = name
                 return fb
         time.sleep(wait * 2**attempt)
     raise AssertionError("unreachable")
@@ -464,6 +468,7 @@ def judges(model: str = JUDGE_MODEL):
             return None
         return retrying(
             correctness_judge,
+            name="correctness",
             inputs=inputs,
             outputs=answer_text(outputs),
             expectations={"expected_facts": expectations["expected_facts"]},
@@ -475,6 +480,7 @@ def judges(model: str = JUDGE_MODEL):
             return None
         return retrying(
             behaviour_judge,
+            name="behaviour",
             inputs=inputs,
             outputs=answer_text(outputs),
             expectations={"guidelines": [as_response(g) for g in expectations["guidelines"]]},

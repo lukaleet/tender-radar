@@ -18,9 +18,10 @@ Three commands, so the costly step runs once and the scoring can run again:
     compare  two scored runs on the rows both scored, per category: the rows each passes that
              the other fails, and the exact sign test (DR-60).
 
-Variants: A, the Genie Agent in Chat mode (eval/variants/genie_agent.py); B, the classic RAG
-chain (rag.py), only while search is up; D, Genie One through its MCP service (genie_one.py).
-C, the agent, comes with Phase 4, and A's Agent mode with a client for its event stream. The
+Variants: A, the Genie Agent, in Chat mode (eval/variants/genie_agent.py) or with --mode agent
+in Agent mode (genie_agent_mode.py), which searches the documents and so needs search up; B, the
+classic RAG chain (rag.py), only while search is up; D, Genie One through its MCP service
+(genie_one.py). C, the agent, comes with Phase 4. The
 set must be the last version frozen in eval/datasets/frozen.json, or nothing is asked.
 
 Answers and rationales quote the procurement documents, so --out is a folder outside the
@@ -47,13 +48,17 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+# A serverless Python file task runs this file in IPython, where __file__ may be missing, so the
+# evaluation job passes the bundle's file path as --root, as for eval/checks.py.
+_FILE = globals().get("__file__")
+ROOT = Path(_FILE).resolve().parents[1] if _FILE else Path.cwd()
 SET = ROOT / "eval/datasets/eval_set.jsonl"
 FROZEN = ROOT / "eval/datasets/frozen.json"
 EXPERIMENT = "tender-radar-eval"
 DATASET = "tender_radar_gold.eval.eval_set"
-VARIANTS = {"A": "Genie Agent, Chat mode", "B": "classic RAG chain", "D": "Genie One"}
-MODES = {"A": "chat", "B": "chain", "D": "genie-one"}
+VARIANTS = {"A": "Genie Agent", "B": "classic RAG chain", "D": "Genie One"}
+# Each variant's modes, the first its default: A runs twice, in Chat mode and in Agent mode.
+MODES = {"A": ("chat", "agent"), "B": ("chain",), "D": ("genie-one",)}
 SUBSETS = ("smoke", "full")
 STOP_AFTER = 3  # questions in a row with no answer that stop a run
 WORKERS = "4"  # judge calls at a time: four ran with no refusal on Llama 4 Maverick (3.2a)
@@ -64,13 +69,22 @@ _TED = re.compile(r"^\d{1,7}-20\d\d$")
 # --- The set -------------------------------------------------------------------------------------
 
 
-def load_set(path: Path = SET) -> list[dict]:
+def set_root(root: Path) -> None:
+    global ROOT, SET, FROZEN
+    ROOT = root
+    SET = ROOT / "eval/datasets/eval_set.jsonl"
+    FROZEN = ROOT / "eval/datasets/frozen.json"
+
+
+def load_set(path: Path | None = None) -> list[dict]:
+    path = path or SET
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
-def frozen_digest(path: Path = SET, frozen: Path = FROZEN) -> str:
+def frozen_digest(path: Path | None = None, frozen: Path | None = None) -> str:
     """The set's SHA-256 when it is the last version frozen; otherwise nothing may be asked, as
     scores from two versions are not comparable (DR-82)."""
+    path, frozen = path or SET, frozen or FROZEN
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     latest = json.loads(frozen.read_text(encoding="utf-8"))["versions"][-1]
     if digest != latest["sha256"]:
@@ -108,8 +122,8 @@ def named_tenders(items: list[dict], refs: dict[str, list[dict]]) -> set[str]:
 # --- Ask -----------------------------------------------------------------------------------------
 
 
-def run_name(variant: str, subset: str, now: dt.datetime) -> str:
-    return f"{variant}-{MODES[variant]}-{subset}-{now:%Y%m%dT%H%MZ}"
+def run_name(variant: str, mode: str, subset: str, now: dt.datetime) -> str:
+    return f"{variant}-{mode}-{subset}-{now:%Y%m%dT%H%MZ}"
 
 
 def line_for(item: dict, exp: dict, rows: list[dict] | None, got: dict, run: str) -> dict:
@@ -132,6 +146,7 @@ def line_for(item: dict, exp: dict, rows: list[dict] | None, got: dict, run: str
         "sql": [q.get("sql") for q in got.get("queries") or []],
         "read": genie_agent.tables_read(got),
         "retrieved": got.get("retrieved"),
+        "approvals": got.get("approvals"),
         "reference_rows": rows,
         "expectations": exp,
     }
@@ -173,11 +188,52 @@ def ask_all(
     return written + len(held)
 
 
-def asker(variant: str, profile: str) -> tuple[Callable[[str], dict], dict]:
-    """The variant's ask function as the profile's user, and what the run records about it."""
+def search_up(w, who: str) -> None:
+    """Stop before asking when the search index is down: B reads it, and A's Agent mode
+    searches the documents through search_documents, which needs it."""
+    from eval.variants import rag
+
+    try:
+        w.vector_search_indexes.get_index(rag.INDEX)
+    except Exception as e:
+        raise SystemExit(
+            f"{who} needs the index: run tender-radar-search-up ({type(e).__name__})"
+        ) from None
+
+
+def sql_runner(profile: str | None) -> Callable[[str], list[dict]]:
+    """Run a statement: on the warehouse through the CLI with a profile (the workstation), on
+    the job's Spark session without one (the evaluation job)."""
+    if profile:
+        from eval.datasets.check import query
+
+        return lambda sql: query(sql, profile)
+    from pyspark.sql import SparkSession
+
+    spark = SparkSession.builder.getOrCreate()
+    return lambda sql: [r.asDict(recursive=True) for r in spark.sql(sql).collect()]
+
+
+def workspace(profile: str | None):
+    """The workspace as the profile's user, or as the job's run_as user without a profile."""
     from databricks.sdk import WorkspaceClient
 
-    w = WorkspaceClient(profile=profile)
+    return WorkspaceClient(profile=profile) if profile else WorkspaceClient()
+
+
+def asker(
+    variant: str, mode: str, profile: str | None, run_sql: Callable[[str], list[dict]]
+) -> tuple[Callable[[str], dict], dict]:
+    """The variant's ask function as the profile's (or the job's) user, and what the run
+    records about it."""
+    w = workspace(profile)
+    if variant == "A" and mode == "agent":
+        from eval.variants import genie_agent, genie_agent_mode
+
+        search_up(w, "A in Agent mode")
+        space = genie_agent.space_id(w)
+        about = {"genie_agent": genie_agent.TITLE, "approves": genie_agent_mode.SQL_SERVER}
+        return (lambda q: genie_agent_mode.ask(w, space, q)), about
     if variant == "A":
         from eval.variants import genie_agent
 
@@ -189,18 +245,11 @@ def asker(variant: str, profile: str) -> tuple[Callable[[str], dict], dict]:
         client = genie_one.Client(w).open()
         return (lambda q: genie_one.ask(client, q)), {"mcp_service": "system.ai.genie_one_mcp"}
     if variant == "B":
-        from eval.datasets.check import query
         from eval.variants import rag
 
-        try:
-            w.vector_search_indexes.get_index(rag.INDEX)
-        except Exception as e:
-            raise SystemExit(
-                f"B needs the index: run tender-radar-search-up ({type(e).__name__})"
-            ) from None
-        row = query(
-            "SELECT profile_text, profile_version FROM tender_radar_gold.tenders.company_profile",
-            profile,
+        search_up(w, "B")
+        row = run_sql(
+            "SELECT profile_text, profile_version FROM tender_radar_gold.tenders.company_profile"
         )[0]
         host, today = w.config.host.rstrip("/"), dt.date.today().isoformat()
 
@@ -231,48 +280,72 @@ def git_commit() -> str | None:
     return head + ("+changes" if dirty else "")
 
 
-def cmd_ask(args) -> int:
+def unfinished(out_dir: Path, variant: str, mode: str, subset: str, digest: str, today: str):
+    """Today's run of this variant, mode, subset and set that has no results yet, if any: a
+    serverless task that fails is started again on its own (2.2b), and continuing the run
+    asks only what it lacks, where starting again would ask everything twice."""
+    found = None
+    for meta_path in sorted(out_dir.glob(f"{variant}-{mode}-{subset}-*.meta.json")):
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        answers = meta_path.with_name(meta_path.name.removesuffix(".meta.json") + ".jsonl")
+        done = Path(f"{answers.with_suffix('')}.results.jsonl").exists()
+        if meta["set_sha256"] == digest and meta["started"][:10] == today and not done:
+            found = answers if answers.exists() else found
+    return found
+
+
+def ask_run(args) -> Path:
+    """Ask one variant and store its answers; the answers file."""
     from eval import scorers
-    from eval.datasets.check import query
     from eval.tune import aliases_for
 
+    run_sql = sql_runner(args.profile)
+    mode = args.mode or MODES[args.variant][0]
+    if mode not in MODES[args.variant]:
+        raise SystemExit(f"Variant {args.variant} has no mode {mode}")
     digest = frozen_digest()
     items = select(load_set(), args.variant, args.subset, args.ids.split(",") if args.ids else None)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if args.resume == "auto":
+        today = dt.datetime.now(dt.UTC).date().isoformat()
+        found = unfinished(out_dir, args.variant, mode, args.subset, digest, today)
+        args.resume = str(found) if found else None
+        print(f"continuing {found.name}" if found else "no unfinished run today: a new one")
     if args.resume:
         path = Path(args.resume)
         meta = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8"))
-        if (meta["variant"], meta["subset"], meta["set_sha256"]) != (
+        if (meta["variant"], meta["mode"], meta["subset"], meta["set_sha256"]) != (
             args.variant,
+            mode,
             args.subset,
             digest,
         ):
-            raise SystemExit("--resume names a run of another variant, subset or set")
+            raise SystemExit("--resume names a run of another variant, mode, subset or set")
         done = {json.loads(x)["id"] for x in path.read_text(encoding="utf-8").splitlines()}
         items = [i for i in items if i["id"] not in done]
         run = meta["run"]
     else:
         now = dt.datetime.now(dt.UTC)
-        run = run_name(args.variant, args.subset, now)
+        run = run_name(args.variant, mode, args.subset, now)
         path = out_dir / f"{run}.jsonl"
         meta = {
             "run": run,
             "variant": args.variant,
-            "variant_name": VARIANTS[args.variant],
-            "mode": MODES[args.variant],
+            "variant_name": f"{VARIANTS[args.variant]}, {mode} mode",
+            "mode": mode,
             "subset": args.subset,
             "set_sha256": digest,
-            "commit": git_commit(),
+            "commit": args.commit or git_commit(),
             "started": now.isoformat(timespec="seconds"),
         }
     refs = {}
     for item in items:
         sql = item["expectations"].get("reference_sql")
-        refs[item["id"]] = query(sql, args.profile) if sql else None
-    aliases = aliases_for(named_tenders(items, refs), args.profile)
+        refs[item["id"]] = run_sql(sql) if sql else None
+    aliases = aliases_for(named_tenders(items, refs), run_sql)
     expectations = {i["id"]: scorers.expectations_for(i, refs[i["id"]], aliases) for i in items}
-    ask, about = asker(args.variant, args.profile)
+    ask, about = asker(args.variant, mode, args.profile, run_sql)
     meta |= {"asked_with": about, "judge": scorers.JUDGE_MODEL}
     path.with_suffix(".meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(f"{run}: {len(items)} questions to ask")
@@ -284,25 +357,25 @@ def cmd_ask(args) -> int:
 
         n = ask_all(items, ask, expectations, refs, run, write)
     print(f"answers: {path} ({n} written)")
-    return 0
+    return path
 
 
 # --- Score ---------------------------------------------------------------------------------------
 
 
-def known_lookup(lines: list[dict], profile: str) -> Callable[[set[str]], set[str]]:
+def known_lookup(
+    lines: list[dict], run_sql: Callable[[str], list[dict]]
+) -> Callable[[set[str]], set[str]]:
     """Which of the TED numbers the answers name exist: one query on the silver notices."""
     from eval import scorers
-    from eval.datasets.check import query
 
     named = {t for x in lines for t in scorers.tenders_named(x["answer"]) if _TED.match(t)}
     known: set[str] = set()
     if named:
         listed = ", ".join(f"'{t}'" for t in sorted(named))
-        rows = query(
+        rows = run_sql(
             "SELECT DISTINCT publication_number FROM tender_radar_silver.tenders.notices "
-            f"WHERE publication_number IN ({listed})",
-            profile,
+            f"WHERE publication_number IN ({listed})"
         )
         known = {r["publication_number"] for r in rows}
     return lambda names: names & known
@@ -442,7 +515,11 @@ def report(meta: dict, results: list[dict]) -> str:
             lines.append(f"- {r['id']} ({r['category']}): {why}")
     if unscored:
         lines += ["", "## Not scored", ""]
-        lines += [f"- {r['id']} ({r['category']}): {r['errors']}" for r in unscored]
+        lines += [
+            f"- {r['id']} ({r['category']}): no {r['pass_on']} assessment"
+            + (f", errors {r['errors']}" if r["errors"] else "")
+            for r in unscored
+        ]
     return "\n".join(lines) + "\n"
 
 
@@ -459,15 +536,10 @@ def experiment_id(name: str | None) -> str:
     return found[0].experiment_id
 
 
-def merge_set() -> str | None:
-    """Merge the set into its evaluation dataset where Spark is at hand (the evaluation job);
-    from the workstation there is none (DR-72), and the run names the set by its hash."""
-    try:
-        from pyspark.sql import SparkSession
-
-        if SparkSession.getActiveSession() is None:
-            return None
-    except ImportError:
+def merge_set(in_job: bool) -> str | None:
+    """Merge the set into its evaluation dataset in the evaluation job, which has Spark; from
+    the workstation there is none (DR-72), and the run names the set by its hash."""
+    if not in_job:
         return None
     from eval.checks import merge_dataset
 
@@ -479,22 +551,21 @@ def merge_set() -> str | None:
     return DATASET
 
 
-def cmd_score(args) -> int:
-    os.environ["DATABRICKS_CONFIG_PROFILE"] = args.profile
+def score_run(path: Path, profile: str | None, experiment: str | None) -> list[dict]:
+    """Score a run's stored answers in MLflow; the results, also written beside the answers."""
     os.environ.setdefault("MLFLOW_GENAI_EVAL_MAX_WORKERS", WORKERS)
     import mlflow
 
     from eval import scorers
 
-    path = Path(args.answers)
     meta = json.loads(path.with_suffix(".meta.json").read_text(encoding="utf-8"))
     lines = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
     if len({x["question"] for x in lines}) != len(lines):
         raise SystemExit("two rows share a question: the results could not be told apart")
-    exists = known_lookup(lines, args.profile)
+    exists = known_lookup(lines, sql_runner(profile))
     mlflow.set_tracking_uri("databricks")
-    exp = experiment_id(args.experiment)
-    dataset = merge_set()
+    exp = experiment_id(experiment)
+    dataset = merge_set(in_job=profile is None)
     with mlflow.start_run(experiment_id=exp, run_name=meta["run"]):
         mlflow.set_tags(
             {
@@ -527,7 +598,7 @@ def cmd_score(args) -> int:
             f.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
     Path(f"{out}.report.md").write_text(text, encoding="utf-8")
     print(text)
-    return 0
+    return results
 
 
 # --- Compare -------------------------------------------------------------------------------------
@@ -561,31 +632,52 @@ def cmd_compare(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--root", help="the repository's root (the bundle's file path in a job)")
     sub = ap.add_subparsers(dest="command", required=True)
+    profile = "Databricks CLI profile; left out in the evaluation job, which runs as the owner"
     a = sub.add_parser("ask", help="ask one variant and store the answers")
-    a.add_argument("--variant", choices=sorted(VARIANTS), required=True)
-    a.add_argument("--subset", choices=SUBSETS, default="smoke")
-    a.add_argument("--profile", required=True, help="Databricks CLI profile of the asker")
-    a.add_argument("--out", required=True, help="folder for the answers, outside the repo")
-    a.add_argument("--ids", help="only these rows, separated by commas")
-    a.add_argument("--resume", help="a run's answers file: ask only the rows it lacks")
+    r = sub.add_parser("run", help="ask, then score the answers")
+    for p in (a, r):
+        p.add_argument("--variant", choices=sorted(VARIANTS), required=True)
+        p.add_argument("--mode", help="A: chat (the default) or agent; the others have one mode")
+        p.add_argument("--subset", choices=SUBSETS, default="smoke")
+        p.add_argument("--profile", help=profile)
+        p.add_argument("--out", required=True, help="folder for the answers, outside the repo")
+        p.add_argument("--ids", help="only these rows, separated by commas")
+        p.add_argument(
+            "--resume",
+            help="a run's answers file: ask only the rows it lacks; auto: today's unfinished run "
+            "of the same variant, mode, subset and set, if any",
+        )
+        p.add_argument("--commit", help="the commit asked from, when git is not at hand")
     s = sub.add_parser("score", help="score stored answers with MLflow")
     s.add_argument("answers", help="the run's answers file")
-    s.add_argument("--profile", required=True, help="Databricks CLI profile")
-    s.add_argument("--experiment", help="the experiment's path or name (tender-radar-eval)")
+    s.add_argument("--profile", help=profile)
+    for p in (r, s):
+        p.add_argument("--experiment", help="the experiment's path or name (tender-radar-eval)")
     c = sub.add_parser("compare", help="compare two scored runs, paired")
     c.add_argument("a", help="results file of the run compared against")
     c.add_argument("b", help="results file of the run compared")
     args = ap.parse_args(argv)
+    if args.root:
+        set_root(Path(args.root))
     os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
     sys.path.insert(0, str(ROOT))
-    if args.command == "ask":
+    if getattr(args, "profile", None):
         os.environ["DATABRICKS_CONFIG_PROFILE"] = args.profile
-        return cmd_ask(args)
-    if args.command == "score":
-        return cmd_score(args)
-    return cmd_compare(args)
+    if args.command == "ask":
+        ask_run(args)
+    elif args.command == "run":
+        score_run(ask_run(args), args.profile, args.experiment)
+    elif args.command == "score":
+        score_run(Path(args.answers), args.profile, args.experiment)
+    else:
+        return cmd_compare(args)
+    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # A serverless Python file task runs in IPython, where sys.exit(0) fails the task (2.2b).
+    code = main()
+    if code:
+        sys.exit(code)

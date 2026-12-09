@@ -1,5 +1,7 @@
 """Variants B and D as the evaluation asks them (build plan 3.4, DR-85), with no service called."""
 
+import json
+
 import pytest
 
 from eval.variants import genie_agent, genie_one, rag
@@ -153,3 +155,180 @@ def test_b_a_failed_search_is_a_failed_row(monkeypatch):
     monkeypatch.setattr(rag, "_post", post)
     out = rag.ask(HOST, "t", "q", "p", "2026-12-09")
     assert out["status"] == "FAILED" and "404" in out["error"] and out["text"] == []
+
+
+# --- Variant A in Agent mode ---------------------------------------------------------------------
+
+from eval.variants import genie_agent_mode as am  # noqa: E402
+
+
+class FakeW:
+    class config:  # noqa: N801
+        host = HOST + "/"
+
+        @staticmethod
+        def authenticate():
+            return {"Authorization": "Bearer t"}
+
+
+def _done(item):
+    return ("response.output_item.done", {"type": "response.output_item.done", "item": item})
+
+
+def _end(status, error=None):
+    kind = {
+        "completed": "response.completed",
+        "incomplete": "response.incomplete",
+        "failed": "response.failed",
+    }[status]
+    resp = {"status": status, "conversation_id": "conv1", "output": []}
+    if error:
+        resp["error"] = {"message": error}
+    return (kind, {"type": kind, "response": resp})
+
+
+SQL_CALL = {
+    "type": "function_call",
+    "id": "fc1",
+    "call_id": "c1",
+    "name": "execute_sql",
+    "arguments": json.dumps({"sql": "SELECT 1 FROM tender_radar_gold.tenders.mv_tenders"}),
+}
+SQL_OUT = {
+    "type": "function_call_output",
+    "id": "c1_output",
+    "call_id": "c1",
+    "output": "Count\n| n |\n| --- |\n| 2 |",
+}
+MESSAGE = {
+    "type": "message",
+    "id": "m1",
+    "content": [{"type": "output_text", "text": "Dwa przetargi."}],
+}
+
+
+def _approval(sql, server="system.ai.dbsql", eid="ga_el_1"):
+    call = {
+        "type": "mcp_call",
+        "id": "ga_mc_1",
+        "server_label": server,
+        "name": "execute_sql",
+        "arguments": json.dumps({"query": sql}),
+        "approval_request_id": eid,
+        "status": "in_progress",
+    }
+    ask = {
+        "type": "elicitation",
+        "id": eid,
+        "elicitation_type": "tool_call_approval",
+        "server_label": server,
+        "name": "execute_sql",
+        "arguments": json.dumps({"query": sql}),
+    }
+    return [_done(call), _done(ask), _end("incomplete")]
+
+
+def _script(monkeypatch, turns):
+    sent = []
+
+    def post(w, url, body, tries=4):
+        sent.append((url.removeprefix(HOST), body))
+        return iter(turns.pop(0))
+
+    monkeypatch.setattr(am, "_post", post)
+    return sent
+
+
+def test_agent_mode_reads_the_messages_and_each_query_with_its_result(monkeypatch):
+    sent = _script(
+        monkeypatch, [[_done(SQL_CALL), _done(SQL_OUT), _done(MESSAGE), _end("completed")]]
+    )
+    out = am.ask(FakeW, "sp1", "Ile?")
+    assert out["status"] == "COMPLETED" and out["error"] is None
+    assert out["text"] == ["Dwa przetargi."] and out["approvals"] == []
+    assert sent[0][0] == "/api/2.0/genie/agents/sp1/responses"
+    assert sent[0][1]["input"][0]["content"][0] == {"type": "input_text", "text": "Ile?"}
+    assert genie_agent.tables_read(out) == ["tender_radar_gold.tenders.mv_tenders"]
+    assert genie_agent.render(out) == "Dwa przetargi.\n\nCount\n| n |\n| --- |\n| 2 |"
+
+
+def test_agent_mode_approves_one_read_statement_once_and_continues(monkeypatch):
+    sql = "SELECT * FROM tender_radar_gold.genie.search_documents('wadium', '1-2026')"
+    sent = _script(monkeypatch, [_approval(sql), [_done(MESSAGE), _end("completed")]])
+    out = am.ask(FakeW, "sp1", "Jakie wadium?")
+    assert out["status"] == "COMPLETED"
+    assert sent[1][1] == {
+        "conversation_id": "conv1",
+        "input": [
+            {
+                "type": "elicitation_response",
+                "elicitation_id": "ga_el_1",
+                "action": "accept",
+                "scope": "once",
+            }
+        ],
+    }
+    assert out["approvals"] == [
+        {"server": "system.ai.dbsql", "tool": "execute_sql", "action": "accept"}
+    ]
+    assert genie_agent.tables_read(out) == ["tender_radar_gold.genie.search_documents"]
+    assert "execute_sql" not in genie_agent.render(out)  # a tool call is not the answer
+
+
+@pytest.mark.parametrize(
+    "sql,server",
+    [
+        ("DROP TABLE tender_radar_gold.tenders.tender_lots", "system.ai.dbsql"),
+        ("SELECT 1; DELETE FROM t", "system.ai.dbsql"),
+        ("WITH x AS (SELECT 1) INSERT INTO t SELECT * FROM x", "system.ai.dbsql"),
+        ("SELECT 1", "system.ai.google_drive"),
+    ],
+)
+def test_agent_mode_declines_anything_but_a_read_on_the_sql_connection(sql, server):
+    item = {"id": "e", "server_label": server, "arguments": json.dumps({"query": sql})}
+    assert am.decide(item) == {
+        "type": "elicitation_response",
+        "elicitation_id": "e",
+        "action": "decline",
+    }
+
+
+def test_agent_mode_a_sign_in_or_a_failure_is_unanswered(monkeypatch):
+    signin = {"type": "elicitation", "id": "ga_el_2", "elicitation_type": "oauth_login"}
+    sent = _script(monkeypatch, [[_done(signin), _end("incomplete")]])
+    out = am.ask(FakeW, "sp1", "q")
+    assert out["status"] == "INCOMPLETE" and len(sent) == 1
+    _script(monkeypatch, [[_end("failed", "warehouse stopped")]])
+    out = am.ask(FakeW, "sp1", "q")
+    assert out["status"] == "FAILED" and out["error"] == "warehouse stopped"
+
+
+def test_agent_mode_stops_after_too_many_approvals(monkeypatch):
+    sent = _script(monkeypatch, [_approval("SELECT 1") for _ in range(am.MAX_TURNS + 1)])
+    out = am.ask(FakeW, "sp1", "q")
+    assert out["status"] == "INCOMPLETE" and len(sent) == am.MAX_TURNS + 1
+
+
+def test_agent_mode_reads_a_server_sent_event_stream():
+    raw = [
+        b"event: response.created\n",
+        b'data: {"type": "response.created", "response": {}}\n',
+        b"\n",
+        b"event: response.completed\n",
+        b'data: {"a": 1}\n',
+        b"\n",
+    ]
+    got = list(am.events(raw))
+    assert got == [
+        ("response.created", {"type": "response.created", "response": {}}),
+        ("response.completed", {"a": 1}),
+    ]
+
+
+def test_a_markdown_result_keeps_at_most_max_rows():
+    table = "\n".join(["Title", "| n |", "| --- |"] + [f"| {i} |" for i in range(60)])
+    out = genie_agent.render(
+        {"text": [], "queries": [{"description": "", "markdown": table, "columns": [], "rows": []}]}
+    )
+    assert out.count("\n| ") == genie_agent.MAX_ROWS + 2  # the header, its rule and 50 rows
+    assert out.endswith("| 49 |\n(10 more rows)")

@@ -100,21 +100,20 @@ def expectations(item: dict, rows: list[dict], aliases: dict[str, str]) -> dict:
     return exp
 
 
-def aliases_for(tenders: set[str], profile: str) -> dict[str, str]:
+def aliases_for(tenders: set[str], run_sql) -> dict[str, str]:
     """Earlier version to current version, for the tenders the rows and references name, also
-    when a named number is itself an earlier version, replaced after the row was written."""
-    from eval.datasets.check import query
+    when a named number is itself an earlier version, replaced after the row was written.
+    `run_sql` runs one statement and returns its rows."""
 
     tenders = {t for t in tenders if re.fullmatch(r"\d{1,7}-20\d\d", t or "")}
     if not tenders:
         return {}
     listed = ", ".join(f"'{t}'" for t in sorted(tenders))
-    rows = query(
+    rows = run_sql(
         "SELECT DISTINCT publication_number, earlier_versions "
         "FROM tender_radar_gold.tenders.tender_lots "
         f"WHERE publication_number IN ({listed}) "
-        f"OR arrays_overlap(earlier_versions, array({listed}))",
-        profile,
+        f"OR arrays_overlap(earlier_versions, array({listed}))"
     )
     out = {}
     for r in rows:
@@ -173,7 +172,7 @@ def main() -> int:
     named = {
         r.get("publication_number") or r.get("tender_id") for rows in refs.values() for r in rows
     } | {t for i in items for t in scorers.tenders_named(i["question"])}
-    aliases = aliases_for({t for t in named if t}, args.profile)
+    aliases = aliases_for({t for t in named if t}, lambda sql: query(sql, args.profile))
     correctness, behaviour = scorers.judges()
 
     w = WorkspaceClient()

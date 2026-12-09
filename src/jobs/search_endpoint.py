@@ -136,6 +136,17 @@ def up(w, gold: str) -> None:
     print(f"Index ready after {minutes:.1f} more minutes, {rows} passages")
 
 
+EVAL_JOB = "tender-radar-eval"
+
+
+def evaluating(w) -> bool:
+    """Whether a run of the evaluation job is active: it may be reading the index (DR-86)."""
+    for job in w.jobs.list(name=EVAL_JOB):
+        for _ in w.jobs.list_runs(job_id=job.job_id, active_only=True):
+            return True
+    return False
+
+
 def down(w, gold: str) -> None:
     name = index_name(gold)
     if index_status(w, name) is not None:
@@ -152,15 +163,26 @@ def down(w, gold: str) -> None:
         print(f"No endpoint {ENDPOINT}")
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, w=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("action", choices=["up", "down"])
     ap.add_argument("--gold-catalog", required=True)
+    ap.add_argument(
+        "--unless-evaluating",
+        choices=["yes", "no"],
+        default="no",
+        help="down: keep the index while an evaluation run is active (the nightly guard)",
+    )
     args = ap.parse_args(argv)
 
-    from databricks.sdk import WorkspaceClient
+    if w is None:
+        from databricks.sdk import WorkspaceClient
 
-    w = WorkspaceClient()
+        w = WorkspaceClient()
+    if args.action == "down" and args.unless_evaluating == "yes" and evaluating(w):
+        # The evaluation workflow takes search down itself when its run ends.
+        print(f"A {EVAL_JOB} run is active: the index stays")
+        return 0
     (up if args.action == "up" else down)(w, args.gold_catalog)
     return 0
 

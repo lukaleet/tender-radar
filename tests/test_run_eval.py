@@ -225,7 +225,7 @@ def test_metrics_and_report_carry_the_counts_with_intervals():
     assert "| all | 1 | 3 |" in text
     assert "- f1 (field_lookup): correctness no: Gives 3,900" in text
     assert "- u1 (unanswerable): no answer (FAILED: HTTP 500)" in text
-    assert "## Not scored" in text and "f2" in text.split("## Not scored")[1]
+    assert "- f2 (field_lookup): no correctness assessment, errors" in text
 
 
 def test_compare_pairs_the_rows_both_scored():
@@ -286,6 +286,8 @@ def test_a_judge_is_retried_only_for_a_passing_failure():
     assert fb.error.startswith("Failed to parse")
     fb = s.retrying(judge([ValueError("cannot get access token"), Fb()]), wait=0)
     assert fb.value == "yes"
+    fb = s.retrying(judge([Fb()]), wait=0, name="behaviour")
+    assert fb.name == "behaviour"  # not the built-in judge's own name
     with pytest.raises(KeyError):
         s.retrying(judge([KeyError("x")]), wait=0)
 
@@ -297,3 +299,22 @@ def test_an_unanswered_row_gets_no_judge_and_language_reads_the_words():
     table = "| nazwa_zamawiajacego | wartosc |\n| Gmina Miasta Torunia | zamówienie |"
     words = "The data holds no forecast."
     assert s.assess(f"{words}\n\n{table}", exp, words=words)["same_language"] is True
+
+
+def test_auto_resume_finds_todays_unfinished_run_only(tmp_path):
+    def run(name, sha="s", started="2026-12-09T18:00:00+00:00", answers=True, results=False):
+        meta = {"run": name, "set_sha256": sha, "started": started}
+        (tmp_path / f"{name}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+        if answers:
+            (tmp_path / f"{name}.jsonl").write_text("{}\n", encoding="utf-8")
+        if results:
+            (tmp_path / f"{name}.results.jsonl").write_text("", encoding="utf-8")
+
+    run("A-chat-full-20261209T1800Z", results=True)  # finished
+    run("A-chat-full-20261208T1800Z", started="2026-12-08T18:00:00+00:00")  # yesterday
+    run("A-chat-full-20261209T1801Z", sha="other")  # another version of the set
+    run("A-agent-full-20261209T1802Z")  # another mode
+    assert r.unfinished(tmp_path, "A", "chat", "full", "s", "2026-12-09") is None
+    run("A-chat-full-20261209T1803Z")
+    got = r.unfinished(tmp_path, "A", "chat", "full", "s", "2026-12-09")
+    assert got.name == "A-chat-full-20261209T1803Z.jsonl"
