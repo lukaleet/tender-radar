@@ -18,7 +18,7 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Search | DR-21 to DR-22, DR-77, DR-79 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66, DR-81 |
 | Genie doors | DR-31 to DR-33, DR-58, DR-84 |
-| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72, DR-82 to DR-83, DR-85 |
+| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72, DR-82 to DR-83, DR-85 to DR-86 |
 | Paths not taken | DR-36 to DR-37 |
 | Documentation | DR-40, DR-57 |
 
@@ -862,6 +862,29 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - Approving `pending_approval` turns from code: the service has no tool for it, and a door that waits for a person has not answered.
 - **Limits:** B needs the index up (`tender-radar-search-up`, 4 DBU an hour). Genie One's cost per question is not measured yet; it is billed as Chat in Genie One. Genie One's answers depend on the whole workspace's ontology, including the other project's objects. Neither variant is run yet: the first runs are in 3.5, after a day's ingest update and its jobs.
 - **Evidence:** 3.4a; `tests/test_variants.py`. **Status:** Accepted, 9 December 2026: Claude's design within the plan of part 8, which the owner asked to build (D41).
+
+### DR-86 The evaluation runner: ask once, score the stored answers in MLflow
+- **Decision:** `eval/run_eval.py` runs one variant on the frozen set in two steps, with the answers stored between them, and compares two scored runs (3.5):
+  - **ask**: one question at a time, as the owner's CLI profile, only if the set's SHA-256 is the last one in `frozen.json` (DR-82). The reference queries run once, before the first question, and each answer's line keeps the rows its expectations were built from, with the answer as the scorers read it, the variant's own words apart from its tables, its SQL, the tables it read and the seconds it took. Three questions in a row with no answer stop the run and are not written; `--resume` asks only the questions the run has no line for. A failure between two answers stays a failure.
+  - **score**: `mlflow.genai.evaluate()` on the stored answers (`outputs` given, so no `predict_fn`) in the experiment `tender-radar-eval`, found by its name, with `scorers_for(variant)`: both judges on Llama 4 Maverick, at most four calls at a time (`MLFLOW_GENAI_EVAL_MAX_WORKERS`), a call that fails for a passing reason (the rate limit, a token not refreshed) tried again up to four times (`scorers.retrying`); the code rules; the latency and tokens the ask step measured. The judges skip a row with no answer, which fails. Each row passes on its category's one assessment read from the result table (DR-83); a row whose judge gave no verdict after the retries is counted apart as unscored, not as failed. The counts with their 95% intervals are the run's metrics (DR-60), `report.md` and the reference rows are its artifacts, and the same results and report go beside the answers.
+  - **compare**: two results files paired on the rows both scored, per category: the rows each passes that the other fails, and the exact sign test (DR-60).
+  - Where Spark is at hand (the evaluation job), the set is first merged into the evaluation dataset `tender_radar_gold.eval.eval_set` and the run tagged with it; from the workstation, the run names the set by its hash.
+  - Variants A in Chat mode, B and D now; A's Agent mode needs a client for its event stream (3.3a), and C comes with Phase 4.
+- **Why:**
+  - MLflow practice: `mlflow.genai.evaluate()` with the built-in judges and code scorers is the current evaluation path (DR-34), and it scores precomputed answers: the MLflow 3.18 docstring of `evaluate` gives `outputs` as an optional column of the data, "If this column is present, `predict_fn` must not be provided". The judges run inside `evaluate`, so each verdict and its rationale is an assessment on the answer's trace in the experiment, where the variants are compared.
+  - A technical and quota reason for two steps: a Genie answer costs about 0.7 to 1.3 DBU (3.1b), so a full run of A costs as much as a day's heavy job, and scoring must be able to run again (a judge that gave no verdict, a scorer fixed) without asking again. With a `predict_fn`, `evaluate` would also ask with its worker pool, ten at a time by default, ten Genie questions at once on the one warehouse, and each answer's latency would include the others'.
+  - A Free Edition reason for the stop: past the daily limit, compute is shut down "for the rest of the day" (CLAUDE.md), so every later question would fail in seconds and count against a variant that did nothing wrong. In the three tuning rounds all 90 of Genie's answers completed (3.3), so three failures in a row point to the workspace, not the variant.
+  - Unscored rather than failed: a judge that gives no verdict is the evaluation's failure, not the variant's, and DR-60 asks for counts that say what they rest on.
+  - The owner's identity: Genie Agents and Genie One answer as the user who asks, and Genie's MCP tools never run for a service principal (CLAUDE.md); the judges are verified from the workstation with the owner's profile (3.2a). The evaluation job, run as the owner, comes with the weekly workflow.
+  - Latency from the ask step: a stored answer's trace is made when it is scored and takes no time (3.5a).
+  - Answers outside the repository: they quote the procurement documents, which are never committed; MLflow keeps them in the workspace.
+- **Rejected:**
+  - A `predict_fn` that asks the variant inside `evaluate`: parallel questions, and asking again for every scoring. It would give real traces, which B's retrieval judges need; that is a limit below, not a reason to ask twice.
+  - The checks' pattern (DR-72), judging in the script and logging the stored verdicts with code scorers: the rationales would not be assessments on the traces, and the judges' retries and concurrency would be the script's own.
+  - Asking again the questions that failed: a second chance the other rows did not get.
+  - Asking from a serverless job now: the job with `run_as` the owner is verified for Genie's MCP tools (1.1d) but not for the Genie One service or the Genie API, and it comes with the weekly workflow.
+- **Limits:** `evaluate` from the workstation on the workspace's tracking server is not yet run (in a serverless job it is, 0.18); the first smoke run checks it. Stored answers make traces without spans, so B's `RetrievalGroundedness` and `RetrievalRelevance` find no retriever span and give nothing; B's passages are kept in each line (`retrieved`) for reading. A's Agent mode, the evaluation job and the weekly workflow are not built yet.
+- **Evidence:** 3.5a; `tests/test_run_eval.py`, `tests/test_scorers.py`. **Status:** Accepted, 9 December 2026: Claude's design within the plan of part 8, which the owner asked to build (D42).
 
 ## Paths not taken
 

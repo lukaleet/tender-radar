@@ -41,22 +41,25 @@ flowchart LR
 
 ## How it runs
 
-**The quality loop.** Full evaluation runs weekly in a serverless job, as the owner, so spans upload and user-auth tools run as a user (DR-30, DR-34). CI deploys the job with the owner as `run_as`, which works because `tender-radar-ci` is a workspace admin (D12, DR-38); the job approves Genie's MCP tool per session from code (0.19h). Deploys run a smoke subset.
+**The quality loop.** `eval/run_eval.py` asks one variant the frozen set, one question at a time, as the owner, and stores the answers; then it scores the stored answers with `mlflow.genai.evaluate()` in the experiment `tender-radar-eval`, so scoring can run again without asking again (DR-86). Until the evaluation job exists it runs from the workstation with the owner's profile. Full evaluation runs weekly in a serverless job, as the owner, so spans upload and user-auth tools run as a user (DR-30, DR-34). CI deploys the job with the owner as `run_as`, which works because `tender-radar-ci` is a workspace admin (D12, DR-38); the job approves Genie's MCP tool per session from code (0.19h). Deploys run a smoke subset.
 
 ```mermaid
 flowchart TD
     W["eval.yml, weekly<br/>GitHub Actions"] --> J["Serverless evaluation job<br/>run_as the owner (D12)"]
-    DS[("UC evaluation dataset<br/>91 frozen questions, eval/datasets")] --> J
-    RQ[("gold tables and metric views<br/>reference queries run when scoring")] --> E
-    J --> A["A: Genie Agent<br/>Chat mode and Agent mode,<br/>approvals answered per session"]
-    J --> B["B: classic RAG chain"]
-    J --> C["C: the agent graph, in process"]
-    J --> D["D: Genie One MCP"]
-    A --> E["mlflow.genai.evaluate, eval/scorers.py<br/>Correctness and ExpectationsGuidelines on Llama 4 Maverick,<br/>code rules for tender lists and numbers"]
-    JC["judge check<br/>38 known verdicts, eval/judges"] -->|"chooses the judge model"| E
-    B --> E
-    C --> E
-    D --> E
+    WS["the workstation, as the owner<br/>until the job exists"] --> RA
+    J --> RA["eval/run_eval.py ask<br/>one question at a time, frozen hash checked"]
+    DS[("eval/datasets: 91 frozen questions<br/>merged into a UC evaluation dataset in the job")] --> RA
+    RQ[("gold tables and metric views<br/>reference queries run before asking")] --> RA
+    RA --> A["A: Genie Agent<br/>Chat mode; Agent mode to come,<br/>approvals answered per session"]
+    RA --> B["B: classic RAG chain"]
+    RA --> C["C: the agent graph, in process"]
+    RA --> D["D: Genie One MCP"]
+    A --> ST[("stored answers with their reference rows<br/>outside the repository")]
+    B --> ST
+    C --> ST
+    D --> ST
+    ST --> E["eval/run_eval.py score: mlflow.genai.evaluate, eval/scorers.py<br/>Correctness and ExpectationsGuidelines on Llama 4 Maverick,<br/>code rules for tender lists and numbers"]
+    JC["judge check<br/>42 known verdicts, eval/judges"] -->|"chooses the judge model"| E
     E --> R[("MLflow experiment runs<br/>and gold eval tables")]
     E --> LM["LoggedModel for the commit<br/>traces linked"]
     R --> LS["Labeling session<br/>expert reviews failures"]
@@ -164,6 +167,8 @@ Reported beside the pass: reference tenders found and others named; whether a fa
 
 **The judges, checked first.** Both judges run on `system.ai.llama-4-maverick`. It was chosen by a check of 38 answers with known verdicts (`eval/judges/`), right and wrong, mostly Polish answers against English facts, run twice on three models against a bar written before the first run: Llama 4 Maverick agreed with all 38 in both runs; gpt-oss-120b accepted a three-year look-back for a requirement of four, twice; Qwen 3.5 refused a rounded sum, and the workspace's rate limit refused four of its calls (3.2a). No Claude model is served here. Multi-turn judges (such as `ConversationCompleteness`) score whole sessions once the agent is conversational.
 
+**The runner** (`eval/run_eval.py`, [DR-86](../decisions.md#dr-86-the-evaluation-runner-ask-once-score-the-stored-answers-in-mlflow)). `ask` checks the set's hash against `frozen.json`, runs the reference queries, then asks each question of one variant in turn and writes a line per answer: the answer as the scorers read it, the variant's own words, its SQL or passages, its time, and the reference rows its expectations came from. Three questions in a row with no answer stop the run, as that is the workspace (a quota stop) rather than the variant, and `--resume` asks the rest. `score` passes the stored answers to `mlflow.genai.evaluate()` as `outputs`, which MLflow scores with no `predict_fn`; the judges run there, four calls at a time, a passing failure tried again, and skip a row with no answer, which fails. A row whose judge gives no verdict is counted as unscored. The run's metrics are the counts with their intervals, its artifacts the report and the reference rows; `compare` pairs two runs with the sign test. Stored answers give traces without spans, so B's retrieval judges have nothing to read until B is asked through a traced `predict_fn` or its trace is stored with the answer.
+
 ### Component checks before the agent
 
 Three parts that the agent depends on, and the evaluation's own judges, are checked on their own, scored by rule, before they are used. Each check's rules live in its script, and the job `tender-radar-checks` logs every check to MLflow 3 (DR-72):
@@ -219,6 +224,7 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 | An evaluation set on held-out tenders, with reference queries for discovery and analytics, frozen by hash, and a tuning set apart | Frozen values, stale within days; numbers from gold tables; the tool test's tenders, on which the descriptions were tuned | [DR-82](../decisions.md#dr-82-the-evaluation-set-held-out-tenders-reference-queries-frozen-by-hash) |
 | The fit scorer and the tool descriptions checked by rule-scored scripts before the agent exists | Waiting for the evaluation set; an LLM judge where the expected answer is known | [DR-65](../decisions.md#dr-65-fit-scoring-measured-against-blind-labels-and-instructions-v2), [DR-66](../decisions.md#dr-66-tool-descriptions-tried-on-models-before-the-agent-exists) |
 | The component checks logged to MLflow 3 by a serverless job, the scripts' rules as code scorers, the labels as evaluation datasets | Results in the docs only; running from the workstation, where datasets need Databricks Connect; rewriting the frozen rules; the fit and extraction instructions in the Prompt Registry, which SQL tasks cannot load | [DR-72](../decisions.md#dr-72-the-component-checks-in-mlflow-3-rules-as-code-scorers-labels-as-evaluation-datasets) |
+| Ask once and store the answers, then score them with `mlflow.genai.evaluate()`, the judges inside it | A `predict_fn` that asks inside `evaluate` (ten at a time, and again for every scoring); judging in the script and logging stored verdicts, as the checks do | [DR-86](../decisions.md#dr-86-the-evaluation-runner-ask-once-score-the-stored-answers-in-mlflow) |
 | `tender-radar-ci` a workspace admin, so the evaluation job runs as the owner | Scoring the user-identity parts from runs the owner starts by hand | [DR-38](../decisions.md#dr-38-jobs-that-need-a-user-identity-when-ci-deploys) |
 | One bundle deploys everything, the agent app included | `agentbricks deploy`; clicking resources together in the UI | [DR-08](../decisions.md#dr-08-one-bundle-deploys-everything-the-agent-app-included) |
 | A workspace service principal with a short-lived OAuth secret | The owner's personal access token; OIDC federation (not available) | [DR-10](../decisions.md#dr-10-how-ci-authenticates) |
@@ -231,11 +237,12 @@ User-auth tools run as whoever calls the endpoint: called with the owner's OAuth
 - Secretless CI needs account-level OIDC federation, which Free Edition lacks; the local `tender-radar-ci` secret expires on 2 January 2027 and is renewed before then.
 - Not yet checked: a service principal calling the agent endpoint; the CI principal deploying the AI Search, Lakebase, Genie Agent, model service, app and dashboard resources; whether the principal also exists at account level.
 - Genie questions are the largest quota item, about 0.7 to 1.3 DBU each (3.1b), so variants A and D run only in the weekly evaluation, each Genie variant on its own day.
+- The runner's `score` has not yet run against the workspace's tracking server, only on a local MLflow store with the code scorers (3.5a); the first smoke run checks it. Stored answers give traces without spans, so B's retrieval judges give nothing yet (DR-86).
 - About 80 questions show large differences between variants only; a small one, within a category of 16, cannot be told from noise (DR-60).
 - The fit labels and the tool-choice questions are Claude's, and no person has checked them (DR-65, DR-66). The fit scorer's level for a single notice moves between runs at temperature 0 (50 of 60 the same), so a fit comparison needs paired items and more than a few differences.
 
 ## Status and code
 
-- Built: pull-request CI (1.6) in [build-plan.md](../build-plan.md#phase-1-data-foundation); the fit and tool-choice checks (2.6, 2.7, DR-65, DR-66), and the component checks in MLflow 3, first run on 7 December 2026 (2.8, 2.8a, DR-72); the evaluation set and the tuning set, frozen on 8 December 2026 (3.1, DR-82); the scorers and the judge check (3.2, DR-83); the Genie Agent, built and in tuning (3.3, DR-84); the code of variants B and D, not yet run (3.4, DR-85). To build: the evaluation runner and the variants' runs (3.5) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines), variant C scored in process (4.8) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c), `deploy.yml`, the weekly evaluation, monitoring and the write-up (5.1 to 5.4) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up).
-- Code: `.github/workflows/ci.yml`; `scripts/check_docs.py`; the component checks in `eval/fit/`, `eval/tools/`, `eval/extraction/` and `eval/checks.py`, with `resources/checks_job.yml`; the evaluation and tuning sets and their check in `eval/datasets/`; the scorers in `eval/scorers.py` and the judge check in `eval/judges/`; the variants in `eval/variants/` (`genie_agent.py`, `rag.py`, `genie_one.py`) and the tuning runner `eval/tune.py`; from Phase 3, `eval/run_eval.py`, `eval.yml` and `deploy.yml`.
-- Evidence: B10 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.16 and 0.18 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.19a to 0.19j in [round 5](../spike-results.md#round-5-a-service-principal-for-ci-3-december-2026); 1.6a in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.8a in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026); 3.1a, 3.1b, 3.2a, 3.3a to 3.3c and 3.4a in [Phase 3 findings](../spike-results.md#phase-3-findings-while-building-8-december-2026).
+- Built: pull-request CI (1.6) in [build-plan.md](../build-plan.md#phase-1-data-foundation); the fit and tool-choice checks (2.6, 2.7, DR-65, DR-66), and the component checks in MLflow 3, first run on 7 December 2026 (2.8, 2.8a, DR-72); the evaluation set and the tuning set, frozen on 8 December 2026 (3.1, DR-82); the scorers and the judge check (3.2, DR-83); the Genie Agent, built and in tuning (3.3, DR-84); the code of variants B and D, not yet run (3.4, DR-85); the evaluation runner's code, for A in Chat mode, B and D, not yet run on the workspace (3.5, DR-86). To build: the variants' runs, A's Agent mode, the evaluation job and `eval.yml` (3.5) in [Phase 3](../build-plan.md#phase-3-evaluation-set-and-baselines), variant C scored in process (4.8) in [Phase 4](../build-plan.md#phase-4-the-just-in-time-agent-variant-c), `deploy.yml`, the weekly evaluation, monitoring and the write-up (5.1 to 5.4) in [Phase 5](../build-plan.md#phase-5-ship-and-write-up).
+- Code: `.github/workflows/ci.yml`; `scripts/check_docs.py`; the component checks in `eval/fit/`, `eval/tools/`, `eval/extraction/` and `eval/checks.py`, with `resources/checks_job.yml`; the evaluation and tuning sets and their check in `eval/datasets/`; the scorers in `eval/scorers.py` and the judge check in `eval/judges/`; the variants in `eval/variants/` (`genie_agent.py`, `rag.py`, `genie_one.py`), the tuning runner `eval/tune.py` and the evaluation runner `eval/run_eval.py`; to come, `eval.yml` and `deploy.yml`.
+- Evidence: B10 in [round 2](../spike-results.md#round-2-items-the-first-round-left-unverified-2-december-2026); 0.16 and 0.18 in [round 3](../spike-results.md#round-3-remaining-phase-0-checks-3-december-2026); 0.19a to 0.19j in [round 5](../spike-results.md#round-5-a-service-principal-for-ci-3-december-2026); 1.6a in [Phase 1 findings](../spike-results.md#phase-1-findings-while-building-3-december-2026); 2.8a in [Phase 2 findings](../spike-results.md#phase-2-findings-while-building-4-december-2026); 3.1a, 3.1b, 3.2a, 3.3a to 3.3d, 3.4a and 3.5a in [Phase 3 findings](../spike-results.md#phase-3-findings-while-building-8-december-2026).

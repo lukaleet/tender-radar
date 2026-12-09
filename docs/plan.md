@@ -198,7 +198,7 @@ tender-radar/
 │   └── semantics/              # metric views, Domain and certification tags (SQL the semantics job runs), the glossary Page, genie/ (the Genie Agent's builder, JSON and tuning log), later the dashboard JSON
 ├── agent/                      # created by `agentbricks init --framework langgraph` (default template)
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
-├── eval/                       # labels, the component checks (fit, tools, extraction) and checks.py, which logs them to MLflow 3; the evaluation and tuning sets (datasets/), the scorers and the judge check (judges/), the variants (variants/) and the tuning runner (tune.py); from Phase 3 run_eval.py
+├── eval/                       # labels, the component checks (fit, tools, extraction) and checks.py, which logs them to MLflow 3; the evaluation and tuning sets (datasets/), the scorers and the judge check (judges/), the variants (variants/), the tuning runner (tune.py) and the evaluation runner (run_eval.py)
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
 ├── tests/                      # unit tests for src/ (the parsers, reference data, job SQL), with redacted fixtures
 ├── docs/                       # plan.md (this overview), architecture/ (a document per part, the diagram's source), decisions, build plan, spike results, company profile

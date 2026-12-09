@@ -322,11 +322,18 @@ def expectations_for(item: dict, reference: list[dict] | None = None, aliases=No
     return out
 
 
-def assess(answer: str, exp: dict, exists: Callable[[set[str]], set[str]] | None = None) -> dict:
-    """Every code assessment for one answer, by its category."""
+def assess(
+    answer: str,
+    exp: dict,
+    exists: Callable[[set[str]], set[str]] | None = None,
+    words: str | None = None,
+) -> dict:
+    """Every code assessment for one answer, by its category. The language is judged on the
+    variant's own words when they are given apart from the tables it shows (`words`), as a
+    table of Polish names would make an English answer look Polish."""
     category, aliases = exp["category"], exp.get("aliases")
     out: dict[str, object] = {}
-    lang = answer_language(answer)
+    lang = answer_language(answer if words is None else words)
     if lang:
         out["same_language"] = lang == exp["language"]
     if category == "discovery":
@@ -402,6 +409,12 @@ def answer_text(outputs) -> str:
     return str(outputs or "")
 
 
+def answered(outputs) -> bool:
+    """False for a stored answer whose variant gave none (an error, a timeout, a turn that did
+    not complete): the runner fails such a row whatever a judge would say, so none is asked."""
+    return not isinstance(outputs, dict) or outputs.get("status", "COMPLETED") == "COMPLETED"
+
+
 # A judge call that failed for one of these reasons is tried again rather than counted: the
 # rate limit refused it (3.2a), or the CLI token could not be refreshed in time (3.3d).
 TRANSIENT = ("REQUEST_LIMIT_EXCEEDED", "429", "cannot get access token")
@@ -409,6 +422,24 @@ TRANSIENT = ("REQUEST_LIMIT_EXCEEDED", "429", "cannot get access token")
 
 def transient(error: str | None) -> bool:
     return bool(error) and any(s in error for s in TRANSIENT)
+
+
+def retrying(judge, tries: int = 4, wait: float = 15, **kwargs):
+    """A judge's Feedback, the call tried again while it fails for a passing reason."""
+    import time
+
+    for attempt in range(tries):
+        last = attempt == tries - 1
+        try:
+            fb = judge(**kwargs)
+        except Exception as e:
+            if last or not transient(f"{type(e).__name__}: {e}"):
+                raise
+        else:
+            if last or not (fb.error and transient(str(fb.error))):
+                return fb
+        time.sleep(wait * 2**attempt)
+    raise AssertionError("unreachable")
 
 
 def as_response(guideline: str) -> str:
@@ -420,7 +451,8 @@ def as_response(guideline: str) -> str:
 
 
 def judges(model: str = JUDGE_MODEL):
-    """The two judges, each run only on rows with its expectation."""
+    """The two judges, each run only on answered rows with its expectation, a call that fails
+    for a passing reason tried again (retrying)."""
     from mlflow.genai.scorers import Correctness, ExpectationsGuidelines, scorer
 
     correctness_judge = Correctness(model=model)
@@ -428,9 +460,10 @@ def judges(model: str = JUDGE_MODEL):
 
     @scorer(name="correctness")
     def correctness(inputs, outputs, expectations):
-        if not expectations.get("expected_facts"):
+        if not expectations.get("expected_facts") or not answered(outputs):
             return None
-        return correctness_judge(
+        return retrying(
+            correctness_judge,
             inputs=inputs,
             outputs=answer_text(outputs),
             expectations={"expected_facts": expectations["expected_facts"]},
@@ -438,9 +471,10 @@ def judges(model: str = JUDGE_MODEL):
 
     @scorer(name="behaviour")
     def behaviour(inputs, outputs, expectations):
-        if not expectations.get("guidelines"):
+        if not expectations.get("guidelines") or not answered(outputs):
             return None
-        return behaviour_judge(
+        return retrying(
+            behaviour_judge,
             inputs=inputs,
             outputs=answer_text(outputs),
             expectations={"guidelines": [as_response(g) for g in expectations["guidelines"]]},
@@ -456,25 +490,31 @@ def rules(exists: Callable[[set[str]], set[str]] | None = None):
 
     @scorer(name="rules")
     def run(outputs, expectations):
-        found = assess(answer_text(outputs), expectations, exists)
+        words = outputs.get("words") if isinstance(outputs, dict) else None
+        found = assess(answer_text(outputs), expectations, exists, words)
         return [Feedback(name=k, value=v) for k, v in found.items()]
 
     return run
 
 
 def usage():
-    """Latency and tokens from the trace, when the variant left one."""
+    """Latency and tokens: as the runner measured them when it asked (`seconds`,
+    `total_tokens` in the outputs), else from the trace. A stored answer's trace is made when
+    it is scored and takes no time, so its timing says nothing."""
     from mlflow.entities import Feedback
     from mlflow.genai.scorers import scorer
 
     @scorer(name="usage")
-    def run(trace):
-        if trace is None:
-            return None
+    def run(outputs, trace):
+        stored = outputs if isinstance(outputs, dict) else {}
+        seconds, tokens = stored.get("seconds"), stored.get("total_tokens")
+        if seconds is None and trace is not None and trace.info.execution_time_ms:
+            seconds = trace.info.execution_time_ms / 1000
+        if tokens is None and trace is not None:
+            tokens = (trace.info.token_usage or {}).get("total_tokens")
         out = []
-        if trace.info.execution_time_ms is not None:
-            out.append(Feedback(name="latency_s", value=trace.info.execution_time_ms / 1000))
-        tokens = (trace.info.token_usage or {}).get("total_tokens")
+        if seconds is not None:
+            out.append(Feedback(name="latency_s", value=seconds))
         if tokens is not None:
             out.append(Feedback(name="total_tokens", value=tokens))
         return out or None

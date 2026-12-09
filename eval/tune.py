@@ -101,15 +101,19 @@ def expectations(item: dict, rows: list[dict], aliases: dict[str, str]) -> dict:
 
 
 def aliases_for(tenders: set[str], profile: str) -> dict[str, str]:
-    """Earlier version to current version, for the tenders the references name."""
+    """Earlier version to current version, for the tenders the rows and references name, also
+    when a named number is itself an earlier version, replaced after the row was written."""
     from eval.datasets.check import query
 
+    tenders = {t for t in tenders if re.fullmatch(r"\d{1,7}-20\d\d", t or "")}
     if not tenders:
         return {}
     listed = ", ".join(f"'{t}'" for t in sorted(tenders))
     rows = query(
         "SELECT DISTINCT publication_number, earlier_versions "
-        f"FROM tender_radar_gold.tenders.tender_lots WHERE publication_number IN ({listed})",
+        "FROM tender_radar_gold.tenders.tender_lots "
+        f"WHERE publication_number IN ({listed}) "
+        f"OR arrays_overlap(earlier_versions, array({listed}))",
         profile,
     )
     out = {}
