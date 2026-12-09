@@ -2,6 +2,11 @@
 # Genie runs (about 0.7 to 1.3 DBU a question, 3.1b), each after the day's ingest update and
 # its jobs. Signs in as tender-radar-ci, the first workflow to read its secret (D15), and
 # starts the job tender-radar-eval, which runs as the owner.
+#
+# The schedule is switched on by the repository variable EVAL_SCHEDULE (on): until then, and
+# whenever it is set to anything else, a scheduled run is skipped and only runs started by hand
+# go ahead, so a merge to main starts no spending and a quota-tight week can be skipped
+# without a commit (gh variable set EVAL_SCHEDULE --body on, or off).
 name: eval
 
 on:
@@ -34,6 +39,7 @@ concurrency:
 
 jobs:
   evaluate:
+    if: github.event_name != 'schedule' || vars.EVAL_SCHEDULE == 'on'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     environment: eval
@@ -59,7 +65,7 @@ jobs:
           esac
           search=no
           if [ "$variant" = B ] || [ "$mode" = agent ]; then search=yes; fi
-          # Until the owner adds the eval environment's secrets, the run does nothing.
+          # Without the eval environment's secrets, the run does nothing.
           configured=yes
           if [ -z "$DATABRICKS_CLIENT_SECRET" ]; then
             configured=no
