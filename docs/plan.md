@@ -114,7 +114,7 @@ Phase 0, third round (3 December 2026; evidence in `spike-results.md`):
 | Genie Agent volumes | Beta | Refused here: attaching a Volume to a Genie Agent fails with `REQUIRED_MODEL_NOT_AVAILABLE` | Not used; variant A+ dropped |
 | Genie Ontology | GA since 11 November 2026 | Available; empty until assets exist | Business context for Genie: certified metric views, a Domain and a glossary Page |
 | Genie Agent mode and MCP connections on a Genie Agent | Agent mode API enabled here; `system.ai.dbsql` is Beta | Verified: `system.ai.dbsql` and a Unity Gateway MCP service both reached the index (0.17e, 0.17f) | Document text search in the Genie Agent, Agent mode only (D9b) |
-| Genie One MCP server | Beta | Verified on; Genie One answered a tender question from the silver table | Variant D, the workspace-wide door, and asking Tender Radar from Claude or ChatGPT |
+| Genie One MCP server | GA as the Unity Gateway MCP service `system.ai.genie_one_mcp`; the Beta endpoint `/api/2.0/mcp/genie` ended on 30 November 2026 ([Genie One MCP](https://docs.databricks.com/aws/en/agents/mcp-tools/genie-mcp), updated 25 November 2026) | Verified on; Genie One answered a tender question from the silver table, and the service's `tools/list` answered on 9 December 2026 (3.4a) | Variant D, the workspace-wide door, and asking Tender Radar from Claude or ChatGPT |
 | Lakebase | Included in Free Edition, one project | Verified from the bundle with scale-to-zero (suspend at least 300 s, minimum 1 CU) | The agent's run state, sessions and long-term memory |
 | Managed agent memory and agent sessions | Beta | Off, and a Free Edition user cannot switch it on | Replaced by the self-managed pattern on the Lakebase project, which Databricks lists as legacy: a fallback, recorded in DR-26 and DR-27 |
 | `ai_prep_search` | Beta | Verified on a real SWZ and in the serverless pipeline (0.3, 0.4); table-heavy DOCX chunks run long, up to 18,900 characters | Context-enriched chunks, version pinned; fallback: chunk by section header in SQL |
@@ -195,10 +195,10 @@ tender-radar/
 │   ├── jobs/                   # what the jobs run: fit scoring (fit_scoring.sql), the documents job (documents.py) and gold tender_requirements (requirements.sql)
 │   ├── sql/agent_tools/        # UC table functions: tenders_find, tenders_get
 │   ├── sql/genie/              # search_documents, for the Genie Agent's Agent mode
-│   └── semantics/              # metric views, Domain and certification tags (SQL the semantics job runs), the glossary Page, Genie Agent and dashboard JSON
+│   └── semantics/              # metric views, Domain and certification tags (SQL the semantics job runs), the glossary Page, genie/ (the Genie Agent's builder, JSON and tuning log), later the dashboard JSON
 ├── agent/                      # created by `agentbricks init --framework langgraph` (default template)
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
-├── eval/                       # labels, the component checks (fit, tools, extraction) and checks.py, which logs them to MLflow 3; the evaluation and tuning sets (datasets/), the scorers and the judge check (judges/); from Phase 3 run_eval.py
+├── eval/                       # labels, the component checks (fit, tools, extraction) and checks.py, which logs them to MLflow 3; the evaluation and tuning sets (datasets/), the scorers and the judge check (judges/), the variants (variants/) and the tuning runner (tune.py); from Phase 3 run_eval.py
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
 ├── tests/                      # unit tests for src/ (the parsers, reference data, job SQL), with redacted fixtures
 ├── docs/                       # plan.md (this overview), architecture/ (a document per part, the diagram's source), decisions, build plan, spike results, company profile

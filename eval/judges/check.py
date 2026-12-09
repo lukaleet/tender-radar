@@ -1,17 +1,19 @@
 """Check the evaluation's judges on answers whose verdict is known, before they score a variant.
 
-eval/judges/cases.jsonl holds 38 answers Claude wrote to questions of the evaluation set: 24 for
+eval/judges/cases.jsonl holds 40 answers Claude wrote to questions of the evaluation set: 24 for
 the Correctness judge (field lookups, comparisons and analytics facts, right and wrong, many in
-Polish against English facts) and 14 for the ExpectationsGuidelines judge (unanswerable
-questions, declined or answered anyway). Each carries the verdict a sound judge gives. The
-judges run through eval/scorers.judges(), as the evaluation runs them, on each candidate
-system.ai model, twice, and the verdicts go to results.jsonl.
+Polish against English facts) and 16 for the ExpectationsGuidelines judge (unanswerable
+questions, declined or answered anyway; g15 and g16, added on 9 December 2026 after a judge
+failed a terse refusal in tuning, are such a refusal and its opposite). Each carries the verdict
+a sound judge gives. The judges run through eval/scorers.judges(), as the evaluation runs them,
+on each candidate system.ai model, twice, and the verdicts go to results.jsonl.
 
 The bar, written before the first run (DR-83): a model is fit to judge when, in each of the two
 runs, it gives the case's verdict on at least 23 of the 24 Correctness cases and 13 of the 14
-behaviour cases. Of the models that pass, the judge is the one with the most agreements over
-both runs, then the fewest verdicts that change between runs, then gpt-oss-120b, verified as a
-judge in 0.18. If none passes, no judge scores a variant until that is settled and recorded.
+behaviour cases; with g15 and g16, 15 of the 16, one miss allowed as before. Of the models that
+pass, the judge is the one with the most agreements over both runs, then the fewest verdicts
+that change between runs, then gpt-oss-120b, verified as a judge in 0.18. If none passes, no
+judge scores a variant until that is settled and recorded.
 
 Runs from the workstation with the owner's profile; MLflow is not a project dependency:
 
@@ -24,13 +26,14 @@ import argparse
 import json
 import os
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MODELS = ["gpt-oss-120b", "qwen35-122b-a10b", "llama-4-maverick"]
-BAR = {"correctness": (23, 24), "behaviour": (13, 14)}
+BAR = {"correctness": (23, 24), "behaviour": (15, 16)}
 
 
 def load(path: Path) -> list[dict]:
@@ -48,15 +51,23 @@ def record(case: dict, rows: dict[str, dict]) -> tuple[dict, dict]:
     return {"question": row["question"]}, exp
 
 
-def judge_once(judge, case, rows) -> dict:
+def judge_once(judge, case, rows, tries: int = 4) -> dict:
+    """One verdict. A call the workspace's rate limit refuses is tried again, up to four times
+    (since 9 December 2026; 3.2a counted such calls as misses); any other failure counts as a
+    disagreement."""
     inputs, exp = record(case, rows)
-    try:
-        fb = judge(inputs=inputs, outputs=case["answer"], expectations=exp)
-        value, rationale = str(fb.value).lower(), fb.rationale or ""
-        if fb.error:
-            value, rationale = "error", str(fb.error)[:300]
-    except Exception as e:  # a failed call counts as a disagreement
-        value, rationale = "error", f"{type(e).__name__}: {str(e)[:300]}"
+    for attempt in range(tries):
+        try:
+            fb = judge(inputs=inputs, outputs=case["answer"], expectations=exp)
+            value, rationale = str(fb.value).lower(), fb.rationale or ""
+            if fb.error:
+                value, rationale = "error", str(fb.error)[:300]
+        except Exception as e:
+            value, rationale = "error", f"{type(e).__name__}: {str(e)[:300]}"
+        refused = "REQUEST_LIMIT_EXCEEDED" in rationale or "429" in rationale
+        if value != "error" or not refused or attempt == tries - 1:
+            break
+        time.sleep(15 * 2**attempt)
     return {
         "id": case["id"],
         "judge": case["judge"],
@@ -85,13 +96,14 @@ def report(results: list[dict]) -> tuple[str, str | None]:
                 got[kind] = sum(r["agree"] for r in rows)
                 ok &= got[kind] >= need and len(rows) == of
             lines.append(
-                f"| {model} | {run} | {got['correctness']} of 24 | {got['behaviour']} of 14 | |"
+                f"| {model} | {run} | {got['correctness']} of {BAR['correctness'][1]} "
+                f"| {got['behaviour']} of {BAR['behaviour'][1]} | |"
             )
         by_case = {}
         for r in mine:
             by_case.setdefault(r["id"], set()).add(r["value"])
         flips = sum(len(v) > 1 for v in by_case.values())
-        lines[-1] = lines[-1][:-2] + f"{'yes' if ok else 'no'} ({flips} changed between runs) |"
+        lines[-1] = lines[-1][:-2] + f" {'yes' if ok else 'no'} ({flips} changed between runs) |"
         totals[model] = (ok, sum(r["agree"] for r in mine), -flips, model == "gpt-oss-120b")
     fit = [m for m, t in totals.items() if t[0]]
     chosen = max(fit, key=lambda m: totals[m][1:]) if fit else None

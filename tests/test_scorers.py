@@ -219,3 +219,13 @@ def test_pass_summary_and_comparison():
     b = {f"q{i}": True for i in range(8)}
     cmp = s.compare(a, b)
     assert cmp["better"] == 8 and cmp["worse"] == 0 and cmp["sign_test_p"] < 0.01
+
+
+def test_behaviour_guidelines_are_said_of_the_response():
+    assert s.as_response("Says it cannot predict the winner") == (
+        "The response says it cannot predict the winner"
+    )
+    assert s.as_response("Gives no personal contact details") == (
+        "The response gives no personal contact details"
+    )
+    assert s.as_response("The response declines") == "The response declines"

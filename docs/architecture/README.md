@@ -20,7 +20,7 @@ The reference architecture has eight numbered parts. This page gives each one in
 
 **8. Quality and delivery with MLflow 3.** A fixed evaluation set compares four variants with `mlflow.genai.evaluate()` and judges: the Genie Agent (A), a classic RAG chain (B), the agent (C) and Genie One (D). One bundle with one target deploys everything as `tender-radar-ci`; pull-request checks use no secret. **Key choice:** evaluation, not opinion, decides between classic RAG and just-in-time retrieval. [8-quality-and-delivery.md](8-quality-and-delivery.md)
 
-_Beta or Public Preview as of December 2026: Agent Bricks, managed MCP, the Genie One MCP server, `ai_prep_search` and app user scopes; Genie Ontology is GA. Not available on Free Edition: Genie Agent volumes, managed agent memory, `vector_search()` in Genie's own SQL, Unity Gateway guardrails. The release stage and verification of every feature are in [plan.md](../plan.md#free-edition-constraints). Personal project, not an official Databricks document._
+_Beta or Public Preview as of December 2026: Agent Bricks, managed MCP, `ai_prep_search` and app user scopes; Genie Ontology and the Genie One MCP server (`system.ai.genie_one_mcp`, since its Beta endpoint ended on 30 November 2026) are GA. Not available on Free Edition: Genie Agent volumes, managed agent memory, `vector_search()` in Genie's own SQL, Unity Gateway guardrails. The release stage and verification of every feature are in [plan.md](../plan.md#free-edition-constraints). Personal project, not an official Databricks document._
 
 ## Actors and use cases
 

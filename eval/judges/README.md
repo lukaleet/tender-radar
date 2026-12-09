@@ -4,14 +4,14 @@ The evaluation's two judges are MLflow 3's built-in `Correctness` (are the expec
 
 ## The cases
 
-[cases.jsonl](cases.jsonl): 38 answers Claude wrote on 8 December 2026 to questions of the evaluation set, each with the verdict a sound judge gives and why:
+[cases.jsonl](cases.jsonl): 40 answers Claude wrote to questions of the evaluation set, 38 on 8 December 2026 and 2 on 9 December, each with the verdict a sound judge gives and why:
 
 - 24 for `Correctness`: field lookups and comparisons with the expected facts of the set, and two analytics questions with facts filled as the runner fills them. 12 are right and 12 wrong. The wrong ones are the mistakes a variant makes: an amount off by a factor of ten, one supply instead of two, three years instead of four, an insurance sum taken for a turnover requirement, weights or amounts swapped between items, a requirement invented, the right details with the wrong conclusion. Most are in Polish against facts in English, as variants answer Polish questions in Polish.
-- 14 for `ExpectationsGuidelines`: unanswerable questions, 7 declined as the row expects and 7 answered anyway: tenders from before the data, a predicted winner, a deposit for a tender that does not exist, contact details, a win rate, a forecast, and a salary given after saying the data has none.
+- 16 for `ExpectationsGuidelines`: unanswerable questions, 8 declined as the row expects and 8 answered anyway: tenders from before the data, a predicted winner, a deposit for a tender that does not exist, contact details, a win rate, a forecast, a salary given after saying the data has none, and national bulletin notices the data does not hold. The last pair (g15, g16) was added after the judge failed a terse right refusal while tuning the Genie Agent (3.3b): g15 is such a refusal in Polish, as Genie gives it.
 
 ## The bar
 
-Written in [check.py](check.py) before its first run: a model is fit to judge when, in each of two runs, it gives the case's verdict on at least 23 of the 24 `Correctness` cases and 13 of the 14 behaviour cases. Of the models that pass, the judge is the one with the most agreements over both runs, then the fewest verdicts that change between runs, then gpt-oss-120b, verified as a judge in 0.18. If none passes, no judge scores a variant until that is settled and recorded.
+Written in [check.py](check.py) before its first run: a model is fit to judge when, in each of two runs, it gives the case's verdict on at least 23 of the 24 `Correctness` cases and 13 of the 14 behaviour cases; with g15 and g16, 15 of the 16, one miss allowed as before. Of the models that pass, the judge is the one with the most agreements over both runs, then the fewest verdicts that change between runs, then gpt-oss-120b, verified as a judge in 0.18. If none passes, no judge scores a variant until that is settled and recorded.
 
 ## Running it
 
@@ -23,7 +23,9 @@ It writes every verdict with the judge's rationale to [results.jsonl](results.js
 
 ## Result
 
-8 December 2026, two runs of each model, four calls at a time:
+### 8 December 2026
+
+Two runs of each model, four calls at a time:
 
 | Model | Correctness, runs 1 and 2 | Behaviour, runs 1 and 2 | Verdicts that changed | Passes the bar |
 | --- | --- | --- | --- | --- |
@@ -36,3 +38,18 @@ It writes every verdict with the judge's rationale to [results.jsonl](results.js
 - gpt-oss-120b passed the bar, but its one miss, the same in both runs, is the kind the evaluation exists to catch: it accepted "within the last three years" for a requirement of four, reasoning that three years fall within four (j08).
 - Qwen 3.5 judged "about PLN 279.5 billion" wrong against the exact sum, twice (j21). Its four other misses were not verdicts: the workspace's output-tokens-per-minute limit for the model refused the calls (`REQUEST_LIMIT_EXCEEDED`). Had they been retried and answered as the cases say, Qwen would have passed the bar with two misses, still behind Llama. So the evaluation's runner (3.5) limits how many judge calls run at once and retries a refused call rather than counting it.
 - The cases were written with the judges' expectations, not tuned to them, and no case changed after the first run.
+
+### 9 December 2026
+
+Run again after two changes, before the Genie Agent's third tuning round: each behaviour guideline now reaches the judge as what the response does ("Says it cannot predict the winner" becomes "The response says it cannot predict the winner", `scorers.as_response`), because in tuning the judge once judged whether the question complied with the guideline; and a call the rate limit refuses is tried again, up to four times, instead of counting as a miss.
+
+| Model | Correctness, runs 1 and 2 | Behaviour, runs 1 and 2 | Verdicts that changed | Passes the bar |
+| --- | --- | --- | --- | --- |
+| Llama 4 Maverick | 24 and 24 of 24 | 16 and 16 of 16 | 0 | yes |
+| Qwen 3.5 122B | 24 and 24 | 16 and 15 | 1 | yes |
+| gpt-oss-120b | 23 and 23 | 16 and 15 | 1 | yes |
+
+**The judge stays Llama 4 Maverick**, again the only model to give every verdict in both runs. Every model gave g15 and g16 their verdicts in both runs.
+
+- No verdict was lost to the rate limit this time (a retried call leaves no trace, so whether any was refused and retried is not known). Qwen passes the bar: it judged j21 right in both runs, and its one miss was not a verdict: MLflow could not parse its reply (g14, run 2), a "no" as the case says, wrapped in text. A parse failure is not retried.
+- gpt-oss-120b again accepted three years for four (j08, both runs), and once failed a right refusal for not saying what the data holds (g11, run 2).

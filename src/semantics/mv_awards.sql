@@ -44,10 +44,10 @@ dimensions:
     synonyms: [category, sector name]
   - name: Contract nature
     expr: contract_nature
-    comment: services, supplies or works
+    comment: Lowercase code. services (usługi), supplies (dostawy) or works (roboty budowlane)
   - name: Procedure type
     expr: procedure_type
-    comment: eForms procedure type code, for example open or neg-wo-call (negotiated without a call)
+    comment: eForms procedure type code. open is przetarg nieograniczony (open procedure), restricted is przetarg ograniczony, neg-w-call is negocjacje z ogłoszeniem (negotiation with a call), neg-wo-call is negocjacje bez ogłoszenia or zamówienie z wolnej ręki (negotiated without a call, only in award notices), comp-dial is dialog konkurencyjny, innovation is partnerstwo innowacyjne, oth-single and oth-mult are other procedures
   - name: Award month
     expr: "DATE_TRUNC('MONTH', publication_date)"
     comment: Month the result notice was published on TED

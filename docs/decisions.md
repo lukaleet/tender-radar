@@ -17,8 +17,8 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 | Semantics | DR-19 to DR-20, DR-56, DR-61 to DR-62, DR-74 to DR-76, DR-80 |
 | Search | DR-21 to DR-22, DR-77, DR-79 |
 | Agent | DR-23 to DR-30, DR-39, DR-64, DR-66, DR-81 |
-| Genie doors | DR-31 to DR-33, DR-58 |
-| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72, DR-82, DR-83 |
+| Genie doors | DR-31 to DR-33, DR-58, DR-84 |
+| Quality | DR-34 to DR-35, DR-60, DR-68, DR-72, DR-82 to DR-83, DR-85 |
 | Paths not taken | DR-36 to DR-37 |
 | Documentation | DR-40, DR-57 |
 
@@ -712,6 +712,30 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
 - **Rejected:** taking dashboards out of the diagram (part 7 would lose its third consumer of the metric views); a dashboard built by hand in the UI (outside the code; kept as the fallback if the resource fails here).
 - **Evidence:** the `dashboards` resource is in the v1.29.0 bundle schema (`file_path`, `warehouse_id`, `dataset_catalog`); not yet deployed in this workspace. **Status:** Accepted, 4 December 2026 (D19).
 
+### DR-84 The Genie Agent curated on the tuning set, scored by the evaluation's rules
+- **Decision:** The Genie Agent (variant A) is built from code and tuned on the tuning set only:
+  - `src/semantics/genie/build_space.py` writes `tender_radar.geniespace.json`, which the bundle's `genie_spaces` resource deploys as `tender-radar-ci`, with `CAN_MANAGE` for the owner. IDs come from each entry's key, so a rebuild changes only what changed, and every list is sorted as the API requires.
+  - Sources: the metric views `mv_tenders` and `mv_awards` for every number; `tender_lots` to list tenders; `tender_requirements` for requirements and award criteria; one join between the two tables; `tenders_find` and `tenders_get` as SQL functions (DR-31); in Agent mode, `system.ai.dbsql` with guidance to call `search_documents` (DR-32). Column settings hide the pipeline's review and identifier columns and switch on value matching for the coded dimensions.
+  - Curation, in the order the Genie skill recommends: descriptions first (a description per table, the data's own column comments), then example SQL, one per query shape the questions need (nine, each run on the warehouse before it is listed), and one text instruction under 2,000 characters, last, for what the data cannot say for itself.
+  - Nothing of either set in the Genie Agent: the examples and sample questions use tenders, buyers and slices neither set asks about, which a test checks, and the Genie Agent carries no benchmarks.
+  - Tuning runs the 30 tuning questions in Chat mode through the Conversation API as the owner (`eval/tune.py`, `eval/variants/genie_agent.py`) and scores each answer by its category's pass rule (DR-83). The answer scored is what the user sees: Genie's text with the result table below it. Field lookups and comparisons are judged against facts written from the reference query's rows by one fixed template, as the tuning set checks what a variant reads (D38). A change follows only from a failure whose cause it removes, in general terms, and is recorded in `src/semantics/genie/tuning.md`. Where a description lacked what the failure needed, it is fixed at its source, the metric view or the gold table, so Genie One and the dashboards read it too.
+  - `tenders_find` takes its dates as text and converts them itself (`try_to_date`, with a message for a text that is not a date): Genie refuses a SQL function with a DATE parameter (3.3a), and the UC functions MCP server already lists one as a plain string, so the agent sees the same types.
+  - `tenders_find` gains `published_to`: round 2 sent past periods to it with no end date, and the agent's tool cannot close a period either, having no other way to list tenders. A period that ends before today with the default `status => 'open'` lists only the tenders still open, and the last row's message says so. The tool test runs again with two period questions (3.3c).
+  - The behaviour judge reads each guideline as what the response does ("The response says ...", `scorers.as_response`), after it judged whether a question complied with a guideline (3.3b). The judge check gains such a terse refusal and its opposite (g15, g16) and runs again before the next round, with refused calls tried again (3.3c).
+- **Why:**
+  - Code, not the UI: the Genie Agent is a resource like every other (DR-08, DR-31), and the builder keeps the IDs and order rules the API checks out of hand edits.
+  - The tuning set only, and no benchmarks in the Genie Agent: tuning on the evaluation set would inflate variant A's score (P7), and benchmark questions stored in the Genie Agent are one export away from its instructions. Genie's own benchmark run rates an answer with an extra column as bad and compares result sets only, while the evaluation scores the text a user reads; tuning by the evaluation's rules makes a tuning gain one the evaluation can see.
+  - Descriptions before instructions: Databricks' Genie guidance puts metadata and example SQL ahead of text instructions, which apply to every question and are the hardest to test ([Curate an effective Genie Agent](https://docs.databricks.com/aws/en/genie/best-practices): text instructions "only as a last resort", and "a limited, focused set of instructions"). Two of the baseline's failures were codes no description named, which a fix at the source corrects for every door.
+  - Text dates rather than a second, Genie-only copy of `tenders_find`: one function with 17 parameters stays one; the agent sees exactly the schema it was measured with (2.7f).
+- **Rejected:**
+  - Genie Workbench and its Auto-Optimize (part 4): it takes one of the three app slots and an untested installer, and it tunes against benchmarks, which this Genie Agent does not carry; the runner covers what tuning needs.
+  - Benchmarks from the tuning set in the Genie Agent: Genie's rating differs from the evaluation's (extra columns, result sets only), and it would be a second score to reconcile.
+  - Agent mode for tuning: the tuning set has no text search rows, and Agent mode needs a tool approval per conversation and the search endpoint up (4 DBU an hour); it is measured in the evaluation (3.5).
+  - A `metric_views` list in the file: Genie stores metric views under `tables`, so the file does too and a redeploy changes nothing.
+  - Instructions naming a tuning question's buyer, tender or value: they would fit the tuning set rather than the kind of question.
+- **Limits:** 30 tuning questions show the kinds of failure, not a rate; the evaluation set measures variant A (3.5). Column value matching was switched on for the coded dimensions, but Genie still wrote values the data does not hold in the baseline; whether it is applied to metric views is not verified. The Genie Agent answers as the user who asks, so a user without `SELECT` on gold gets nothing; the owner is the only user. Genie questions cost about 0.7 to 1.3 DBU (3.1b), so a tuning round costs about 20 to 40 DBU.
+- **Evidence:** 3.3a to 3.3c; `tests/test_genie_space.py`, `tests/test_tune.py`; `src/semantics/genie/tuning.md`. **Status:** Accepted, 8 December 2026, with `published_to` and the judge's wording on 9 December: Claude's design within the plan of part 4, which the owner asked to build (D40).
+
 ## Quality
 
 ### DR-34 MLflow 3 end to end, evaluation in a serverless job
@@ -817,6 +841,23 @@ Status values: **Accepted**, **Open** (waiting for the owner), **Superseded** (w
   - Expected tool calls from the tool-choice questions for `ToolCallCorrectness`: those questions were tuned on and are not in the set (DR-82), so it judges whether the calls were reasonable.
 - **Limits:** The judge is one of the models the tool descriptions were tried on (DR-66). If variant B or C answers with Llama 4 Maverick, gpt-oss-120b, also within the bar, judges its rows too and both are reported, as a judge may favour its own model's answers. Claude wrote the cases, as it wrote the set; 38 cases catch gross judge errors, not error rates of a few percent. The text search rule reads the answer's order, and an answer with too few common words has no language and is left unscored on that check. On the workspace's rate limits the evaluation runs a few judge calls at a time and retries a refused one (3.5).
 - **Evidence:** 3.2a; `tests/test_scorers.py`, `tests/test_checks.py`. **Status:** Accepted, 8 December 2026: Claude's design within the plan of part 8, which the owner asked to build (D39).
+
+### DR-85 Variants B and D: a fixed RAG chain and Genie One through its MCP service
+- **Decision:** The two variants besides the Genie Agent (A) and the agent (C) are asked by code in `eval/variants/`, each answer in the shape variant A gives, so one runner scores all four (3.5):
+  - **B, the classic RAG chain** (`rag.py`): one `HYBRID` query on `passages_index` with the question as it is asked, no filters, no rewriting and no reranker; the 10 best passages as they rank, each headed by its TED number, title, buyer and place (the SWZ file and pages, or the notice's lot and sections); one chat completion through Unity Gateway at temperature 0, with a short system prompt (today's date, the company profile from gold `company_profile`, the passages, and the rules the other variants follow: cite the TED number and the passage, say when the passages do not answer, never invent, no contact details, no predicted winners, the question's language). No tools, no second search, no SQL. The model is a parameter and B answers with the agent's model; until that is chosen (part 5), Qwen 3.5 122B. The passages the model saw are kept with the answer for the retrieval judge.
+  - **D, Genie One** (`genie_one.py`): the question goes to the Unity Gateway MCP service `system.ai.genie_one_mcp` as the owner, in a new conversation: `genie_ask`, then `genie_poll_response` until the turn is completed, incomplete or failed (the server waits about 3 seconds a poll), then `genie_get_query_result` for at most 50 rows of each query. The answer is Genie One's final answer with each result table below it, as for A; links into the workspace become their label. A turn that ends any other way, waits for an approval, or takes over 10 minutes counts as unanswered. MCP over HTTP is JSON-RPC, so no MCP library is added.
+- **Why:**
+  - B is the pre-inference retrieval baseline the plan names (DR-02, DR-05): what retrieval alone gives, with the same index, the same profile and the same model as C, so that B and C differ in how they retrieve and not in what they know. Ten passages rather than the search tool's default five, because passages of one tender often rank together (2.4d) and a single search has no second chance; ten passages of about 2,000 characters (1,700 for a notice, 2,600 for an SWZ chunk on average) fit in one prompt.
+  - D asks the way an outside assistant would: the MCP service is Genie One's door for Claude or ChatGPT (part 7), and the docs page on it (updated 25 November 2026) names the Unity Gateway service as the current endpoint and gives 30 November 2026 as the end of the Beta endpoint `/api/2.0/mcp/genie` ([Genie One MCP](https://docs.databricks.com/aws/en/agents/mcp-tools/genie-mcp)). Its `tools/list` answered the owner's CLI profile with four tools and their output schemas (3.4a), which the code follows.
+  - The same answer shape and the same render for A and D: Genie and Genie One show a result as a table under the text, and the scorers read what a user reads (DR-84).
+- **Rejected:**
+  - The AI Bridge retriever or the managed AI Search MCP tool for B: both add a model call or a tool step, which is C's design, not a fixed chain; the REST query is what the search gate measured (2.4).
+  - B with the search tool's rule of one passage per tender (D33): that rule is part of the agent's tool; the classic chain takes passages as they rank.
+  - B without the company profile: C has it up front (DR-03), and without it B could not know what IT means for this company, which would measure the prompt, not the retrieval.
+  - The MCP Python SDK for D: one more dependency for four JSON-RPC calls, which the tool test already makes without it (2.7d).
+  - Approving `pending_approval` turns from code: the service has no tool for it, and a door that waits for a person has not answered.
+- **Limits:** B needs the index up (`tender-radar-search-up`, 4 DBU an hour). Genie One's cost per question is not measured yet; it is billed as Chat in Genie One. Genie One's answers depend on the whole workspace's ontology, including the other project's objects. Neither variant is run yet: the first runs are in 3.5, after a day's ingest update and its jobs.
+- **Evidence:** 3.4a; `tests/test_variants.py`. **Status:** Accepted, 9 December 2026: Claude's design within the plan of part 8, which the owner asked to build (D41).
 
 ## Paths not taken
 

@@ -17,9 +17,10 @@ CREATE OR REPLACE FUNCTION tender_radar_gold.agent.tenders_find(
   requirement STRING DEFAULT NULL COMMENT 'With requirement_min_pln or requirement_max_pln, the amount a tender requires that they compare: deposit (the bid deposit, wadium), turnover (the minimum annual turnover a bidder must have) or references (the value the contracts a bidder must have done must reach). Read from the notice and the procurement documents (SWZ) of open tenders of CPV divisions 72 and 48 only',
   requirement_min_pln DOUBLE DEFAULT NULL COMMENT 'Tenders whose requirement is at least this amount in PLN, for example 1000000 for references worth over 1 million PLN',
   requirement_max_pln DOUBLE DEFAULT NULL COMMENT 'Tenders whose requirement is at most this amount in PLN, for example 50000 for a deposit of at most 50,000 PLN, or 2000000 for a minimum turnover the company meets with 2 million PLN. A tender that does not set the requirement matches too',
-  deadline_from DATE DEFAULT NULL COMMENT 'Earliest deadline for tenders, as a date. Example: 2027-01-01',
-  deadline_to DATE DEFAULT NULL COMMENT 'Latest deadline for tenders, as a date, the whole day included. Example: 2027-01-31',
-  published_from DATE DEFAULT NULL COMMENT 'Earliest date the tender was published or last changed on TED, for new tenders. Example: 2026-11-30 for this week. Use it with sort_by newest',
+  deadline_from STRING DEFAULT NULL COMMENT 'Earliest deadline for tenders, as a date. Example: 2027-01-01',
+  deadline_to STRING DEFAULT NULL COMMENT 'Latest deadline for tenders, as a date, the whole day included. Example: 2027-01-31',
+  published_from STRING DEFAULT NULL COMMENT 'Earliest date the tender was published or last changed on TED, as a date. Example: 2026-11-30 for new tenders this week, with sort_by newest',
+  published_to STRING DEFAULT NULL COMMENT 'Latest date the tender was published or last changed on TED, as a date, the whole day included. With published_from for the tenders of a period, for example 2025-01-01 and 2025-12-31 for 2025. Add status any for a past period: by default only the tenders still open are listed',
   min_fit STRING DEFAULT NULL COMMENT 'Lowest fit with the company to return: strong, possible or weak. Only when the user asks for tenders that fit the company: it leaves out every tender without a score, which is all but the open tenders of CPV divisions 72 and 48',
   status STRING DEFAULT 'open' COMMENT 'open (default): only tenders still taking bids. any: also closed and awarded ones',
   sort_by STRING DEFAULT 'fit' COMMENT 'fit (default: best fit first, then nearest deadline), deadline (earliest first), value (largest estimate first) or newest (latest published first)',
@@ -45,7 +46,7 @@ RETURNS TABLE (
   total_matches INT COMMENT 'Number of tenders that match the filters',
   message STRING COMMENT 'On the last row of a page, how to get the next page. On a single row with no tender, what to change'
 )
-COMMENT 'Find Polish public tenders published on TED (tenders above the EU thresholds, from January 2024) by filters. Returns one row per tender, 10 per page, by default the open ones with the best fit for the company first. Use it to find a tender by its buyer reference such as ZP 59/26 or words of its title, and to list or shortlist tenders by what is known about them, for example open IT tenders in a voivodeship, tenders of one buyer, tenders closing in a given month, tenders published since a date, or tenders whose bid deposit, minimum turnover or required references are above or below an amount in PLN. For a tender whose TED number you know, call tenders_get directly. To find tenders by a subject or a requirement described in words, such as a certificate or a skill, use the text search tool, then filter or read them here. Every filter is optional and filters combine with AND. Then call tenders_get with a tender_id for the details and the text. fit is a model judgement from the notice text for open tenders of CPV divisions 72 and 48 only: a shortlist hint, so check the conditions with tenders_get before calling a tender a match. Requirement amounts were read by a model from the notice and the SWZ, for open tenders of CPV divisions 72 and 48 only, and no person checked them: quote requirement_match with its source, check whether an amount is for each contract or all together and with or without VAT, and pass on what message says about tenders that could not be compared. Do not add up rows for totals or statistics: use the analytics tool. Cite tenders by tender_id with ted_url. message says how to get the next page, or what to change when nothing matches'
+COMMENT 'Find Polish public tenders published on TED (tenders above the EU thresholds, from January 2024) by filters. Returns one row per tender, 10 per page, by default the open ones with the best fit for the company first. Use it to find a tender by its buyer reference such as ZP 59/26 or words of its title, and to list or shortlist tenders by what is known about them, for example open IT tenders in a voivodeship, tenders of one buyer, tenders closing in a given month, tenders published in a period or since a date, or tenders whose bid deposit, minimum turnover or required references are above or below an amount in PLN. For a tender whose TED number you know, call tenders_get directly. To find tenders by a subject or a requirement described in words, such as a certificate or a skill, use the text search tool, then filter or read them here. Every filter is optional and filters combine with AND. Then call tenders_get with a tender_id for the details and the text. fit is a model judgement from the notice text for open tenders of CPV divisions 72 and 48 only: a shortlist hint, so check the conditions with tenders_get before calling a tender a match. Requirement amounts were read by a model from the notice and the SWZ, for open tenders of CPV divisions 72 and 48 only, and no person checked them: quote requirement_match with its source, check whether an amount is for each contract or all together and with or without VAT, and pass on what message says about tenders that could not be compared. Do not add up rows for totals or statistics: use the analytics tool. Cite tenders by tender_id with ted_url. message says how to get the next page, or what to change when nothing matches'
 RETURN
 WITH args AS (
   SELECT
@@ -57,6 +58,13 @@ WITH args AS (
     -- As columns: an aggregate in a function may not mix a parameter with a table's columns
     -- (AGGREGATE_FUNCTION_MIXED_OUTER_LOCAL_REFERENCES, 8 December 2026).
     tenders_find.requirement_min_pln AS req_min,
+    -- Dates arrive as text, as the UC functions MCP server lists a DATE parameter as a string
+    -- anyway, and a Genie Agent refuses a SQL function with a DATE parameter
+    -- (INVALID_CERTIFIED_ANSWER_FUNCTION_EXCEPTION, 8 December 2026).
+    try_to_date(trim(tenders_find.deadline_from)) AS deadline_from_day,
+    try_to_date(trim(tenders_find.deadline_to)) AS deadline_to_day,
+    try_to_date(trim(tenders_find.published_from)) AS published_from_day,
+    try_to_date(trim(tenders_find.published_to)) AS published_to_day,
     tenders_find.requirement_max_pln AS req_max,
     coalesce(tenders_find.page, 1) AS page_no,
     nullif(regexp_replace(tenders_find.cpv, '\\s', ''), '') AS cpv_list,
@@ -91,7 +99,16 @@ checks AS (
       WHEN a.cpv_list IS NOT NULL AND NOT a.cpv_list RLIKE '^[0-9]{2,8}(,[0-9]{2,8})*$' THEN
         concat('cpv takes CPV code prefixes of 2 to 8 digits separated by commas, for example 72 or 72,48, not ', tenders_find.cpv, '.')
       WHEN tenders_find.min_value_pln > tenders_find.max_value_pln THEN 'min_value_pln is above max_value_pln.'
-      WHEN tenders_find.deadline_from > tenders_find.deadline_to THEN 'deadline_from is after deadline_to.'
+      WHEN nullif(trim(tenders_find.deadline_from), '') IS NOT NULL AND a.deadline_from_day IS NULL THEN
+        concat('deadline_from must be a date such as 2027-01-01, not ', tenders_find.deadline_from, '.')
+      WHEN nullif(trim(tenders_find.deadline_to), '') IS NOT NULL AND a.deadline_to_day IS NULL THEN
+        concat('deadline_to must be a date such as 2027-01-31, not ', tenders_find.deadline_to, '.')
+      WHEN nullif(trim(tenders_find.published_from), '') IS NOT NULL AND a.published_from_day IS NULL THEN
+        concat('published_from must be a date such as 2026-11-30, not ', tenders_find.published_from, '.')
+      WHEN nullif(trim(tenders_find.published_to), '') IS NOT NULL AND a.published_to_day IS NULL THEN
+        concat('published_to must be a date such as 2025-12-31, not ', tenders_find.published_to, '.')
+      WHEN a.deadline_from_day > a.deadline_to_day THEN 'deadline_from is after deadline_to.'
+      WHEN a.published_from_day > a.published_to_day THEN 'published_from is after published_to.'
       WHEN a.req_key IS NOT NULL AND a.req_key NOT IN ('deposit', 'turnover', 'references') THEN
         concat('requirement must be deposit, turnover or references, not ', tenders_find.requirement, '.')
       WHEN a.req_key IS NOT NULL AND tenders_find.requirement_min_pln IS NULL AND tenders_find.requirement_max_pln IS NULL THEN
@@ -153,9 +170,10 @@ base AS (
     AND (c.buyer_part IS NULL OR instr(t.buyer_folded, c.buyer_part) > 0)
     AND (tenders_find.min_value_pln IS NULL OR t.estimated_value_pln >= tenders_find.min_value_pln)
     AND (tenders_find.max_value_pln IS NULL OR t.estimated_value_pln <= tenders_find.max_value_pln)
-    AND (tenders_find.deadline_from IS NULL OR t.deadline >= CAST(tenders_find.deadline_from AS TIMESTAMP))
-    AND (tenders_find.deadline_to IS NULL OR t.deadline < CAST(date_add(tenders_find.deadline_to, 1) AS TIMESTAMP))
-    AND (tenders_find.published_from IS NULL OR t.published >= tenders_find.published_from)
+    AND (c.deadline_from_day IS NULL OR t.deadline >= CAST(c.deadline_from_day AS TIMESTAMP))
+    AND (c.deadline_to_day IS NULL OR t.deadline < CAST(date_add(c.deadline_to_day, 1) AS TIMESTAMP))
+    AND (c.published_from_day IS NULL OR t.published >= c.published_from_day)
+    AND (c.published_to_day IS NULL OR t.published <= c.published_to_day)
     AND (c.fit_key IS NULL OR f.fit_score >= CASE c.fit_key WHEN 'strong' THEN 3 WHEN 'possible' THEN 2 ELSE 1 END)
 ),
 req AS (
@@ -210,7 +228,7 @@ coverage AS (
   WHERE c.req_key IS NOT NULL
 ),
 note AS (
-  SELECT CASE
+  SELECT concat(CASE
     WHEN c.req_key IS NOT NULL AND v.not_read + v.not_stated > 0 THEN concat(' Not compared, so not listed: ',
       concat_ws(', and ',
         CASE WHEN v.not_read > 0 THEN concat(v.not_read, ' tenders that pass the other filters but whose requirements are not read yet (only open tenders of CPV divisions 72 and 48 are read)') END,
@@ -218,7 +236,12 @@ note AS (
           CASE c.req_key WHEN 'references' THEN 'reference value' ELSE concat(c.req_key, ' amount') END) END),
       '.')
     ELSE ''
-  END AS text
+  END,
+  -- A past period with the default status lists only the tenders still open: say so.
+  CASE WHEN c.status_key = 'open' AND c.published_to_day < current_date() THEN
+    ' Only tenders still taking bids are listed: status any adds those of the period that are closed.'
+    ELSE ''
+  END) AS text
   FROM checks AS c
   CROSS JOIN coverage AS v
 ),

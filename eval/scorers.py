@@ -402,6 +402,14 @@ def answer_text(outputs) -> str:
     return str(outputs or "")
 
 
+def as_response(guideline: str) -> str:
+    """A behaviour guideline as what the response does: "Says ..." becomes "The response says
+    ...". Without a subject, the judge once judged whether the question complied (3.3b)."""
+    if guideline.lower().startswith("the response"):
+        return guideline
+    return "The response " + guideline[:1].lower() + guideline[1:]
+
+
 def judges(model: str = JUDGE_MODEL):
     """The two judges, each run only on rows with its expectation."""
     from mlflow.genai.scorers import Correctness, ExpectationsGuidelines, scorer
@@ -426,7 +434,7 @@ def judges(model: str = JUDGE_MODEL):
         return behaviour_judge(
             inputs=inputs,
             outputs=answer_text(outputs),
-            expectations={"guidelines": expectations["guidelines"]},
+            expectations={"guidelines": [as_response(g) for g in expectations["guidelines"]]},
         )
 
     return [correctness, behaviour]
