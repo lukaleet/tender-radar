@@ -51,11 +51,11 @@ dimensions:
     synonyms: [category, sector name, what is bought]
   - name: Contract nature
     expr: contract_nature
-    comment: services, supplies or works
+    comment: Lowercase code. services (usługi), supplies (dostawy) or works (roboty budowlane)
     synonyms: [contract type, rodzaj zamówienia]
   - name: Procedure type
     expr: procedure_type
-    comment: eForms procedure type code, for example open, restricted or neg-w-call
+    comment: eForms procedure type code. open is przetarg nieograniczony (open procedure), restricted is przetarg ograniczony, neg-w-call is negocjacje z ogłoszeniem (negotiation with a call), neg-wo-call is negocjacje bez ogłoszenia or zamówienie z wolnej ręki (negotiated without a call, only in award notices), comp-dial is dialog konkurencyjny, innovation is partnerstwo innowacyjne, oth-single and oth-mult are other procedures
     synonyms: [procedure, tryb]
   - name: Status
     expr: "CASE WHEN is_open THEN 'open' ELSE 'closed' END"

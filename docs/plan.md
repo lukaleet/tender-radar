@@ -114,7 +114,7 @@ Phase 0, third round (3 December 2026; evidence in `spike-results.md`):
 | Genie Agent volumes | Beta | Refused here: attaching a Volume to a Genie Agent fails with `REQUIRED_MODEL_NOT_AVAILABLE` | Not used; variant A+ dropped |
 | Genie Ontology | GA since 11 November 2026 | Available; empty until assets exist | Business context for Genie: certified metric views, a Domain and a glossary Page |
 | Genie Agent mode and MCP connections on a Genie Agent | Agent mode API enabled here; `system.ai.dbsql` is Beta | Verified: `system.ai.dbsql` and a Unity Gateway MCP service both reached the index (0.17e, 0.17f) | Document text search in the Genie Agent, Agent mode only (D9b) |
-| Genie One MCP server | Beta | Verified on; Genie One answered a tender question from the silver table | Variant D, the workspace-wide door, and asking Tender Radar from Claude or ChatGPT |
+| Genie One MCP server | GA as the Unity Gateway MCP service `system.ai.genie_one_mcp`; the Beta endpoint `/api/2.0/mcp/genie` ended on 30 November 2026 ([Genie One MCP](https://docs.databricks.com/aws/en/agents/mcp-tools/genie-mcp), updated 25 November 2026) | Verified on; Genie One answered a tender question from the silver table, and the service's `tools/list` answered on 9 December 2026 (3.4a) | Variant D, the workspace-wide door, and asking Tender Radar from Claude or ChatGPT |
 | Lakebase | Included in Free Edition, one project | Verified from the bundle with scale-to-zero (suspend at least 300 s, minimum 1 CU) | The agent's run state, sessions and long-term memory |
 | Managed agent memory and agent sessions | Beta | Off, and a Free Edition user cannot switch it on | Replaced by the self-managed pattern on the Lakebase project, which Databricks lists as legacy: a fallback, recorded in DR-26 and DR-27 |
 | `ai_prep_search` | Beta | Verified on a real SWZ and in the serverless pipeline (0.3, 0.4); table-heavy DOCX chunks run long, up to 18,900 characters | Context-enriched chunks, version pinned; fallback: chunk by section header in SQL |
@@ -195,14 +195,14 @@ tender-radar/
 │   ├── jobs/                   # what the jobs run: fit scoring (fit_scoring.sql), the documents job (documents.py) and gold tender_requirements (requirements.sql)
 │   ├── sql/agent_tools/        # UC table functions: tenders_find, tenders_get
 │   ├── sql/genie/              # search_documents, for the Genie Agent's Agent mode
-│   └── semantics/              # metric views, Domain and certification tags (SQL the semantics job runs), the glossary Page, Genie Agent and dashboard JSON
+│   └── semantics/              # metric views, Domain and certification tags (SQL the semantics job runs), the glossary Page, genie/ (the Genie Agent's builder, JSON and tuning log), later the dashboard JSON
 ├── agent/                      # created by `agentbricks init --framework langgraph` (default template)
 │   └── ...                     # agent.toml (tools, tracing, prompts), graph, local search and memory tools, Lakebase checkpointer and store, chat UI, tests
-├── eval/                       # labels, the component checks (fit, tools, extraction) and checks.py, which logs them to MLflow 3; from Phase 3 the evaluation set, scorers, run_eval.py
+├── eval/                       # labels, the component checks (fit, tools, extraction) and checks.py, which logs them to MLflow 3; the evaluation and tuning sets (datasets/), the scorers and the judge check (judges/), the variants (variants/), the tuning runner (tune.py) and the evaluation runner (run_eval.py)
 ├── ingest/                     # TED and ECB fetcher run by GitHub Actions
 ├── tests/                      # unit tests for src/ (the parsers, reference data, job SQL), with redacted fixtures
 ├── docs/                       # plan.md (this overview), architecture/ (a document per part, the diagram's source), decisions, build plan, spike results, company profile
-├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup_semantics.py (governed tag, Domain, glossary Page), later the prompt grants, render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs), gate_counts.py (the Phase 1 gate's count check against TED search)
+├── scripts/                    # bootstrap.sql and its runner bootstrap.py (catalogs, the two principals' catalog grants; the owner runs it once), setup_semantics.py (governed tag, Domain, glossary Page), later the prompt grants, render_architecture.sh (the diagram), check_docs.py (links and anchors in the docs), gate_counts.py (the Phase 1 gate's count check against TED search), workspace_jobs.py (starts jobs by name and waits for the day's update, for eval.yml)
 └── .github/workflows/          # ingest.yml (daily), ci.yml (PR), deploy.yml (main), eval.yml (weekly)
 ```
 
@@ -219,7 +219,7 @@ The evaluation set is written before the agent is built.
 | 0. Verification spike | Five rounds on 2 and 3 December 2026 (tooling, packaging, data and documents, semantics, Genie doors, MLflow 3, CI identity), and the cost per document from billing data (0.6) | Every check passes or has a chosen fallback |
 | 1. Data foundation | TED fetcher, Volumes, pipeline from bronze to gold with both XML parsers, bundle and CI as `tender-radar-ci`, the daily upload as `tender-radar-ingest` | A week of green daily runs |
 | 2. Document intelligence and search | ai_parse_document, ai_extract v2.1, ai_prep_search, AI Search index, metric views, Domain and glossary Page | Per-field extraction accuracy measured on 35 labelled documents |
-| 3. Evaluation set and baselines | About 80 questions as an MLflow evaluation dataset; tune the Genie Agent (A) with the tool functions; build the RAG chain (B); score A, B and Genie One (D) | Evaluation set frozen; A tuned on separate questions; A, B and D scored |
+| 3. Evaluation set and baselines | 91 questions as an MLflow evaluation dataset, frozen on 8 December 2026 (DR-82); tune the Genie Agent (A) with the tool functions; build the RAG chain (B); score A, B and Genie One (D) | Evaluation set frozen; A tuned on separate questions; A, B and D scored |
 | 4. Just-in-time agent | Agent Bricks project: three tool bindings and two local tools (search and memory), chat UI, prompt in the Prompt Registry, Lakebase sessions and memory, bundle deploy, variant C scored in process | C compared with the baselines on quality, latency and cost; winner chosen |
 | 5. Ship and write up | Smoke evaluation per deploy, weekly full evaluation, MLflow monitoring and feedback, an AI/BI dashboard over the metric views, write-up of the RAG vs just-in-time results and of which door suits which question | |
 

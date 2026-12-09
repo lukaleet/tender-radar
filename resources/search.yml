@@ -47,7 +47,9 @@ resources:
       description: >-
         Deletes the hybrid index search.passages_index and the AI Search endpoint
         tender-radar-search (src/jobs/search_endpoint.py). Gold search.passages stays. Runs every
-        night at 22:00 UTC, so a forgotten endpoint costs at most one day.
+        night at 22:00 UTC, so a forgotten endpoint costs at most one day; with
+        unless_evaluating yes (the default) it keeps them while a tender-radar-eval run is
+        active, and eval.yml takes them down when that run ends.
       run_as:
         service_principal_name: ${var.ci_principal}
       max_concurrent_runs: 1
@@ -56,6 +58,10 @@ resources:
         quartz_cron_expression: "0 0 22 * * ?"
         timezone_id: UTC
         pause_status: UNPAUSED
+      parameters:
+        - name: unless_evaluating
+          # yes: skip while an evaluation run is active; eval.yml passes no once its run ends.
+          default: "yes"
       environments:
         - environment_key: default
           spec:
@@ -69,3 +75,5 @@ resources:
               - down
               - --gold-catalog
               - ${var.gold_catalog}
+              - --unless-evaluating
+              - "{{job.parameters.unless_evaluating}}"

@@ -1,0 +1,436 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "28d783564a4da496d7c51b8900aca057",
+        "question": [
+          "Jakie otwarte przetargi IT zamykają się w tym miesiącu?"
+        ]
+      },
+      {
+        "id": "989b30b16637a5f67e9f1381808f849b",
+        "question": [
+          "Which open IT tenders ask for a bid deposit of at most 10,000 PLN?"
+        ]
+      },
+      {
+        "id": "c19ad9968cc67f59adc9abcef84b4f79",
+        "question": [
+          "What does tender 831003-2026 require from bidders?"
+        ]
+      },
+      {
+        "id": "dcc504d0e09cd38a56756de6a2a84afe",
+        "question": [
+          "Ile przetargów na usługi IT opublikowano w każdym województwie w 2026 roku?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "tender_radar_gold.tenders.mv_awards",
+        "column_configs": [
+          {
+            "column_name": "Buyer group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "CPV division name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "Contract nature",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "Procedure type",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "Voivodeship",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "tender_radar_gold.tenders.mv_tenders",
+        "column_configs": [
+          {
+            "column_name": "Buyer group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "CPV division name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "Contract nature",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "Procedure type",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "Voivodeship",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "tender_radar_gold.tenders.tender_lots",
+        "description": [
+          "One row per lot of each current contract notice. Use it to list tenders, one TED number (publication_number) per tender, by buyer, place, dates, procedure and size, and to find a tender by its buyer reference. Not for totals: totals come from mv_tenders."
+        ],
+        "column_configs": [
+          {
+            "column_name": "buyer_group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "buyer_id",
+            "exclude": true
+          },
+          {
+            "column_name": "buyer_name",
+            "exclude": true
+          },
+          {
+            "column_name": "buyer_nuts",
+            "exclude": true
+          },
+          {
+            "column_name": "contract_nature",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "cpv_division_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "estimate_check",
+            "exclude": true
+          },
+          {
+            "column_name": "estimate_review_reason",
+            "exclude": true
+          },
+          {
+            "column_name": "estimate_review_verdict",
+            "exclude": true
+          },
+          {
+            "column_name": "place_nuts",
+            "exclude": true
+          },
+          {
+            "column_name": "procedure_type",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "voivodeship",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "voivodeship_en",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "tender_radar_gold.tenders.tender_requirements",
+        "description": [
+          "Participation requirements and award criteria of a tender, one row per value: bid deposit, minimum turnover, references, certificates, joint bids, subcontracting and award criteria with their weights. source says whether it was read from the procurement documents (SWZ) or the notice; pages and quotes cite it."
+        ],
+        "column_configs": [
+          {
+            "column_name": "confidence",
+            "exclude": true
+          },
+          {
+            "column_name": "extracted_at",
+            "exclude": true
+          },
+          {
+            "column_name": "extraction_version",
+            "exclude": true
+          },
+          {
+            "column_name": "requirement",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      }
+    ],
+    "mcp_connections": [
+      {
+        "connection_name": "system.ai.dbsql",
+        "guidance": "For questions about what the text of notices or procurement documents (SWZ) says that the tables do not hold, or to find a tender by what it is about, call execute_sql with SELECT rank, tender_id, notice_title, source, file, pages, text, message FROM tender_radar_gold.genie.search_documents(query => '...', tender_ids => '...', max_results => 5). Write the query in the words the documents use, mostly Polish. Quote the passage (text) with its TED number, file and pages. If the function fails, document search is switched off: say so and answer from the tables."
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "1cb251ec0d568de6a929b520c4aed8d1",
+        "content": [
+          "## PURPOSE\n",
+          "- Answer a Polish IT company's bid team about Polish buyers' tenders on TED, from January 2024 to today.\n",
+          "\n",
+          "## DISAMBIGUATION\n",
+          "- A tender is one TED notice, named by its TED number (publication_number, such as 831003-2026); earlier_versions lists the notices it replaced. A buyer reference (ZP.271.4.4.2026) is in buyer_reference.\n",
+          "- IT means CPV divisions 72 and 48. A year or month means the publication date, or the award date for awards. Open tenders still take bids (is_open).\n",
+          "- A buyer is one organisation (buyer_label), named in Polish: match an English name by its Polish words (Ministerstwo, Szpital).\n",
+          "- For a period's tenders, call tenders_find with published_from and published_to, or query tender_lots.\n",
+          "- A tender's requirements (wadium, obrót, referencje, certyfikaty, oferta wspólna, podwykonawstwo, kryteria oceny) are rows of tender_requirements, or of tenders_get with sections => 'requirements'; its other sections are notice text.\n",
+          "\n",
+          "## DATA QUALITY NOTES\n",
+          "- Values are in PLN without VAT. Sums count plausible values only and leave out tenders led from abroad: say how many it leaves out.\n",
+          "- An estimated value is one tender's estimate; the data holds no buyer budgets, plans or spending.\n",
+          "- Requirements come from the SWZ if read, else from the notice: give the source and pages.\n",
+          "\n",
+          "## CONSTRAINTS\n",
+          "- Totals, averages, medians, shares and counts over tenders come from mv_tenders or mv_awards through MEASURE().\n",
+          "- For a period before January 2024 or after today, or for budgets, say what the data covers without querying.\n",
+          "- Never invent tenders, numbers or requirements, give personal contact details or predict winners.\n",
+          "- Never present a ratio you computed as a figure the data does not hold, such as a margin.\n",
+          "- To compare named tenders, give each one's value: no LIMIT.\n",
+          "\n",
+          "## Instructions you must follow when providing summaries\n",
+          "- Answer in the question's language, also when the data is Polish.\n",
+          "- Name the TED number of every tender you mention, with its title and buyer.\n"
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "31040d8f14e08870d3c16946d8f9606d",
+        "question": [
+          "Compare the references required by tenders 829024-2026 and 835362-2026."
+        ],
+        "sql": [
+          "SELECT tender_requirements.publication_number AS tender_id,\n",
+          "  tender_requirements.lot,\n",
+          "  tender_requirements.reference_count,\n",
+          "  tender_requirements.amount,\n",
+          "  tender_requirements.currency,\n",
+          "  tender_requirements.vat,\n",
+          "  tender_requirements.value_per,\n",
+          "  tender_requirements.years_back,\n",
+          "  tender_requirements.description,\n",
+          "  tender_requirements.source,\n",
+          "  tender_requirements.pages\n",
+          "FROM tender_radar_gold.tenders.tender_requirements AS tender_requirements\n",
+          "WHERE tender_requirements.publication_number IN ('829024-2026', '835362-2026')\n",
+          "  AND tender_requirements.requirement = 'references'\n",
+          "ORDER BY tender_id, tender_requirements.lot"
+        ]
+      },
+      {
+        "id": "38f4cefcfa50211ea9ca04b8b35cb512",
+        "question": [
+          "Which medical equipment tenders (CPV 33) published in Łódzkie in 2025 had an estimated value above 10 million PLN?"
+        ],
+        "sql": [
+          "SELECT tender_lots.publication_number AS tender_id,\n",
+          "  max(tender_lots.notice_title) AS title,\n",
+          "  max(tender_lots.buyer_label) AS buyer,\n",
+          "  sum(tender_lots.estimated_value_pln) FILTER (WHERE tender_lots.estimate_status = 'ok') AS estimated_value_pln\n",
+          "FROM tender_radar_gold.tenders.tender_lots AS tender_lots\n",
+          "WHERE tender_lots.cpv_division = '33'\n",
+          "  AND tender_lots.voivodeship = 'Łódzkie'\n",
+          "  AND year(tender_lots.publication_date) = 2025\n",
+          "GROUP BY tender_lots.publication_number\n",
+          "HAVING sum(tender_lots.estimated_value_pln) FILTER (WHERE tender_lots.estimate_status = 'ok') > 10000000\n",
+          "ORDER BY estimated_value_pln DESC"
+        ]
+      },
+      {
+        "id": "3f5a654f460cc5fabcf806b43ff692bd",
+        "question": [
+          "Which open IT tenders ask for a bid deposit of at most 10,000 PLN?"
+        ],
+        "sql": [
+          "SELECT rank, tender_id, title, buyer, deadline, requirement_match, total_matches, ted_url\n",
+          "FROM tender_radar_gold.agent.tenders_find(cpv => '72,48', requirement => 'deposit', requirement_max_pln => 10000)"
+        ]
+      },
+      {
+        "id": "3f8b4d802683c1e1474443e9fac322df",
+        "question": [
+          "Which five buyers awarded the most in medical equipment (CPV 33) in 2026?"
+        ],
+        "sql": [
+          "SELECT mv_awards.`Buyer`,\n",
+          "  MEASURE(mv_awards.`Awarded value (PLN)`) AS awarded_value_pln,\n",
+          "  MEASURE(mv_awards.`Lots in the sum`) AS lots_in_the_sum,\n",
+          "  MEASURE(mv_awards.`Lots left out`) AS lots_left_out\n",
+          "FROM tender_radar_gold.tenders.mv_awards AS mv_awards\n",
+          "WHERE mv_awards.`CPV division` = '33' AND mv_awards.`Award year` = 2026\n",
+          "GROUP BY mv_awards.`Buyer`\n",
+          "ORDER BY awarded_value_pln DESC\n",
+          "LIMIT 5"
+        ]
+      },
+      {
+        "id": "462f2a5ed10e907f867fc457841fe1b2",
+        "question": [
+          "Which tenders did Uniwersytet Warszawski publish in the first half of October 2026?"
+        ],
+        "sql": [
+          "SELECT tender_lots.publication_number AS tender_id,\n",
+          "  max(tender_lots.notice_title) AS title,\n",
+          "  max(tender_lots.buyer_label) AS buyer,\n",
+          "  max(tender_lots.publication_date) AS published,\n",
+          "  max(tender_lots.ted_url) AS ted_url\n",
+          "FROM tender_radar_gold.tenders.tender_lots AS tender_lots\n",
+          "WHERE translate(lower(tender_lots.buyer_label), 'ąćęłńóśźż', 'acelnoszz') LIKE '%uniwersytet warszawski%'\n",
+          "  AND tender_lots.publication_date BETWEEN '2026-10-01' AND '2026-10-15'\n",
+          "GROUP BY tender_lots.publication_number\n",
+          "ORDER BY published"
+        ]
+      },
+      {
+        "id": "48abab7dffbcfe01857f0ce42be12116",
+        "question": [
+          "What are the award criteria of tender 830836-2026?"
+        ],
+        "sql": [
+          "SELECT tender_requirements.publication_number AS tender_id,\n",
+          "  tender_requirements.lot,\n",
+          "  tender_requirements.description,\n",
+          "  tender_requirements.criterion_kind,\n",
+          "  tender_requirements.weight_pct,\n",
+          "  tender_requirements.source,\n",
+          "  tender_requirements.pages\n",
+          "FROM tender_radar_gold.tenders.tender_requirements AS tender_requirements\n",
+          "WHERE tender_requirements.publication_number = '830836-2026'\n",
+          "  AND tender_requirements.requirement = 'award_criterion'\n",
+          "ORDER BY tender_requirements.lot, tender_requirements.weight_pct DESC"
+        ]
+      },
+      {
+        "id": "9ce37c755e5b543a8fda67e9913cdf8c",
+        "question": [
+          "Ile zamówień na dostawy udzielono w 2026 roku w trybie negocjacji z ogłoszeniem?"
+        ],
+        "sql": [
+          "SELECT MEASURE(mv_awards.`Awarded lots`) AS awarded_lots,\n",
+          "  MEASURE(mv_awards.`Awarded value (PLN)`) AS awarded_value_pln,\n",
+          "  MEASURE(mv_awards.`Lots left out`) AS lots_left_out\n",
+          "FROM tender_radar_gold.tenders.mv_awards AS mv_awards\n",
+          "WHERE mv_awards.`Contract nature` = 'supplies'\n",
+          "  AND mv_awards.`Procedure type` = 'neg-w-call'\n",
+          "  AND mv_awards.`Award year` = 2026"
+        ]
+      },
+      {
+        "id": "b36b44501a1f48662a96963ee3b9a2fe",
+        "question": [
+          "Ile przetargów na sprzęt medyczny (CPV 33) opublikowano w 2025 roku w każdym województwie i jaka była ich szacunkowa wartość?"
+        ],
+        "sql": [
+          "SELECT mv_tenders.`Voivodeship`,\n",
+          "  MEASURE(mv_tenders.`Tenders`) AS tenders,\n",
+          "  MEASURE(mv_tenders.`Estimated value (PLN)`) AS estimated_value_pln,\n",
+          "  MEASURE(mv_tenders.`Estimates left out`) AS estimates_left_out\n",
+          "FROM tender_radar_gold.tenders.mv_tenders AS mv_tenders\n",
+          "WHERE mv_tenders.`CPV division` = '33' AND mv_tenders.`Publication year` = 2025\n",
+          "GROUP BY mv_tenders.`Voivodeship`\n",
+          "ORDER BY tenders DESC"
+        ]
+      },
+      {
+        "id": "cf05f7989c6059fe49c8a566ebe746a5",
+        "question": [
+          "Jakiego obrotu wymaga przetarg o znaku ZP.271.4.4.2026?"
+        ],
+        "sql": [
+          "WITH tender AS (\n",
+          "  SELECT DISTINCT tender_lots.publication_number\n",
+          "  FROM tender_radar_gold.tenders.tender_lots AS tender_lots\n",
+          "  WHERE tender_lots.buyer_reference = 'ZP.271.4.4.2026'\n",
+          ")\n",
+          "SELECT tender_requirements.publication_number AS tender_id,\n",
+          "  tender_requirements.lot,\n",
+          "  tender_requirements.applies,\n",
+          "  tender_requirements.amount,\n",
+          "  tender_requirements.currency,\n",
+          "  tender_requirements.description,\n",
+          "  tender_requirements.source,\n",
+          "  tender_requirements.pages\n",
+          "FROM tender_radar_gold.tenders.tender_requirements AS tender_requirements\n",
+          "JOIN tender ON tender.publication_number = tender_requirements.publication_number\n",
+          "WHERE tender_requirements.requirement = 'turnover'"
+        ]
+      },
+      {
+        "id": "fadd5f15c05e9a30cf973a0b229ed98e",
+        "question": [
+          "Jakie wadium trzeba wnieść w przetargu 831003-2026?"
+        ],
+        "sql": [
+          "SELECT tender_requirements.publication_number AS tender_id,\n",
+          "  tender_requirements.lot,\n",
+          "  tender_requirements.applies,\n",
+          "  tender_requirements.amount,\n",
+          "  tender_requirements.currency,\n",
+          "  tender_requirements.description,\n",
+          "  tender_requirements.source,\n",
+          "  tender_requirements.source_document,\n",
+          "  tender_requirements.pages\n",
+          "FROM tender_radar_gold.tenders.tender_requirements AS tender_requirements\n",
+          "WHERE tender_requirements.publication_number = '831003-2026'\n",
+          "  AND tender_requirements.requirement = 'deposit'"
+        ]
+      }
+    ],
+    "sql_functions": [
+      {
+        "id": "2b41671839aa3572c3584704363428cd",
+        "identifier": "tender_radar_gold.agent.tenders_find"
+      },
+      {
+        "id": "3a544e4f402ce9a5cd0d8e9bbd7337e5",
+        "identifier": "tender_radar_gold.agent.tenders_get"
+      }
+    ],
+    "join_specs": [
+      {
+        "id": "0d5d084bb93ac619131025e9c3acd829",
+        "left": {
+          "identifier": "tender_radar_gold.tenders.tender_lots",
+          "alias": "tender_lots"
+        },
+        "right": {
+          "identifier": "tender_radar_gold.tenders.tender_requirements",
+          "alias": "tender_requirements"
+        },
+        "sql": [
+          "`tender_lots`.`publication_number` = `tender_requirements`.`publication_number`",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_MANY--"
+        ]
+      }
+    ]
+  }
+}

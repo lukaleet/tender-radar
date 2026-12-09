@@ -26,8 +26,8 @@ resources:
       timeout_seconds: 3600
       parameters:
         - name: checks
-          # Any of fit, tools and extraction, comma-separated.
-          default: fit,tools,extraction
+          # Any of fit, tools, extraction and judges, comma-separated.
+          default: fit,tools,extraction,judges
       environments:
         - environment_key: default
           spec:

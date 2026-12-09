@@ -103,3 +103,23 @@ def test_down_deletes_the_index_before_the_endpoint_and_tolerates_none(fake):
     w = FakeWorkspace()
     s.down(w, "g")
     assert not [c for c in w.calls if c[0] == "DELETE"]
+
+
+class FakeJobs:
+    def __init__(self, active):
+        self.active = active
+
+    def list(self, name):
+        return [type("Job", (), {"job_id": 7})()] if name == s.EVAL_JOB else []
+
+    def list_runs(self, job_id, active_only):
+        assert active_only and job_id == 7
+        return [object()] if self.active else []
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_the_nightly_guard_keeps_the_index_while_an_evaluation_runs(fake, active):
+    w = FakeWorkspace(endpoint=True, index=True)
+    w.jobs = FakeJobs(active)
+    s.main(["down", "--gold-catalog", "g", "--unless-evaluating", "yes"], w)
+    assert bool([c for c in w.calls if c[0] == "DELETE"]) is not active

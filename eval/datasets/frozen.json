@@ -1,0 +1,12 @@
+{
+  "versions": [
+    {
+      "file": "eval_set.jsonl",
+      "sha256": "d0bdf44b6888e131c4129ad59ffd107fc5446cad5cb1b91ae71ad0e927501ffd",
+      "rows": 91,
+      "frozen_on": "2026-12-08",
+      "by": "Claude",
+      "reason": "First version, written before any variant ran (DR-82)"
+    }
+  ]
+}
