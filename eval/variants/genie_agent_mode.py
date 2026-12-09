@@ -15,6 +15,9 @@ would let every later statement of the conversation run unchecked as the owner (
 
 The answer the scorers read is Genie's final message with each query result below it, as in
 Chat mode (genie_agent.render); Agent mode gives a result as a Markdown table under its title.
+Its messages cite each result with a link into the workspace, which names the host, the
+workspace and the Genie Agent: the link is cut to its number before an answer is stored, as it
+tells a reader or a judge nothing and would carry those IDs wherever answers go.
 The MCP connection's output is not returned by the API, so a document search shows only in what
 Genie writes. A turn that ends any other way, asks for a sign-in, still waits after MAX_TURNS
 approvals or takes over TIMEOUT seconds counts as unanswered. Like Chat mode, it runs with the
@@ -38,6 +41,16 @@ _WRITE = re.compile(
     r"VACUUM|REFRESH|CALL)\b",
     re.I,
 )
+
+
+# A citation in a message, \[[1](https://<host>/genie/rooms/...)\]: kept as [1].
+_CITATION = re.compile(r"\\?\[\[(\d+)\]\(https?://[^)\s]*\)\\?\]")
+_LINK = re.compile(r"https?://[^)\s]*/genie/rooms/[^)\s]*")
+
+
+def uncite(text: str) -> str:
+    """The text with its citations cut to their numbers and any other Genie link removed."""
+    return _LINK.sub("", _CITATION.sub(r"[\1]", text))
 
 
 class StreamError(RuntimeError):
@@ -168,7 +181,7 @@ def collect(items: list[dict]) -> tuple[list[str], list[dict]]:
     for item in items:
         kind = item.get("type")
         if kind == "message":
-            t = _text(item).strip()
+            t = uncite(_text(item)).strip()
             if t:
                 text.append(t)
         elif kind == "function_call":

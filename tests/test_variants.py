@@ -332,3 +332,15 @@ def test_a_markdown_result_keeps_at_most_max_rows():
     )
     assert out.count("\n| ") == genie_agent.MAX_ROWS + 2  # the header, its rule and 50 rows
     assert out.endswith("| 49 |\n(10 more rows)")
+
+
+def test_agent_mode_cuts_citation_links_to_their_numbers():
+    from eval.variants import genie_agent_mode as m
+
+    link = "https://example.cloud.databricks.com/genie/rooms/01abc/chats/02def?o=1&gra_focus=x"
+    text = f"No tenders. \\[[1]({link})\\] See [2]({link}) and {link}."
+    got = m.uncite(text)
+    assert "genie/rooms" not in got and "example" not in got
+    assert got.startswith("No tenders. [1] See [2]")
+    items = [{"type": "message", "id": "m", "content": [{"type": "output_text", "text": text}]}]
+    assert "genie/rooms" not in m.collect(items)[0][0]

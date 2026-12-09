@@ -16,15 +16,17 @@ FIND = (TOOLS / "tenders_find.sql").read_text(encoding="utf-8")
 GET = (TOOLS / "tenders_get.sql").read_text(encoding="utf-8")
 
 
-def test_status_defaults_to_any_for_a_period_that_has_ended():
+def test_status_defaults_to_any_for_a_publication_period():
     """Round 3: Genie closed past periods with both dates but left status at open, and each
-    question got the few tenders still open (3.3d)."""
+    question got the few tenders still open (3.3d); round 4: this year's count, a period that
+    has not ended, got the open tenders alone (3.3e)."""
     _, params = sql_comments(FIND)
     assert re.search(r"^  status STRING DEFAULT NULL ", FIND, re.M)
-    assert "any when published_to is before today" in params["status"]
+    assert "any when published_from or published_to is given" in params["status"]
     assert re.search(
         r"coalesce\(nullif\(trim\(tenders_find\.status\), ''\),\s*CASE WHEN "
-        r"try_to_date\(trim\(tenders_find\.published_to\)\) < current_date\(\) "
+        r"nullif\(trim\(tenders_find\.published_from\), ''\) IS NOT NULL\s*"
+        r"OR nullif\(trim\(tenders_find\.published_to\), ''\) IS NOT NULL "
         r"THEN 'any' ELSE 'open' END\)",
         FIND,
     )

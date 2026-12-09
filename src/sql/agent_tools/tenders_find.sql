@@ -20,9 +20,9 @@ CREATE OR REPLACE FUNCTION tender_radar_gold.agent.tenders_find(
   deadline_from STRING DEFAULT NULL COMMENT 'Earliest deadline for tenders, as a date. Example: 2027-01-01',
   deadline_to STRING DEFAULT NULL COMMENT 'Latest deadline for tenders, as a date, the whole day included. Example: 2027-01-31',
   published_from STRING DEFAULT NULL COMMENT 'Earliest date the tender was published or last changed on TED, as a date. Example: 2026-11-30 for new tenders this week, with sort_by newest',
-  published_to STRING DEFAULT NULL COMMENT 'Latest date the tender was published or last changed on TED, as a date, the whole day included. With published_from for the tenders of a period, for example 2025-01-01 and 2025-12-31 for 2025. A period that ended before today lists its closed tenders too, unless status is open',
+  published_to STRING DEFAULT NULL COMMENT 'Latest date the tender was published or last changed on TED, as a date, the whole day included. With published_from for the tenders of a period, for example 2025-01-01 and 2025-12-31 for 2025. A period lists its closed tenders too, unless status is open',
   min_fit STRING DEFAULT NULL COMMENT 'Lowest fit with the company to return: strong, possible or weak. Only when the user asks for tenders that fit the company: it leaves out every tender without a score, which is all but the open tenders of CPV divisions 72 and 48',
-  status STRING DEFAULT NULL COMMENT 'open: only tenders still taking bids. any: also closed and awarded ones. Left empty: open, or any when published_to is before today',
+  status STRING DEFAULT NULL COMMENT 'open: only tenders still taking bids. any: also closed and awarded ones. Left empty: any when published_from or published_to is given, otherwise open',
   sort_by STRING DEFAULT 'fit' COMMENT 'fit (default: best fit first, then nearest deadline), deadline (earliest first), value (largest estimate first) or newest (latest published first)',
   page INT DEFAULT 1 COMMENT 'Page of 10 tenders, from 1',
   response_format STRING DEFAULT 'concise' COMMENT 'concise (default) or detailed, which adds the fit reason, the main CPV, the procedure type and the documents link'
@@ -46,16 +46,18 @@ RETURNS TABLE (
   total_matches INT COMMENT 'Number of tenders that match the filters',
   message STRING COMMENT 'On the last row of a page, how to get the next page. On a single row with no tender, what to change'
 )
-COMMENT 'Find Polish public tenders published on TED (tenders above the EU thresholds, from January 2024) by filters. Returns one row per tender, 10 per page, by default the open ones (for a period that ended before today, all of its tenders) with the best fit for the company first. Use it to find a tender by its buyer reference such as ZP 59/26 or words of its title, and to list or shortlist tenders by what is known about them, for example open IT tenders in a voivodeship, tenders of one buyer, tenders closing in a given month, tenders published in a period or since a date, or tenders whose bid deposit, minimum turnover or required references are above or below an amount in PLN. For a tender whose TED number you know, call tenders_get directly. To find tenders by a subject or a requirement described in words, such as a certificate or a skill, use the text search tool, then filter or read them here. Every filter is optional and filters combine with AND. Then call tenders_get with a tender_id for the details and the text. fit is a model judgement from the notice text for open tenders of CPV divisions 72 and 48 only: a shortlist hint, so check the conditions with tenders_get before calling a tender a match. Requirement amounts were read by a model from the notice and the SWZ, for open tenders of CPV divisions 72 and 48 only, and no person checked them: quote requirement_match with its source, check whether an amount is for each contract or all together and with or without VAT, and pass on what message says about tenders that could not be compared. Do not add up rows for totals or statistics: use the analytics tool. Cite tenders by tender_id with ted_url. message says how to get the next page, or what to change when nothing matches'
+COMMENT 'Find Polish public tenders published on TED (tenders above the EU thresholds, from January 2024) by filters. Returns one row per tender, 10 per page, by default the open ones (with published_from or published_to, all the tenders of that period) with the best fit for the company first. Use it to find a tender by its buyer reference such as ZP 59/26 or words of its title, and to list or shortlist tenders by what is known about them, for example open IT tenders in a voivodeship, tenders of one buyer, tenders closing in a given month, tenders published in a period or since a date, or tenders whose bid deposit, minimum turnover or required references are above or below an amount in PLN. For a tender whose TED number you know, call tenders_get directly. To find tenders by a subject or a requirement described in words, such as a certificate or a skill, use the text search tool, then filter or read them here. Every filter is optional and filters combine with AND. Then call tenders_get with a tender_id for the details and the text. fit is a model judgement from the notice text for open tenders of CPV divisions 72 and 48 only: a shortlist hint, so check the conditions with tenders_get before calling a tender a match. Requirement amounts were read by a model from the notice and the SWZ, for open tenders of CPV divisions 72 and 48 only, and no person checked them: quote requirement_match with its source, check whether an amount is for each contract or all together and with or without VAT, and pass on what message says about tenders that could not be compared. Do not add up rows for totals or statistics: use the analytics tool. Cite tenders by tender_id with ted_url. message says how to get the next page, or what to change when nothing matches'
 RETURN
 WITH args AS (
   SELECT
     lower(trim(coalesce(tenders_find.response_format, 'concise'))) AS fmt,
     lower(trim(coalesce(tenders_find.sort_by, 'fit'))) AS sort_key,
-    -- Left empty, a period that ended before today means its tenders, most of them closed:
-    -- listing only the open ones answered such questions with nothing (3.3d).
+    -- Left empty, a publication period or date asks what was published, closed tenders
+    -- included: open only answered past periods with nothing (3.3d) and this year's count
+    -- with the open tenders alone (3.3e).
     lower(coalesce(nullif(trim(tenders_find.status), ''),
-      CASE WHEN try_to_date(trim(tenders_find.published_to)) < current_date() THEN 'any' ELSE 'open' END)) AS status_key,
+      CASE WHEN nullif(trim(tenders_find.published_from), '') IS NOT NULL
+        OR nullif(trim(tenders_find.published_to), '') IS NOT NULL THEN 'any' ELSE 'open' END)) AS status_key,
     lower(trim(tenders_find.min_fit)) AS fit_key,
     nullif(lower(trim(tenders_find.requirement)), '') AS req_key,
     -- As columns: an aggregate in a function may not mix a parameter with a table's columns
@@ -240,8 +242,9 @@ note AS (
       '.')
     ELSE ''
   END,
-  -- A past period with status open lists only the tenders still open: say so.
-  CASE WHEN c.status_key = 'open' AND c.published_to_day < current_date() THEN
+  -- A period with status open lists only the tenders still open: say so.
+  CASE WHEN c.status_key = 'open'
+    AND (c.published_from_day IS NOT NULL OR c.published_to_day IS NOT NULL) THEN
     ' Only tenders still taking bids are listed: status any adds those of the period that are closed.'
     ELSE ''
   END) AS text
