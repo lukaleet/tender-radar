@@ -6,6 +6,8 @@ Updated 7 December 2026. This file is the overview and the source of truth for d
 
 Tender Radar is a single-domain GenAI system over public tenders from TED, the EU's tender journal, starting with Polish buyers. It is built extract-first: deterministic parsing and AI Functions turn notices into governed tables, so most questions become SQL, not retrieval. One code-first agent then retrieves the rest just in time through a small set of tools. Every choice below uses current, non-legacy Databricks building blocks as of December 2026. Anything I could not confirm is marked as unverified and listed in Open questions.
 
+**A second goal: push Databricks Free Edition to its limits.** Everything runs on one Free Edition workspace, using what the tier offers as far as it goes. Each limit met is measured where the docs give no number (the daily quota, what a Genie question or a parsed document costs), recorded with its workaround, and paired with what the choice would be in a paid Premium workspace with an account admin and no budget cap: the **On Premium** line of each decision Free Edition shaped ([decisions.md](decisions.md)), checked against current docs before the write-up (build plan 5.4). The limits themselves are under [Free Edition constraints](#free-edition-constraints).
+
 **What it does for a user (a small company bidding on tenders):**
 
 - Daily: scores every new notice against the company profile in batch, with no agent involved.

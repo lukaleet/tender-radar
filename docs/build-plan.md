@@ -281,7 +281,7 @@ Order (D20): 2.5, 2.6 and `tenders_find` and `tenders_get` of 2.7 first, on the 
 | 5.1 | `deploy.yml`: `databricks bundle deploy`, start the app if stopped, smoke subset, fail on a drop against the last release |
 | 5.2 | Weekly full evaluation of all variants: a job with `run_as` the owner (D12), approving Genie's MCP tool per session from code (0.19h) |
 | 5.3 | Monitoring: registered MLflow scorers on sampled traces once spans upload from the app; feedback reviewed weekly; a LoggedModel per deploy |
-| 5.4 | Write-up: RAG vs just-in-time, which door suits which question, the Free Edition constraints; keep the reference architecture's source and the part documents (`docs/architecture/`) in step |
+| 5.4 | Write-up: RAG vs just-in-time, which door suits which question, the Free Edition constraints; keep the reference architecture's source and the part documents (`docs/architecture/`) in step. Free Edition against Premium (plan.md's second goal): the measured limits, each decision's **On Premium** line checked against current docs with the date read, a DBU budget for the system without caps from the measured unit costs, and a second rendering of the reference architecture for Premium |
 | 5.5 | One AI/BI dashboard over `mv_tenders` and `mv_awards` (D19, DR-58): spend of plausible awarded values with the lots left out, open tenders and their fit; every number through `MEASURE()`. Declared with the bundle's `dashboards` resource from a `.lvdash.json` file in `src/semantics/` (`file_path`, `warehouse_id`, `dataset_catalog`). Needs 2.5. The resource is in the v1.29.0 schema but not yet deployed here; fallback: build it in the UI and keep its exported JSON in the repo |
 
 ## Next actions
