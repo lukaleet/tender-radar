@@ -44,6 +44,7 @@ from tender_radar.records import (
     SelectionCriterion,
     Winner,
     check_number,
+    polish_ids,
     read_xml,
     sme_from_size,
 )
@@ -244,7 +245,22 @@ class _Parser:
             }
         return orgs
 
+    def _review_nips(self) -> dict[str, set[str]]:
+        """The NIP of each review or mediation body of the notice, with the names it goes by."""
+        nips: dict[str, set[str]] = {}
+        roles = ("AppealReceiverParty", "AppealInformationParty", "MediationParty")
+        for role in roles:
+            for org_id in _texts(
+                self.root, f".//cac:AppealTerms/cac:{role}/cac:PartyIdentification/cbc:ID"
+            ):
+                org = self.orgs.get(org_id, {})
+                nip = polish_ids(org.get("company_id"), org.get("country"))[0]
+                if nip:
+                    nips.setdefault(nip, set()).add(_name_key(org.get("name")))
+        return nips
+
     def _buyers(self) -> list[Buyer]:
+        review_nips = self._review_nips()
         buyers = []
         for party in self.root.findall("cac:ContractingParty", NS):
             org_id = _text(party, "cac:Party/cac:PartyIdentification/cbc:ID")
@@ -253,12 +269,19 @@ class _Parser:
                 # TED eSender as a service provider and names no organisation (1.7f).
                 continue
             org = self.orgs.get(org_id, {})
+            ids = polish_ids(org.get("company_id"), org.get("country"))
+            review_names = review_nips.get(ids[0]) if ids[0] else None
+            if review_names and _name_key(org.get("name")) not in review_names:
+                # The review body's NIP under another name: the publisher pasted it in (DR-76).
+                ids = (None, ids[1])
             buyers.append(
                 Buyer(
                     org_id=org_id,
                     position=len(buyers),
                     name=org.get("name"),
                     company_id=org.get("company_id"),
+                    nip=ids[0],
+                    regon=ids[1],
                     city=org.get("city"),
                     nuts=org.get("nuts"),
                     country=org.get("country"),
@@ -322,18 +345,29 @@ class _Parser:
                 )
         lowest = _amount(_first_of(lot_results, "cbc:LowerTenderAmount"))[0]
         highest = _amount(_first_of(lot_results, "cbc:HigherTenderAmount"))[0]
+        # A maximum of 0 or below is a placeholder, as for estimates.
+        maxima = [
+            _estimate(_first(r, "efac:FrameworkAgreementValues/cbc:MaximumValueAmount"))
+            for r in lot_results
+        ]
+        maxima = [(value, currency) for value, currency in maxima if value is not None]
+        max_currencies = {currency for _, currency in maxima}
+        one_currency = bool(maxima) and len(max_currencies) == 1
 
         winners = []
         for tender_id in winning:
             tender = results["tenders"].get(tender_id, {})
             for org_id in results["parties"].get(tender.get("party"), []) or [None]:
                 org = self.orgs.get(org_id, {})
+                ids = polish_ids(org.get("company_id"), org.get("country"))
                 winners.append(
                     Winner(
                         tender_id=tender_id,
                         org_id=org_id,
                         name=org.get("name"),
                         company_id=org.get("company_id"),
+                        nip=ids[0],
+                        regon=ids[1],
                         natural_person=org.get("natural_person", False),
                         size=org.get("size"),
                         sme=sme_from_size(org.get("size")),
@@ -371,6 +405,8 @@ class _Parser:
             "awarded_value": sum(values, Decimal(0)) if complete else None,
             "awarded_currency": currencies.pop() if complete else None,
             "contract_date": min(contract_dates) if contract_dates else None,
+            "framework_max_value": max(v for v, _ in maxima) if one_currency else None,
+            "framework_max_currency": max_currencies.pop() if one_currency else None,
             "winners": winners,
         }
 
@@ -576,6 +612,10 @@ class _Parser:
 
 def _all(el: ET.Element | None, path: str) -> list[ET.Element]:
     return el.findall(path, NS) if el is not None else []
+
+
+def _name_key(name: str | None) -> str:
+    return " ".join((name or "").lower().split())
 
 
 def _first(el: ET.Element | None, path: str) -> ET.Element | None:

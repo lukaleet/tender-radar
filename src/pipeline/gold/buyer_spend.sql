@@ -1,50 +1,41 @@
--- Gold: what each buyer awarded, by month (build plan 1.5, DR-52).
+-- Gold: what each buyer awarded, by month (build plan 1.5 and 2.5; DR-52, DR-56, DR-76).
 -- "Spend" is awarded value in TED result notices (plan, Coverage): lots won (selec-w) in the
--- latest version of each result notice. A notice of several buyers counts for its lead buyer.
--- A lot's awarded value is null unless every winning tender states one (DR-50), so the sums
--- cover lots_with_value lots, not all awarded lots.
+-- latest version of each result notice, from awarded_lots. A notice of several buyers counts
+-- for its lead buyer, one row per buyer_id: one organisation, whichever of its numbers and
+-- spellings a notice gives. The sums count lots whose value_status is ok only, of notices
+-- led from Poland (D36), and the columns beside them say how many lots were left out (D17). Lots whose lead buyer
+-- has neither a registration number nor a name have no buyer_id and are not here;
+-- awarded_lots and mv_awards keep them.
 CREATE OR REFRESH MATERIALIZED VIEW ${gold_catalog}.tenders.buyer_spend (
-  buyer_key STRING COMMENT 'Buyer identity: the digits of its national registration number (NIP or REGON) when published, else its name in lower case',
-  buyer_name STRING COMMENT 'Buyer name as last published that month',
-  buyer_city STRING COMMENT 'City of the buyer',
-  buyer_nuts STRING COMMENT 'NUTS region code of the buyer',
+  buyer_id STRING COMMENT 'The buyer as one organisation: NIP <number>, REGON <number> or name <name>, <city> (DR-76)',
+  buyer_label STRING COMMENT 'The buyer as it most often names itself, with its city added when another buyer has the same name',
+  buyer_city STRING COMMENT 'City of the buyer as its latest notice of the month gives it (an organisation with regional units gives several)',
+  buyer_nuts STRING COMMENT 'NUTS region code of the buyer, from the same notice',
+  voivodeship STRING COMMENT 'Voivodeship (province) of the buyer, for example Śląskie, from the same notice',
   month DATE COMMENT 'First day of the month the result notices were published',
   awarded_lots BIGINT COMMENT 'Lots awarded (result selec-w) in result notices published that month',
-  lots_with_value BIGINT COMMENT 'Of the awarded lots, those whose awarded value is known and in a currency the ECB publishes',
-  awarded_value_eur DECIMAL(24,2) COMMENT 'Sum of known awarded values in euros, each at the ECB rate of its publication date',
-  awarded_value_pln DECIMAL(24,2) COMMENT 'Sum of known awarded values in Polish zloty, each at the ECB rate of its publication date'
+  lots_with_value BIGINT COMMENT 'Of the awarded lots, those whose value_status is not no value: the awarded value is known, above 0 and in a currency the ECB publishes',
+  lots_in_sums BIGINT COMMENT 'Of the lots with a value, those the sums count: value_status ok and not led from abroad',
+  lots_left_out BIGINT COMMENT 'Lots with a value that the sums leave out: implausible, not yet reviewed (over 1 billion PLN, or over 100 million PLN with nothing to check it against), or of a notice led from abroad (D36)',
+  awarded_value_eur DECIMAL(24,2) COMMENT 'Sum of the awarded values the sums count, in euros at the ECB rate of each publication date',
+  awarded_value_pln DECIMAL(24,2) COMMENT 'Sum of the awarded values the sums count, in Polish zloty at the ECB rate of each publication date',
+  median_awarded_value_pln DECIMAL(24,2) COMMENT 'Median awarded value of the lots the sums count, in Polish zloty'
 )
-COMMENT 'Awarded lots and their value per Polish buyer and month, from TED result notices. Values without VAT; null values are not counted in the sums'
-AS WITH awarded AS (
-  SELECT
-    coalesce(
-      nullif(regexp_replace(b.company_id, '[^0-9]', ''), ''),
-      lower(trim(b.name))
-    ) AS buyer_key,
-    b.name,
-    b.city,
-    b.nuts,
-    n.publication_date,
-    l.awarded_value * fx.eur_per_unit AS value_eur,
-    l.awarded_value * fx.pln_per_unit AS value_pln
-  FROM current_notices AS n
-  JOIN ${silver_catalog}.tenders.lots AS l ON l.publication_number = n.publication_number
-  JOIN ${silver_catalog}.tenders.buyers AS b
-    ON b.publication_number = n.publication_number AND b.position = 0
-  LEFT JOIN ${gold_catalog}.tenders.fx_rates AS fx
-    ON fx.currency = l.awarded_currency AND fx.day = n.publication_date
-  WHERE n.form_type = 'result' AND l.result_code = 'selec-w'
-)
-SELECT
-  buyer_key,
-  max_by(name, publication_date) AS buyer_name,
-  max_by(city, publication_date) AS buyer_city,
-  max_by(nuts, publication_date) AS buyer_nuts,
+COMMENT 'Awarded lots and their value per buyer and month, from Polish TED result notices. Values without VAT; sums count plausible values (value_status ok in awarded_lots) of notices led from Poland only, and lots_left_out says how many they leave out'
+AS SELECT
+  buyer_id,
+  max(buyer_label) AS buyer_label,
+  max_by(buyer_city, publication_date) AS buyer_city,
+  max_by(buyer_nuts, publication_date) AS buyer_nuts,
+  max_by(voivodeship, publication_date) AS voivodeship,
   CAST(date_trunc('MONTH', publication_date) AS DATE) AS month,
   count(*) AS awarded_lots,
-  count(value_eur) AS lots_with_value,
-  CAST(sum(value_eur) AS DECIMAL(24,2)) AS awarded_value_eur,
-  CAST(sum(value_pln) AS DECIMAL(24,2)) AS awarded_value_pln
-FROM awarded
-WHERE buyer_key IS NOT NULL
-GROUP BY buyer_key, CAST(date_trunc('MONTH', publication_date) AS DATE);
+  count_if(value_status <> 'no value') AS lots_with_value,
+  count_if(value_status = 'ok' AND NOT led_from_abroad) AS lots_in_sums,
+  count_if(value_status IN ('implausible', 'unreviewed') OR (value_status = 'ok' AND led_from_abroad)) AS lots_left_out,
+  CAST(sum(awarded_value_eur) FILTER (WHERE value_status = 'ok' AND NOT led_from_abroad) AS DECIMAL(24,2)) AS awarded_value_eur,
+  CAST(sum(awarded_value_pln) FILTER (WHERE value_status = 'ok' AND NOT led_from_abroad) AS DECIMAL(24,2)) AS awarded_value_pln,
+  CAST(median(awarded_value_pln) FILTER (WHERE value_status = 'ok' AND NOT led_from_abroad) AS DECIMAL(24,2)) AS median_awarded_value_pln
+FROM ${gold_catalog}.tenders.awarded_lots
+WHERE buyer_id IS NOT NULL
+GROUP BY buyer_id, CAST(date_trunc('MONTH', publication_date) AS DATE);

@@ -1,0 +1,55 @@
+# The evaluation (build plan 3.5, DR-86): eval/run_eval.py asks one variant the frozen set and
+# scores the stored answers with mlflow.genai.evaluate() in the experiment tender-radar-eval.
+# Started weekly by .github/workflows/eval.yml, one variant a day, after the day's ingest
+# update and its jobs; for A in Agent mode and B the workflow brings search up first and takes
+# it down after.
+resources:
+  jobs:
+    tender_radar_evaluation:
+      name: tender-radar-eval
+      description: >-
+        Asks one variant the frozen evaluation set, one question at a time, stores the answers
+        in the gold eval runs Volume and scores them with mlflow.genai.evaluate() in the
+        experiment tender-radar-eval (eval/run_eval.py run). A retried task continues the
+        day's unfinished run instead of asking again. A in Agent mode and B need search up.
+      # Every job sets run_as (D12): this one runs as the owner (DR-38), as Genie answers as the
+      # user who asks and runs no MCP tool for a service principal; tender-radar-ci may set it
+      # as a workspace admin.
+      run_as:
+        user_name: ${var.owner}
+      max_concurrent_runs: 1
+      timeout_seconds: 14400
+      parameters:
+        - name: variant
+          # A (the Genie Agent), B (the RAG chain) or D (Genie One); C comes with Phase 4.
+          default: A
+        - name: mode
+          # Empty: the variant's first mode (A: chat); A also runs with agent.
+          default: ""
+        - name: subset
+          # smoke (10 rows) or full.
+          default: smoke
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "5"
+            dependencies:
+              # The version verified in a serverless job (0.18) and for the runner (3.5a).
+              - mlflow[databricks]==3.18.0
+      tasks:
+        - task_key: evaluate
+          environment_key: default
+          spark_python_task:
+            python_file: ../eval/run_eval.py
+            # One token per option and value, so an empty mode stays an empty value.
+            parameters:
+              - --root=${workspace.file_path}
+              - run
+              - --variant={{job.parameters.variant}}
+              - --mode={{job.parameters.mode}}
+              - --subset={{job.parameters.subset}}
+              - --out=/Volumes/${var.gold_catalog}/eval/runs
+              - --resume=auto
+              - --commit=${bundle.git.commit}
+              # The experiment's path, as the checks job gives it (written out, not a reference).
+              - --experiment=/Users/${workspace.current_user.userName}/tender-radar-eval

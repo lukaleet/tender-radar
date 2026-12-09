@@ -1,6 +1,6 @@
 # Demo company profile (fictional)
 
-Tender Radar answers "should we bid?" for one company. This is that company. **It is fictional**: the name, numbers and references are invented for the demo and describe no real firm. Phase 1 loads this profile into a Unity Catalog table (`tender_radar_gold.tenders.company_profile`, loaded through the bronze `profile` landing Volume), because both the agent (up-front context) and the fit-scoring job read it.
+Tender Radar answers "should we bid?" for one company. This is that company. **It is fictional**: the name, numbers and references are invented for the demo and describe no real firm. Step 2.6 loads the Profile and References sections below into a Unity Catalog table (`tender_radar_gold.tenders.company_profile`, through the bronze `profile` landing Volume), because both the agent (up-front context) and the fit scoring job read it. The other sections stay out: they explain the choice and state the expected verdict on the demo tender, which the agent and the scorer must reach on their own. Gold picks the sections by their headings, so keep those two (`tests/test_job_sql.py` checks).
 
 Decision D6, 3 December 2026: the owner asked for a proposal; this one was chosen.
 

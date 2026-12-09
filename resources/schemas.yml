@@ -46,12 +46,7 @@ resources:
     silver_documents:
       catalog_name: ${var.silver_catalog}
       name: documents
-      comment: Parsed procurement documents, AI extractions with citations, chunks and the AI Search index
-      grants: ${var.owner_read}
-    silver_review:
-      catalog_name: ${var.silver_catalog}
-      name: review
-      comment: Low-confidence AI extractions waiting for review
+      comment: Parsed procurement documents, AI extractions with citations, and chunks
       grants: ${var.owner_read}
 
     gold_tenders:
@@ -76,6 +71,13 @@ resources:
       name: ai
       comment: Prompt Registry prompts and the model service
       grants: ${var.owner_read}
+    gold_search:
+      catalog_name: ${var.gold_catalog}
+      name: search
+      comment: >-
+        The AI Search index passages_index and its source table passages: notice and document
+        passages, replaced by the documents job (DR-77)
+      grants: ${var.owner_read}
     gold_eval:
       catalog_name: ${var.gold_catalog}
       name: eval
@@ -85,6 +87,18 @@ resources:
           privileges: [USE_SCHEMA, SELECT, EXECUTE, READ_VOLUME, CREATE_TABLE, MODIFY]
 
   volumes:
+    # The evaluation's stored answers, results and reports (eval/run_eval.py, DR-86): they quote
+    # the procurement documents, so they stay in the workspace, never in the repository. The
+    # evaluation job runs as the owner and writes here.
+    gold_eval_runs:
+      catalog_name: ${var.gold_catalog}
+      schema_name: ${resources.schemas.gold_eval.name}
+      name: runs
+      volume_type: MANAGED
+      comment: The evaluation runs' stored answers, results and reports, one set of files per run (eval/run_eval.py)
+      grants:
+        - principal: ${var.owner}
+          privileges: [READ_VOLUME, WRITE_VOLUME]
     bronze_ted_landing:
       catalog_name: ${var.bronze_catalog}
       schema_name: ${resources.schemas.bronze_ted.name}

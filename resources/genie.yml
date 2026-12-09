@@ -1,0 +1,20 @@
+# The Genie Agent (DR-31, DR-84): variant A of the evaluation, a door of its own, and from
+# Phase 4 the agent's analytics tool. Genie Agents were formerly Genie spaces, and the bundle's
+# genie_spaces resource keeps that name; the newer genie_agents resource calls an endpoint that
+# returns 404 here. Its definition is built by src/semantics/genie/build_space.py.
+resources:
+  genie_spaces:
+    tender_radar_genie:
+      title: Tender Radar
+      description: >-
+        Public tenders of Polish buyers published on TED since January 2024: find tenders, read
+        their participation requirements and award criteria, and count and sum them through the
+        governed metric views. For the bid team of a Polish IT company.
+      warehouse_id: ${var.warehouse_id}
+      file_path: ../src/semantics/genie/tender_radar.geniespace.json
+      # Genie runs every question as the user who asks, on the user's own grants. The owner
+      # asks, tunes it and approves its MCP tool, which needs more than the bundle-wide
+      # CAN_VIEW.
+      permissions:
+        - level: CAN_MANAGE
+          user_name: ${var.owner}

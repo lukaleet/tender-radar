@@ -8,9 +8,9 @@ The reference architecture has eight numbered parts. This page gives each one in
 
 **1. Ingest outside the platform.** GitHub Actions fetches each day's TED XML package, keeps the notices of Polish buyers and checks them against TED search, fetches the ECB's euro reference rates, uploads both to a `landing` Volume per source in the bronze catalog as the non-admin principal `tender-radar-ingest`, and then starts the job `tender-radar-daily`. The backfill ran the same code once on monthly packages. Procurement documents and the company profile are uploaded by hand. **Key choice:** Free Edition limits outbound internet, so fetching happens outside Databricks. [1-ingest.md](1-ingest.md)
 
-**2. Tender data lakehouse.** One catalog per medallion layer, filled by one pipeline. Bronze holds raw files read once by Auto Loader; silver holds parsed notices, cited requirements and search chunks; gold holds open tenders, buyer spend with a value status for each won lot, exchange rates, fit scores and the metric views. **Key choice:** one incremental pipeline, so each notice is parsed and each document paid for once. [2-lakehouse.md](2-lakehouse.md)
+**2. Tender data lakehouse.** One catalog per medallion layer. One pipeline fills bronze with raw files read once by Auto Loader, silver with parsed notices, and gold with every lot with an estimate status, the notice sections, open tenders, every won lot with a value status, buyer spend and exchange rates; the jobs of part 3 add to silver the AI logs of documents and fit scores, and to gold the views over them, `tender_requirements` and `fit_scores`; the metric views sit in gold too. **Key choice:** one incremental pipeline for the XML, so each notice is parsed once, and the AI work in jobs that append, so each document and notice is paid for once. [2-lakehouse.md](2-lakehouse.md)
 
-**3. Extract-first document intelligence.** Two deterministic parsers read the XML: eForms, and the old TED schema for early 2024. On procurement documents, `ai_parse_document` and `ai_extract` 2.1 produce typed requirements with citations and confidence, and `ai_prep_search` makes context-enriched chunks; low-confidence values go to a review queue. A job scores new notices against the company profile with `ai_query`. **Key choice:** structure at ingest, so most questions become SQL; batch scoring is a workflow, not an agent. [3-document-intelligence.md](3-document-intelligence.md)
+**3. Extract-first document intelligence.** Two deterministic parsers read the XML: eForms, and the old TED schema for early 2024. A documents job runs `ai_extract` 2.1 on the requirement sections of every open target tender's notice and, after `ai_parse_document`, on the procurement documents (SWZ) loaded by hand, a capped number a day, and gold `tender_requirements` gives one row per requirement with its source, the SWZ first; `ai_prep_search` makes context-enriched chunks for the search index, and every value reaches gold with its source and confidence, as neither confidence nor a disagreement with the notice marks the wrong ones (DR-78). A job scores new notices against the company profile with `ai_query`. **Key choice:** structure at ingest, so most questions become SQL; AI work and batch scoring are jobs, not an agent. [3-document-intelligence.md](3-document-intelligence.md)
 
 **4. Context services, governed in Unity Catalog.** A hybrid AI Search index over the chunks, two Unity Catalog table functions over gold, the metric views and a curated Genie Agent over them. They are the agent's four retrieval tools, and the Genie doors read the same objects. **Key choice:** few consolidated tools with concise outputs, no raw SQL tool, and metric views as the single source of numbers. [4-context-services.md](4-context-services.md)
 
@@ -20,7 +20,7 @@ The reference architecture has eight numbered parts. This page gives each one in
 
 **8. Quality and delivery with MLflow 3.** A fixed evaluation set compares four variants with `mlflow.genai.evaluate()` and judges: the Genie Agent (A), a classic RAG chain (B), the agent (C) and Genie One (D). One bundle with one target deploys everything as `tender-radar-ci`; pull-request checks use no secret. **Key choice:** evaluation, not opinion, decides between classic RAG and just-in-time retrieval. [8-quality-and-delivery.md](8-quality-and-delivery.md)
 
-_Beta or Public Preview as of December 2026: Agent Bricks, managed MCP, the Genie One MCP server, `ai_prep_search` and app user scopes; Genie Ontology is GA. Not available on Free Edition: Genie Agent volumes, managed agent memory, `vector_search()` in Genie's own SQL, Unity Gateway guardrails. The release stage and verification of every feature are in [plan.md](../plan.md#free-edition-constraints). Personal project, not an official Databricks document._
+_Beta or Public Preview as of December 2026: Agent Bricks, managed MCP, `ai_prep_search` and app user scopes; Genie Ontology and the Genie One MCP server (`system.ai.genie_one_mcp`, since its Beta endpoint ended on 30 November 2026) are GA. Not available on Free Edition: Genie Agent volumes, managed agent memory, `vector_search()` in Genie's own SQL, Unity Gateway guardrails. The release stage and verification of every feature are in [plan.md](../plan.md#free-edition-constraints). Personal project, not an official Databricks document._
 
 ## Actors and use cases
 
@@ -66,10 +66,10 @@ flowchart LR
 | UC4 Market analytics | Yes: `tenders_analytics` asks the Genie Agent | Yes: metric views with `MEASURE()` | Yes: certified metric views | 2, 4, then 5 and 6, or 7 |
 | UC5 Remember my preferences | Yes: memories loaded up front, written by `memory_update` (D10) | No | No | 5 and 6 |
 | UC6 Ingest, extract and score | | | | 1 to 4 |
-| UC7 Review and label | Labeling sessions in MLflow; the `review` schema for low-confidence values | | | 3, 8 |
+| UC7 Review and label | Labeling sessions in MLflow; the value review files for awarded and estimated values (DR-56) | | | 3, 8 |
 | UC8 Evaluate and release | | | | 8 |
 
-The demo case for UC2 is ZP 59/26 (TED 777986-2026): the expected answer is "bid in a consortium or with a partner's reference", because Radarek Software has 2 of the 3 references required ([company-profile.md](../company-profile.md)).
+The demo case for UC2 is ZP 59/26 (TED 777986-2026, replaced by its change notice 833977-2026 on 1 December 2026; both numbers lead to it, DR-64): the expected answer is "bid in a consortium or with a partner's reference", because Radarek Software has 2 of the 3 references required ([company-profile.md](../company-profile.md)).
 
 ## How the parts connect
 
@@ -99,8 +99,9 @@ flowchart TD
 | Part | Started by | Runs as | Writes |
 | --- | --- | --- | --- |
 | 1 Ingest | GitHub Actions schedule | `tender-radar-ingest`, not an admin (D14) | The `ted` and `fx` landing Volumes: notices, rates, manifests |
-| 2 and 3 Pipeline | The ingest workflow, as `tender-radar-ingest` (`CAN_MANAGE_RUN` on the job `tender-radar-daily`) | `tender-radar-ci`, which deployed the pipeline | Bronze, silver and gold tables; from Phase 2 the silver AI tables, `review` and gold requirements |
-| 3 Fit scoring, 4 Semantics | Jobs after the pipeline; the setup script after deploy | `tender-radar-ci` | `fit_scores`, metric views, index sync; tags, the Domain and the Page (part 7) |
+| 2 and 3 Pipeline | The ingest workflow, as `tender-radar-ingest` (`CAN_MANAGE_RUN` on the job `tender-radar-daily`) | `tender-radar-ci`, which deployed the pipeline | Bronze, silver and gold tables from the XML |
+| 3 Documents | Each pipeline update of gold `open_tenders` (a table update trigger), as fit scoring is; an upload to a `swz/` folder is read by the next run | `tender-radar-ci` | Silver `parse_log`, `extraction_log` and `notice_extraction_log`, at most 10 SWZ files and 40 notices a day; the gold `tender_requirements` view; later `review` and chunks |
+| 3 Fit scoring, 4 Semantics | Fit scoring when the pipeline updates gold `open_tenders` (a table update trigger); the index sync after the pipeline; the semantics job, and the setup script the first time, after a deploy | `tender-radar-ci`; the certify job as the owner (D12) | `fit_score_log` and the `fit_scores` view, index sync; metric views and their Domain and certification tags; the governed tag, the Domain and the Page (part 7) |
 | 5 and 6 Agent | A signed-in user | The app's service principal for four tools; the user for `tenders_analytics` | Lakebase run state, checkpoints, memories; MLflow trace records |
 | 7 Genie | A user in Genie | The user | Genie conversations only |
 | 8 Evaluation | Weekly workflow | The owner (`run_as`, D12), in a serverless job | MLflow runs, traces, LoggedModels, labeling sessions, gold `eval` tables |

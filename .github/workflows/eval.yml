@@ -1,0 +1,122 @@
+# The weekly evaluation (build plan 3.5, DR-86): one variant a day, so no day carries two
+# Genie runs (about 0.7 to 1.3 DBU a question, 3.1b), each after the day's ingest update and
+# its jobs. Signs in as tender-radar-ci, the first workflow to read its secret (D15), and
+# starts the job tender-radar-eval, which runs as the owner.
+#
+# The schedule is switched on by the repository variable EVAL_SCHEDULE (on): until then, and
+# whenever it is set to anything else, a scheduled run is skipped and only runs started by hand
+# go ahead, so a merge to main starts no spending and a quota-tight week can be skipped
+# without a commit (gh variable set EVAL_SCHEDULE --body on, or off).
+name: eval
+
+on:
+  schedule:
+    - cron: "30 18 * * 1" # Monday: A, the Genie Agent in Chat mode
+    - cron: "30 18 * * 2" # Tuesday: D, Genie One
+    - cron: "0 18 * * 3" # Wednesday: A in Agent mode, with search up
+    - cron: "0 18 * * 4" # Thursday: B, the RAG chain, with search up
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "A (Genie Agent), B (RAG chain) or D (Genie One)"
+        type: choice
+        options: [A, B, D]
+        default: A
+      mode:
+        description: "A: chat or agent (empty: chat)"
+        required: false
+      subset:
+        type: choice
+        options: [smoke, full]
+        default: smoke
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: github.event_name != 'schedule' || vars.EVAL_SCHEDULE == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    environment: eval
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - name: Choose the run
+        id: pick
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          VARIANT: ${{ inputs.variant }}
+          MODE: ${{ inputs.mode }}
+          SUBSET: ${{ inputs.subset }}
+        run: |
+          case "$SCHEDULE" in
+            "30 18 * * 1") variant=A; mode=chat; subset=full ;;
+            "30 18 * * 2") variant=D; mode=""; subset=full ;;
+            "0 18 * * 3") variant=A; mode=agent; subset=full ;;
+            "0 18 * * 4") variant=B; mode=""; subset=full ;;
+            *) variant="$VARIANT"; mode="$MODE"; subset="$SUBSET" ;;
+          esac
+          search=no
+          if [ "$variant" = B ] || [ "$mode" = agent ]; then search=yes; fi
+          # Without the eval environment's secrets, the run does nothing.
+          configured=yes
+          if [ -z "$DATABRICKS_CLIENT_SECRET" ]; then
+            configured=no
+            echo "::notice::The eval environment has no secrets yet: nothing runs."
+          fi
+          {
+            echo "variant=$variant"
+            echo "mode=$mode"
+            echo "subset=$subset"
+            echo "search=$search"
+            echo "configured=$configured"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pick.outputs.configured == 'yes'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.pick.outputs.configured == 'yes'
+        with:
+          python-version: "3.12"
+
+      - uses: databricks/setup-cli@fd84cdb63e22900ca8c4d6055792f7ead9d6e5fb # v1.29.0
+        if: steps.pick.outputs.configured == 'yes'
+        with:
+          version: 1.29.0
+
+      - name: Wait for the day's ingest update and its jobs
+        if: steps.pick.outputs.configured == 'yes'
+        run: python scripts/workspace_jobs.py wait-daily --hours 3
+
+      - name: Bring search up
+        id: up
+        if: steps.pick.outputs.configured == 'yes' && steps.pick.outputs.search == 'yes'
+        run: python scripts/workspace_jobs.py run tender-radar-search-up --timeout 90m
+
+      - name: Evaluate
+        if: steps.pick.outputs.configured == 'yes'
+        env:
+          VARIANT: ${{ steps.pick.outputs.variant }}
+          MODE: ${{ steps.pick.outputs.mode }}
+          SUBSET: ${{ steps.pick.outputs.subset }}
+        run: |
+          python scripts/workspace_jobs.py run tender-radar-eval --timeout 245m \
+            --param "variant=$VARIANT" --param "mode=$MODE" --param "subset=$SUBSET"
+
+      # Always, once search-up has started: the endpoint costs 4 DBU an hour (DR-21). The
+      # nightly guard keeps the index while an evaluation runs, so this run takes it down.
+      - name: Take search down
+        if: always() && steps.up.outcome != 'skipped' && steps.pick.outputs.search == 'yes'
+        run: |
+          python scripts/workspace_jobs.py run tender-radar-search-down --timeout 40m \
+            --param unless_evaluating=no

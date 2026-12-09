@@ -1,0 +1,22 @@
+code,label,buyer_group
+body-pl,Body governed by public law,Body governed by public law
+body-pl-cga,"Body governed by public law, controlled by a central government authority",Body governed by public law
+body-pl-la,"Body governed by public law, controlled by a local authority",Body governed by public law
+body-pl-ra,"Body governed by public law, controlled by a regional authority",Body governed by public law
+cga,Central government authority,Central government
+def-cont,Defence contractor,Other
+eu-ins-bod-ag,"EU institution, body or agency",International
+eu-int-org,European institution or international organisation,International
+grp-p-aut,Group of public authorities,Other
+int-org,International organisation,International
+la,Local authority,Local authority
+org-sub,Organisation awarding a contract subsidised by a contracting authority,Subsidised organisation
+org-sub-cga,Organisation awarding a contract subsidised by a central government authority,Subsidised organisation
+org-sub-la,Organisation awarding a contract subsidised by a local authority,Subsidised organisation
+org-sub-ra,Organisation awarding a contract subsidised by a regional authority,Subsidised organisation
+pub-undert,Public undertaking,Public undertaking
+pub-undert-cga,"Public undertaking, controlled by a central government authority",Public undertaking
+pub-undert-la,"Public undertaking, controlled by a local authority",Public undertaking
+pub-undert-ra,"Public undertaking, controlled by a regional authority",Public undertaking
+ra,Regional authority,Regional authority
+spec-rights-entity,Entity with special or exclusive rights,Other

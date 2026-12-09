@@ -1,0 +1,537 @@
+publication_number,file,role,bytes,sha256,staged,skipped_because
+552655-2025,1. Application/1. Requirements/1. DPS criteria/DPS criteria.pdf,other,98298,2c194c48af32638780ab96fdd18fef0487dcf8d5cf308e4224193236b9b24b67,yes,
+552655-2025,1. Application/Settings/Application.pdf,form,27421,211b9e5202492bb913a2b5cf60e4eb514e2fc0d08c699adb24b1d801d524c874,yes,
+552655-2025,Annex 1 - Checklist of documents v2(17234381).pdf,form,132217,389763d7bb28b95d91bd7bbe57c09177b81b4a2df9b9ebc9edf2410c2fb51995,yes,
+552655-2025,Annex 2a - Application cover letter - sole candidate_v1(12690868).docx,form,39932,1b9380ccbe894162ae97ca3f6b87b3cd515ec002bd60491fa0e98b23257dad11,yes,
+552655-2025,Annex 2b - Application cover letter - joint application_v1(12690870).docx,form,41976,899b8bff0f4f477f5e87f0e57d329c7e9a738d2897570b1baed5dc3d7ff53bdb,yes,
+552655-2025,Annex 3 Declaration on Honour(12690873).pdf,form,2538774,7f08fbaad2f3db95d5ea57c7f200fbd8a4a47977095f5c27e4d1c694bd8ca163,yes,
+552655-2025,Annex 4a - Commitment letter - subcontractor(12690869).docx,form,47885,b4238a325eed504daa55398ef5356af1f821fb44b9deed3d5d7ba0de1dfcf393,yes,
+552655-2025,Annex 4b - Committment letter - entity for reliance(12690872).docx,form,52494,07b5de6d84eb63da716e9e2dba8d5fd2c7262bb0cdcfc152fa6c1228fdb6021e,yes,
+552655-2025,Annex 5 - Selection Criteria Templates v4(17024508).docx,form,252666,8ff855808b0571b38c24be73a45b9d38317e053df2a4b6d225b6617983fb8fc0,yes,
+552655-2025,Annex 6 List of key profiles(12690878).pdf,annex,551671,fa5d202ec366bd3739641989e0d57647586db5943f69b69ac11ac9de262d33ee,yes,
+552655-2025,Annex 7 - Draft DC(12690876).pdf,contract,1061012,5fb3d42c0086b69ede478510fcfafdaec5060a15bd8409a31d53aca3f5f40618,yes,
+552655-2025,Annex 7 - Draft FWC&DC Part III GTC ITC(12690879).pdf,contract,475476,5137f980cb9aadb36a3a5e164a830484fcb82607f378249c4f60b46af233d216,yes,
+552655-2025,Annex 7 - Draft FWC(12690877).pdf,contract,1163798,6ae1810768faff445a569c8e36de133f8b7b25d77eb65607c24c8d64d4a756e1,yes,
+552655-2025,Announcements/Update of tender documents_20250905(UTC+02.00)_(._/Release notes v1 (PROMAQ DPS 1) 2025.09.05(12943349).pdf,change,126493,06ec4864030f6a295e67951bb273da37afa8a5a7ac2d5771ded21a69d6682f63,yes,
+552655-2025,Announcements/Update of tender documents_20250905(UTC+02.00)_(._/Update of tender documents_20250905(UTC+02.00)_(TA3921).pdf,change,20779,9ac458ccbbf93ba282c9a075cad03db8b1e59c0b61c14e2e40904e03e4c92e6e,yes,
+552655-2025,Announcements/Update of tender documents_20251008(UTC+02.00)_(._/Release notes v2 (PROMAQ DPS 1) 2025.10.08(13432150).pdf,change,128724,6a38c962ae0d6d8d601f1a12153871bf35f5b22b366e4e1495b99fb12f7c17aa,yes,
+552655-2025,Announcements/Update of tender documents_20251008(UTC+02.00)_(._/Update of tender documents_20251008(UTC+02.00)_(TA4079).pdf,change,20918,cff4bbe0b1a46bd2b32c95d89e4513dc3f239de0e72fce3747eea82f5a98108b,yes,
+552655-2025,Announcements/Update of tender documents_20251015(UTC+02.00)_(._/Release notes v3 (PROMAQ DPS 1) 2025.10.15(13531752).pdf,change,129617,48abaf58afed471b6f406fbebfb87a30e1c1b3e4e88fbb7b89473e5095648e53,yes,
+552655-2025,Announcements/Update of tender documents_20251015(UTC+02.00)_(._/Update of tender documents_20251015(UTC+02.00)_(TA4122).pdf,change,20682,d36f62e3fd1b63e87089590e1f734b851457a9574602d4622ccc63edd2a2cc21,yes,
+552655-2025,Announcements/Update of tender documents_20260611(UTC+02.00)_(._/Release notes v4 (PROMAQ DPS 1) 2026.06.11(17024656).pdf,change,147695,7ad05c9d20921425e3e916d8660474171c378b1dafb03e65202b76e2255a1f49,yes,
+552655-2025,Announcements/Update of tender documents_20260611(UTC+02.00)_(._/Update of tender documents_20260611(UTC+02.00)_(TA5196).pdf,change,20645,36af672ca903d925497280bec017cd26e727190cce5693e0d01c10583589c38d,yes,
+552655-2025,Announcements/Update of tender documents_20260625(UTC+02.00)_(._/Release notes v5 (PROMAQ DPS 1) 2026.06.25(17239523).pdf,change,154179,9da0627910138bd3d256b209e99ddd923ae53e0c5d169cd2fe5d9d37bfbf95c5,yes,
+552655-2025,Announcements/Update of tender documents_20260625(UTC+02.00)_(._/Update of tender documents_20260625(UTC+02.00)_(TA5260).pdf,change,20683,8a342decbdc78a18e34cd78d311b6bf880d20646c49ced0f3b3d9ec30c52a6fd,yes,
+552655-2025,DPS Specifications_PROMAQ DPS 1 v4(17234380).pdf,swz,753459,52694bc39795375cf813b2c8d0faa58b863de439e484ca8cb5910288c609d8e2,yes,
+552655-2025,Data Protection Notice DPS1(12690829).pdf,other,411856,56231fe1295ebe2ebb2073040307b14674f17226b60de9ec7ab119c928c684f3,yes,
+552655-2025,Description.pdf,other,38515,e0c5d9f3d89474f5ba57f30745a1d99960fe8c10940935a0ccfca1960727913f,yes,
+552655-2025,Invitation to DPS 1(12829002).pdf,other,123619,379d2dccfae0610bf012a9288b8408514842f2222bbf6429ddc779e47f372a0e,yes,
+552655-2025,Published answers/T167326_Published answers.pdf,clarification,184977,7ccfa2e62a1c6f65cf0eac11cea08388b5bd37963fff7acc7b2f85cdb564ae75,yes,
+552655-2025,Schedule.pdf,other,35110,1949044c19b79d9589a3b1d9913cc367ca76ba12d76fb14b8ffd963ab9584d3b,yes,
+552655-2025,T167326-Export-20250820.zip,other,7544491,57192ece626c512493788bf26321424df5f57a2d9231bb82115f2e568ddee423,no,"archive of forms, a contract annex or a copy of the folder"
+715992-2026,2026-OJS015-00048264-pl-ts.pdf,notice,182326,8128a0e8dc133880bfcb6d3e65fb24da8fbd4b9fc0c1e0943b1d89bc72081863,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS038-00130619 zmiana-pl.pdf,notice,164008,42aa2ba5482a0f270c598c5ea1be6170ae8157cdd190af7f020c3715ba57bab4,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS056-00193541 zmiana 2-pl.pdf,notice,164017,38ee0fc9e8cc43d338fb9c1c3b56c001d06768364a690d8d661cf99513702a53,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS062-00216296-zmiana 3.pdf,notice,164386,adbd3cf7144cb064a909da685f9bb3e6561c7db1572be78c019bf7eafd6c51c5,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS063-00221551zmiana 3-pl.pdf,notice,163998,d08b8e6967faeb05ccc2ef17c8366354023bc5462968b9936cd18e80a312c4e1,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS083-00294193-pl zmiana 4.pdf,notice,164000,dbf36278c9fe2771ca71f37d4301cb1184cea7b6537b4af582e58c4bd244a85f,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS114-00412460-pl zmiana 5.pdf,notice,163701,f0591d4487fd4800e326a2198061bda9bfe1981a5ff37651f4ffef1299e497b0,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS156-00563739-pl zmiana 6.pdf,notice,183876,92248645e865b567374151f41124ce8a6c12068071c4e9cf179ed519f126338d,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS166-00594490-pl-zm. 7.pdf,notice,183467,dad937ae6122b69cb24ddea40e1dc1e099cedb55e4869b0be7f998b9534c2931,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS186-00663255 zmiana 8.pdf,notice,162828,a88c804d7df14699c4a20332dead4935d9372f2ecbae6e87c4fb8314a1a51669,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,2026-OJS201-00715992 zmiana 9.pdf,notice,165195,cfcb7f8e94ccdc284122d1426f2fd4ca8868e5e0c7f82c97c7540b855ccff90b,no,TED notice or ESPD copy (the notice's XML is in bronze)
+715992-2026,SWZ PN 7.docx,swz copy,284638,87046b5342a5c8ba7f79e89fa62dd14590030db13c159422250e2e882b256d86,yes,
+715992-2026,SWZ PN 7.pdf,swz,1694660,65001dfcbf2e250a8374e0cc22723f664ba1600ffe39cab60895ad4e58865d78,yes,
+715992-2026,Wyjaśnienia.pdf,clarification,554466,0b61773b4d4b44b8b80247fb5686fcb2e45b4d51c7f51d07d2accd546f76c105,yes,
+715992-2026,Zmiana terminu składania ofert 7.pdf,change,229689,07846ac15c203190999ce2cd9323c2c4ab17307bfc8481feec9e6c6f98563bda,yes,
+715992-2026,modyfikacja terminu.pdf,change,177229,cde7a32de399ce6163488d8e29a36a586898fdc95d1f809e025c579d6792ded9,yes,
+715992-2026,modyfikacja terminów.pdf,change,176344,97e5305a53f6c7fafc1dc7788b7b559bd32604b62c721c9544bdf6a923f79e26,yes,
+715992-2026,modyfikacja terminów (1).pdf,change,180992,030fd245da1bc0a75920c0ee772aef7c30e8b3ec502af82f435352c1ed773d42,yes,
+715992-2026,modyfikacja terminów (2).pdf,change,185638,a3b9b57a65b67115bba0c67764b5dce72ee8ced15749da72f32919175de62dbc,yes,
+715992-2026,wyjaśnienia.pdf,clarification,732577,db37d701f54e8400481ff1466ab9ab6ac7ad3c8208a2fb3aa840c6b6ec43e374,yes,
+715992-2026,zmiana terminu 8.pdf,change,168808,5a62889bc0ac1f2fa716c1726f3c5adcd7b859e2d38fc253ad25c916bae2517c,yes,
+715992-2026,zmiana terminów 6.pdf,change,180798,5894c0061915911b40045aa81421bce1e5f51b07b532c08ab43c5ed1730afaa7,yes,
+715992-2026,zmiana treści SWZ.pdf,change,201513,939727774623a2e30be17fe4e92a8625c7e4b5c28bd088cf41dce7df87384365,yes,
+777986-2026,2026-OJS217-00777986-pl-ts.pdf,notice,199713,6fbcc07864ee9809610a4ea55683b1673a848403ea6ac93dd205ca419b11b3de,no,TED notice or ESPD copy (the notice's XML is in bronze)
+777986-2026,ZP_59_26_SWZ.pdf,swz,1139870,d5b3f2ec2688082115eee8867efed39f372a5904427079c932d766eef274d5cb,yes,
+777986-2026,ZP_59_26_Zał. 1 Oferta.doc,annex,84480,646bceb4bd4d5d91ba2b91589240d6dc1b6d50660d987d6812937869d4ea8a3b,yes,
+777986-2026,ZP_59_26_Zał. 10 Ankieta_weryfikacji_dostawcy_KSC_NIS2.docx,form,30681,38d9f7df2419760dbe1573eab25f1912741210971d43987d9838359f0e69d6d5,yes,
+777986-2026,ZP_59_26_Zał. 2 OPZ.docx,opz,131600,d96a04f9a0c5d5713c94abb1e4f8ce22cfe85304fe3effa4c68049defe602bd0,yes,
+777986-2026,ZP_59_26_Zał. 3 Parametry oceny próbki- ocena ofert.docx,annex,62806,78dd1c4280e0462c0b72c43a7e2ad1104dd293bc558e8b56bd9650feaaf95622,yes,
+777986-2026,ZP_59_26_Zał. 4 JEDZ.zip,espd,86791,e1f3cc61413e99fed1ee8e43d83be1b1289f2555cf3d9bacd23882b2bcc43639,no,"archive of forms, a contract annex or a copy of the folder"
+777986-2026,ZP_59_26_Zał. 5 Oświadczenie.doc,form,55296,f340691bfabe11c18f61240bbc2f14a1a1a918a3a87cda8f6962cd3e999dca9a,yes,
+777986-2026,ZP_59_26_Zał. 6 Projekt umowy.pdf,contract,1162830,dd3486f25c236260d16a92230cbce1de2202c6c6b82307ca0af0692f17f12429,yes,
+777986-2026,ZP_59_26_Zał. 7 Zasady prezentacji próbki.docx,annex,186699,6df21624d06318744fe7531698406413ccbc8e195de2b728de97121597ad27ee,yes,
+777986-2026,ZP_59_26_Zał. 8 Wykaz zamówień.doc,form,35328,d1717068c49562b750a86b549e7aaacb7a160997b72f811f5e67a772360571c3,yes,
+777986-2026,ZP_59_26_Zał. 9 Wykaz osób.doc,form,45568,d5e8618fe5cb09addf412ba8675891220a696805ca2974b20c8b6f2a3297f029,yes,
+785562-2026,785562-2026 - Procedura konkurencyjna.pdf,notice,83968,3fbfa85e248406a1f88dec8fb7a2747852578186efbb490f08738957247de8dd,yes,
+785562-2026,README.txt,other,951,8c4b11109874aec3f62ba1ef3d1d4e004b830717bbd81c903f436b8a7d615479,no,ESPD service file
+785562-2026,SWZ.pdf,swz,384479,df844f90f6db0aafcb5f95c24b1d34ff658b864f436a26e333c25e9027c7b1a2,yes,
+785562-2026,Załącznik Nr 4 do Umowy - Klauzula informacyjna.pdf,form,78265,91b7c389a3d0c0c078a223469a5df9d29440de430e033e6f7c38205d859d3ab0,yes,
+785562-2026,Załącznik nr 10 do SWZ - OPZ.pdf,opz,169818,39b25bebcd3aa8f082e84f5a92f05382dadb4a07ac3a89a7243a7cd1f1ccce39,yes,
+785562-2026,Załącznik nr 5 do SWZ - PPU.pdf,contract,422812,50e67155b68282da5529ae75c5a89bb823e040c33aba362af77dffcadd20847e,yes,
+785562-2026,Załącznik nr 5 do umowy -SLA.pdf,contract,145241,6e6e28dfbdd3fab906c3fe62bacd923244ecb1b618ca8712f820aba2ed0cfb85,yes,
+785562-2026,"Załączniki nr 1, 3, 4, 6, 7, 8, 9, 11 do SWZ.docx",annex,61482,a68c16518ef6aab0276624ebb77b885bec3254c834153b9b7542bee97c316508,yes,
+785562-2026,espd-request.pdf,espd,82995,f8e426a87d59abecbc8660b4e4d6b0a34e4af1a84bdff6baf5f311974de00e41,no,TED notice or ESPD copy (the notice's XML is in bronze)
+785562-2026,espd-request.xml,espd,251922,19560afff53e31fcd39365aedab50be5805c438115db3babdae5975bf9ccd826,no,ESPD service file
+787805-2026,2026-OJS220-00787805-pl-ts.pdf,notice,158361,d0b14e2b2981a44166c82023165f50fb27834b85b1d3719ca77cbdb0d14118b7,no,TED notice or ESPD copy (the notice's XML is in bronze)
+787805-2026,56 SWZ system_kontakt z klientem.pdf,swz,1668757,c5d25bc6879bebb7c1c86ecdef1188966206c3ca7d3127fac1f74a23c93cf2fd,yes,
+787805-2026,56 Załączniki edytowalne do SWZ - Kontakt z klientem.docx,annex,114634,3a8045999b30dc2233adf289ea27d3e95761675a05ede651fdf67e5e8d114874,yes,
+787805-2026,Załącznik nr 10_Wymagania dotyczące zgłaszania i obsługi Incydentów Bezpieczeństwa.pdf,opz,101342,5c471c0747d0c3e435b1e40b18caed2249bce85905a03f67be19d5f4c7315b44,yes,
+787805-2026,Załącznik nr 14_Wykaz członków zespołu Wykonawcy.pdf,form,187392,a192a63fcad137829f7a7ae638ef3837bae0e054897dccc6614ee9d0d5a1416a,yes,
+787805-2026,Załącznik nr 15_Wykaz Podwykonawców.pdf,form,70049,1b59753c7e13880d99d6e850b44136bf00f3130ea9e60476590d8c56ce86aac8,yes,
+787805-2026,Załącznik nr 16_Umowa ppdo_Kontakt z klientem.pdf,contract,416963,d2ee3e84ffb6e2d8d74a30c5de3749b721140a494c405eb654f676055212570e,yes,
+787805-2026,Załącznik nr 17_Zakres współdziałania Zamawiającego we Wdrożeniu.pdf,annex,82956,4b2c6d101d68bd13d22fd0ca9f470908fc3a09f0e59268b2ad367fd8a869cb8e,yes,
+787805-2026,Załącznik nr 18_Wykaz oprogramowania open source.pdf,form,97023,5c5e44279bac164f0188179c0ff4eff8481760ab08c0c55f001cfc45886faf9c,yes,
+787805-2026,Załącznik nr 19 i 20_Oprogramowanie systemowe i komponenty ICT.pdf,annex,217513,7fa633dc1659814fc6932621f4d03adc60237b8fb5942830f288ae7b43aa70c7,yes,
+787805-2026,Załącznik nr 1_Opis Przedmiotu Zamówienia.pdf,opz,422819,ce80ff19e67e9560b42520170bfff0ed8d79f9ac7e53dc4a59308e9172f3b1c4,yes,
+787805-2026,Załącznik nr 2_Harmonogram Ramowy i Płatności.pdf,annex,98272,e45f347e034fcc1c346f8da1c182a42352765cebc9f88c1dd0c9713074ec3c63,yes,
+787805-2026,Załącznik nr 3_Wymagania dotyczące Dokumentacji.pdf,opz,155396,e499c127d35dfb67e810a1f1964245707e8c5f464c67a1b7f8fd3498ef381dfb,yes,
+787805-2026,Załącznik nr 4_Raport z wykonania Usług Utrzymania (wzór).pdf,form,76981,02abcf8f42870edf2713b2e1ea90dab30a71b47512434940c3837fdc6adb0113,yes,
+787805-2026,Załącznik nr 5_Zlecenie Rozwoju (wzór).pdf,form,155078,2be292405256de1562d3fefd850c815a34c1aa9bfdd1cf69b8585e5c02389a47,yes,
+787805-2026,Załącznik nr 6_Protokół Odbioru (wzór).pdf,form,92429,3d65336bbe78dc3fe657a55d14cd02dad2039f7a875e22e2450262c93dd0a757,yes,
+787805-2026,Załącznik nr 7_Zasady dotyczące zdalnego dostępu VPN dla Wykonawcy.pdf,annex,227738,8f6abc06d7b813d670a312ced1de08994fee64f53c715cb6dbaf3b445055cc01,yes,
+787805-2026,Załącznik nr 8_Procedura przeprowadzenia testów poprawności działania Systemu.pdf,annex,112954,e896313f56f4a6654cc700fdf86d421298d5acf29ecb57feb3bca29e9d435953,yes,
+787805-2026,Załącznik nr 9_Wymagania do testów bezpieczeństwa.pdf,opz,343988,42ce2ab47199d94d3fae7abe3bcaa6f22bb756dd7a248638a9b17af41279eae0,yes,
+787805-2026,Załącznik nr 10 do SWZ - PRZYKŁADOWY SPOSÓB UZUPEŁNIENIA ZAŁĄCZNIKA_Rekomendacja Wykonawcy Specyfikacji infrastruktury IT.xlsx,annex,12139,d48bf3b1dc4759e79becb109bfb32703d9d22e2ed828f58d7406978586fd012a,yes,
+787805-2026,Załącznik nr 10 do SWZ - Rekomendacja Wykonawcy Specyfikacji infrastruktury IT.xlsx,annex,11665,3a9f34d2928504a7db9dbb505831679cdb43f2ce0067fc9dd1c7c20a425ac684,yes,
+787805-2026,Załącznik nr 12 do SWZ - projekt umowy NDA - Kontakt z klientem.pdf,contract,188073,dd4e8cd53643ceb9a7150cb72c3587f35e9a1515b70a6e0d32dbbe2b8f54d530,yes,
+787805-2026,Załącznik nr 19 do umowy - Oprogramowanie systemowe i komponenty ICT - załącznik edytowalny.docx,contract,22949,543bb4bbf5a3e126d9d6592e6ca842c2c9568d25dc1bed2638a7e670c8c8930a,yes,
+787805-2026,Załącznik nr 9 do SWZ - Projekt umowy - Kontakt z klientem.pdf,contract,872705,5451842b914ad4703fe2b1a3e1f5fb094da8bb09dc8fc7dda920d101a65fb384,yes,
+788189-2026,430_2026_specyfikacja_warunkow_zamowienia_5301366.pdf,swz,492742,f3a1f22ac1e2aa5254f40c32cf3beab1ba0ae7cf212741a8d90b342464226779,yes,
+788189-2026,ogloszenie_o_zamowieniu_5301367.pdf,notice,295953,3bcf2857d1edd18478f8a05fccb0179787fdd8c39edcce101b8b5b7d668c2cf5,no,TED notice or ESPD copy (the notice's XML is in bronze)
+788189-2026,zalacznik_nr_1_do_swz_-_formularz_oferty_5301365.docx,form,105625,9aed197d5a0e0dee273c4d289fc8b605a196d23314739746a14affa0c56a579c,yes,
+788189-2026,zalacznik_nr_2_do_swz_-_jedz_5301364.zip,espd,84976,53a1405b7587d006376f05bb8c3f966bdeccbe4144f65659839d40ba05e6a982,no,"archive of forms, a contract annex or a copy of the folder"
+788189-2026,zalacznik_nr_2a_do_swz_-_oswiadczenie_wykonawcy_-_brak_podstaw_wykluczenia_5301363.docx,form,72239,9d84988efc3ee4ec19163bd2bfc688ae01b86af35ba83fe06ed4365477f7e715,yes,
+788189-2026,zalacznik_nr_2b_do_swz-_oswiadczenie_podmiotu_-_brak_podstaw_wykluczenia_5301362.docx,form,69804,44bb05f269157e3d313c3fab7280b68956cbbd77267bc1c4eca120f3eed55763,yes,
+788189-2026,zalacznik_nr_3_do_swz_-_przyklad_oswiadczenia_art._117_ust._4_5301361.docx,form,73753,a9d69f0c8265b4b848893a84d21d79fcde805b6b98d5bb2eb30853ed5986c48f,yes,
+788189-2026,zalacznik_nr_4_do_swz_-_oswiadczenie_dotyczace_grupy_kapitalowej_5301360.docx,form,64972,4bea27765e8d0efeaba3f269a05a7e92aa29d76b3b98cfdd7ead5d4c60eaacf3,yes,
+788189-2026,zalacznik_nr_5_do_swz_-_oswiadczenie_aktualnosc_jedz_5301359.docx,espd,64831,4af7e93c23b454314591e2bd6dceef2032b6c01ebdf7d348ace0eace8250885a,yes,
+788189-2026,zalacznik_nr_6_do_swz_-_wykaz_uslug_5301358.docx,form,76302,0cbebb350e29715755068cbc3b3b38e51dbe1c10b81e45e903a5a60a437413f4,yes,
+788189-2026,zalacznik_nr_7_do_swz_-_wykaz_osob_5301357.doc,form,195072,02457bf1989a183c0cda687409f23665affb28b5a6a8e1b154f13598bbdae873,yes,
+788189-2026,zalacznik_nr_8_do_swz_-_ipu_5301356.pdf,contract,546428,3bfcc3028b3296d1d97686df49d9132dbf30ed021ee10688a2314676c5498ab5,yes,
+788217-2026,Ogłoszenie o zamówieniu.pdf,notice,285842,36377f0346d768eb62d66d5190e7c877491a7e1cb3e20f4681840c040827d5c0,no,TED notice or ESPD copy (the notice's XML is in bronze)
+788217-2026,README.txt,other,951,8c4b11109874aec3f62ba1ef3d1d4e004b830717bbd81c903f436b8a7d615479,no,ESPD service file
+788217-2026,SWZ_cz. III_Opis przedmiotu zamówienia_Lp.1.pdf,opz,131944,ea4fab423f11f46d45ff8d4ed56947bca3be6c22bf8ec3ab80854b4e9d94e48f,yes,
+788217-2026,SWZ_cz. III_Opis przedmiotu zamówienia_Lp.2.pdf,opz,144370,6bc3a49a45d58771e0a8dced6ad30913dc480ea10be6d788f34a5437aed95ecc,yes,
+788217-2026,SWZ_cz. III_Opis przedmiotu zamówienia_Lp.3.pdf,opz,157699,93bbb32d7552a430fa71065777d9bce475f9776f6cbc8839c809e97ffc112e2a,yes,
+788217-2026,SWZ_cz. III_Opis przedmiotu zamówienia_Lp.4.pdf,opz,147529,d3c72fa931bcf6bf77750860e71a2d91955f9525fbdb4abb37ce4374bf41f57d,yes,
+788217-2026,SWZ_cz. II_Projektowane postanowienia umowy.pdf,contract,510878,d4476fd077759ff6b547048cea4a2663862b32bd7ade9e35e8663920b226a421,yes,
+788217-2026,SWZ_cz. II_Projektowane postanowienia umowy_MODYFIKACJA z dn. 30.11.2026 r..pdf,change,1144995,c0818bffa6f97ac0faf92d1cce17a62fe96ade00761205fdc0a1c821866b7d17,yes,
+788217-2026,SWZ_cz. I_Instrukcja dla Wykonawców.pdf,swz,482456,35d64b9175e9ebdac45af66a9aa81a3d6a5b23f9344ad7fbd954ab5722563ea5,yes,
+788217-2026,SWZ_cz. I_Instrukcja dla Wykonawców_załączniki nr 1-7.docx,annex,147421,be226ee8f92724c984b051d619007ad60617fcdd468d843dd31903d3271d999d,yes,
+788217-2026,Wyjaśnienia treści SWZ z dnia 19.11.2026.pdf,clarification,862983,20c719dc0a810d848afabfc5ba6a799c8437b566aa4c14b14c7297f3e642ebdc,yes,
+788217-2026,Zmiana treści SWZ z dnia 30.11.2026.pdf,change,644322,5d59f14f8c69c425ae64e6021f05486746b81264e2445b569f7aa99d818e5c11,yes,
+788217-2026,espd-request.pdf,espd,83710,f73b93fdbe5deb925ac7157296a79d77a86ee102e6a86a1f5cc07ceb61f8b86f,no,TED notice or ESPD copy (the notice's XML is in bronze)
+788217-2026,espd-request.xml,espd,138884,84a7630f37dfa073bd68ea3319554c1cce103cdc3e0658566f804afbe1d58656,no,ESPD service file
+788502-2026,1. Ogłoszenie o zamówieniu.pdf,notice,177779,021be35f567bbed79927dfcc5d68a0f504d4c740086291eb96a686f880aff714,no,TED notice or ESPD copy (the notice's XML is in bronze)
+788502-2026,2. SWZ.pdf,swz,1325653,52565217ab74e9680c215a2ad00ae1525028a868fd3ed7747647e76a4bd33d4c,yes,
+788502-2026,3. wzory oświadczeń.docx,form,157348,4d32f25b2fb1c1075d1a05fcd0bf26f924b1a02151e287b6a0663c16dc73d007,yes,
+788502-2026,4. Załącznik nr 3 do ppu.rar,contract,993061,155c80dc9c6d4608e1ccc712324b5b6c8191244dd82688b93739413205737d3b,no,"archive of forms, a contract annex or a copy of the folder"
+788502-2026,5. espd-request.xml,espd,116153,d1fd1cbc201e6b7ed8851c2cb93bcccc6eb40b24d86d40ce9682a966ecc94995,no,ESPD service file
+790642-2026,Ogłoszenie o zamówieniu.pdf,notice,168988,eea2a8db079ac33a0fc5ed88bd7503e91e80de15dc4fcc405f8159d084bf6d01,no,TED notice or ESPD copy (the notice's XML is in bronze)
+790642-2026,README.txt,other,951,8c4b11109874aec3f62ba1ef3d1d4e004b830717bbd81c903f436b8a7d615479,no,ESPD service file
+790642-2026,SWZ.pdf,swz,1406833,96130145eea036c03a15c5db708802352f45704d6c6d6d85faf132fa3d53c695,yes,
+790642-2026,Załacznik nr 1 do SWZ- opis przedmiotu zamówienia.doc,opz,286208,79a10aa31ad8b25628253ff4bdde673396608662eb7b182513992377baf6d582,yes,
+790642-2026,Załącznik nr 2 do SWZ- umowa.doc,contract,388096,7166a0f5a4f7de267d25191aae3bc92c88906d9596b9b181736657f1ea4de145,yes,
+790642-2026,Załącznik nr 2.1 do SWZ- umowa powierzenia przetwarzania danych osobowych.docx,contract,70765,a0ea4a26e6c8a635b783afb5329176c5ffe199d9882a8ed7c339fea1fff72a74,yes,
+790642-2026,Załącznik nr 3 do SWZ - formularz ofertowy.doc,form,76800,31b65a66184122b003a2f27f8458bd248fa61c4ef311f45b9c87fdd64bb23941,yes,
+790642-2026,Załącznik nr 3.1 do SWZ- kalkulacja cenowa.docx,form,22004,0a545791fa8ee77c3ea0771b24bcce3648f564ad8cab2c5d5d6627ec31c723ce,yes,
+790642-2026,Załącznik nr 4a do SWZ - wzór oświadczenia wykonawcy o braku podstaw wykluczenia.docx,form,27989,a2fa0257fa78ad5f8d9bf8c5353c9eca4299fcc0ab1bf8c60ea736cebbb9c2f4,yes,
+790642-2026,Załącznik nr 4b do SWZ - wzór oświadczenia o braku podstaw wykluczenia 5K podmiotu udostępniającego zasoby.docx,form,27056,840422c52cb3c6aaa79884db40158e989887452c8a9458a3f6607988227fd5e3,yes,
+790642-2026,Załącznik nr 5 do SWZ - wzór oświadczenia o grupie kapitałowej.docx,form,21492,e47b16374a7a4db0c085c75239069415f4a362949f9c3e358f214f8dc53da0f5,yes,
+790642-2026,Załącznik nr 7 do SWZ - wzór wykazu usług.doc,form,43008,c9000cba8855a06d80b216d3d19ca2f04482f0c000314273b10181c93fdbe337,yes,
+790642-2026,Załącznik nr 8 do SWZ - wzór zobowiązania.doc,form,42496,c0ce28f7a1331907e36995d21aac4e613a39dbf6d04d4c8772b87ef396115f42,yes,
+790642-2026,Załącznik nr 9 do SWZ- wzór oświadczenia o art. 117 ust. 4.docx,form,20592,8bfa8241aa54c7bbf36c570c735964911d2b60eca0a958e7b67d5cb5b0a3d6a6,yes,
+790642-2026,espd-request.pdf,espd,78572,c989ea0db3cb93be57d39a2f1820137ae459b158c849826f40610340af7128a0,no,TED notice or ESPD copy (the notice's XML is in bronze)
+790642-2026,espd-request.xml,espd,95085,ce61993dc9e0464dc1d1563113d615d9b9e71aded131ea97a56f2d99af8a08a9,no,ESPD service file
+791715-2026,DZ.021.26.Formularz oferty.docx,form,53732,25a75be9f704d5601bd64bc20b1d3124af4bb25c974303703410d8a731fe3a9b,yes,
+791715-2026,DZ.021.26.Formularz_cenowy.xlsx,form,23771,37e33157289e208b11bacc9ed109cf05cf8c09a101a06dd689f316ff2ae74242,yes,
+791715-2026,DZ.021.26.OPZ.pdf,opz,205603,f456179a6c60d63ceb4f58c7b439c3f943e49c013f2a47bdf3c8313e4693e768,yes,
+791715-2026,DZ.021.26.Ogloszenie.zamowienie.pdf,notice,214954,d9dd97deab4ac3d91513f237b44dc84663d3abe06f15a3c4b348ecb3bc461c2a,no,TED notice or ESPD copy (the notice's XML is in bronze)
+791715-2026,DZ.021.26.SWZ.Zalaczniki.docx,annex,79257,4785bd83127cf7544b09dbe271961069fe9a47fd91a243260658b4d22cab5327,yes,
+791715-2026,DZ.021.26.SWZ.pdf,swz,399863,0f286178c82123ed74db8fbc0acf6a319ff8f8fd7c2d3dc4154aa50262409eb8,yes,
+791715-2026,DZ.021.26.Zal.SWZ_IPU cz.1.pdf,contract,411718,7e18997fae87d6af0e97e0b95bc55b9315a9d7b866437fd1c8205a190fa0942f,yes,
+791715-2026,DZ.021.26.Zal.SWZ_IPU cz.2.pdf,contract,408777,e45a393c2e6b4266b6452b4028a18a45d7614a1fb067831ed36a10638c2e0b03,yes,
+791715-2026,DZ.021.26_IPU.Zal3.docx,contract,60736,72bf41156e60c4ab3b0c481a1523451cd76b465fe9352d6d58b93d866bf9aea2,yes,
+793397-2026,1. Ogłoszenie o zamówieniu.pdf,notice,172440,d9632af3f33bbcdec59d720e4fa285ac30b11ab47e9dd05e4f589b36209e75fc,no,TED notice or ESPD copy (the notice's XML is in bronze)
+793397-2026,2. SWZ Tablice informacyjne.docx,swz,4234934,af822cf27807eaea13d792f84a9d616570cb65fc871013bd91a314732249c5a7,yes,
+793397-2026,README.txt,other,951,8c4b11109874aec3f62ba1ef3d1d4e004b830717bbd81c903f436b8a7d615479,no,ESPD service file
+793397-2026,espd-request.pdf,espd,83733,24f6f422d011c63238b25a4b833e9b7dcf7ce13d57236cae8d0e25ab20089eb0,no,TED notice or ESPD copy (the notice's XML is in bronze)
+793397-2026,espd-request.xml,espd,137101,071397122de7220ff0fd8f5d83a748731ff25dd7de279d742af902e44ddb8ee9,no,ESPD service file
+793465-2026,1. Zał. nr 7 do SWZ IPU.pdf,contract,387409,f7b28f07a831a4432e241c8411d36308384cb1d7ea3b91648653c2fbe9b7b641,yes,
+793465-2026,1. Załącznik nr 1 OPZ.pdf,opz,405406,c49f612b78a6a89816bc6a6ce693eb85a18898a05115312720c21dee57892674,yes,
+793465-2026,2. Zał. nr 4 do Umowy (naliczanie kar umownych).docx,contract,26811,fddd2c8e22dc3cf1c314003a595caba5f0224c1b0f17664ae395b7a6ec62c002,yes,
+793465-2026,2. Załącznik nr 2 do SWZ F.O..docx,annex,35805,e551056d7f750bd2b790b68790e54080870b174ed8f5912b4547bdfd11b63302,yes,
+793465-2026,2026-OJS222-00793465-pl ogłoszenie o zamówieniu.pdf,notice,138129,528859316e1c86cb7cee102d7d357cd4180ce847e2d04974e8faeafa3f7c38f2,no,TED notice or ESPD copy (the notice's XML is in bronze)
+793465-2026,3 Załącznik nr 3 do SWZ JEDZ espd-request.zip,espd,85975,1fa17a7e8463cacdd52a7281e543295727f7531c1f785338c79c92f5138cfd6f,no,"archive of forms, a contract annex or a copy of the folder"
+793465-2026,4. Załącznik nr 4 do SWZ - wzór ośw. wykluczenie.docx,form,24905,e9cd220c2d830043f99dc77c87586585ebb97275a9baf7aa447304f2c43d2baf,yes,
+793465-2026,5. Załącznik nr 5 do SWZ  - gr. kapit..docx,annex,21376,7bc79a5178fbbdb253ea60e40d001e25b033bfb5946b8505d7c66207b7e2cb8e,yes,
+793465-2026,6. Załącznik nr 6 do SWZ - wykaz dostaw.docx,form,19959,890211e09f7dd5767c010dff8a302dfd32233fa3c6d620620ba1d9da589a40b6,yes,
+793465-2026,7. Załącznik nr 7 do SWZ IPU.pdf,contract,356017,4400f4f8097512e93ffe31e41e842842fc0266be90fee0a03bc23eb2925a75b8,yes,
+793465-2026,7.1. Zał. nr 3 do umowy (prot. odbioru).docx,contract,27612,a081ffa45e2a8b7c3d85e2cd89995adc4c42ddeacb33f5b717b2224b96769e54,yes,
+793465-2026,7.2. Zał. nr 4 do Umowy (naliczanie kar umownych).docx,contract,26793,9bc019c47e3357229588ffdc41e3442dda9fe0f68cb893f4b36851bcaf877388,yes,
+793465-2026,8. Załącznik nr 8 do SWZ - wzór zobowiązania.docx,form,19236,b86d9bb90a8c6a978401b6c89f283c0a01910e2da712cceef3a1bf4a36bb7041,yes,
+793465-2026,9. Załącznik nr 9 do SWZ - wzór oświadczenia o aktualności.docx,form,28943,48fe31ce0ce27111ebf8e53e24d6743298a1b9acdaa960843b2a84f0f760b192,yes,
+793465-2026,DZ.270.206.2026 SWZ.pdf,swz,724652,85601f7d9824e268b20b578437d89e808257c88359d0a04fd4734f28e177c2d0,yes,
+793465-2026,Wyjaśnienia i zmiana treści SWZ.pdf,clarification,226718,d5da22c176fbdcabf0b974cd59ba956ac2dd3771b55588252cfb3413781705c7,yes,
+794150-2026,2026_S 222-794150.pdf,notice,130083,b5335e7bcde997a83bc10dd11d8ed815cb9b62127c69f531ff0cb7c9985c16be,no,TED notice or ESPD copy (the notice's XML is in bronze)
+794150-2026,SWZ ZP_17_2026_IT.pdf,swz,1204225,ac642a770ea307b85e128ade3d83dca3709f91cb09ef42f6ee170edbc9375424,yes,
+794150-2026,Zał. nr 7 - oświadczenie o grupie kapitałowej.doc,form,73216,727d2374733abeb702885e3bd8f2997a18fc563a1a66a26193eaf2e25f22e109,yes,
+794150-2026,Zał. nr 9 - wykaz osób.doc,form,78848,0f08a6def2ae4ced7a2157b51ed00322a1152055ef987256007b1dcb6e585f7c,yes,
+794150-2026,ogłoszenie o zamówieniu ZP.17.2026_opublikowane.pdf,notice,562480,fff241a76cbe3cca0fb40491ec62e47dc0de59a1b7ed3c63736279fe535bc0f0,no,TED notice or ESPD copy (the notice's XML is in bronze)
+794150-2026,wyjaśnienia i zmiana treści SWZ_ZP.17.2026_23.11.2026.pdf,clarification,885073,0c464a3bd57d20fdfff4109471cc4cb00614cf015df8982d3d1f5c66843e9da3,yes,
+794150-2026,wyjaśnienia treści SWZ_ZP.17.2026_18.11.2026.pdf,clarification,962340,cc967e3e8a464752f9d9f8b65d8ed77b28f2571032b2e76893485d410fa9f176,yes,
+794150-2026,zał. nr 1 do SWZ - opis przedmiotu zamówienia_11.11.2026.doc,opz,954880,f0c173981223ffc2feba67170baf78f80e6a171ea18ac40e39ff623cd691dfc5,yes,
+794150-2026,zał. nr 1 do SWZ - opis przedmiotu zamówienia_PO ZMIANIE_23.11.2026.doc,change,944128,02cbcddad03d0a4c468da0d0d710af79a989bf73f4082c064149c348827b9e5e,yes,
+794150-2026,zał. nr 2 - formularz ofertowy.doc,form,158208,1e3b8bf6e4112a3a6276a2d9bf14761c6ccb0fc70310159a180b04dbbcf0976c,yes,
+794150-2026,zał. nr 2a do SWZ - oświadczenie KSC.docx,form,20114,49f2fc9ed6010d54d8ec9104e82fd738cd04d37a204b53a1e66c9c76dbf9b59c,yes,
+794150-2026,zał. nr 3 do SWZ - Edytowalna wersja formularza JEDZ.doc,espd,186880,1ad7691f70f71ce0fcafed8127b5d06dcb7685cfb08f1ead7fe10b5b59fe62be,yes,
+794150-2026,zał. nr 4 do SWZ - oświadczenie dot. agresji na Ukrainę_unijne.doc,form,92672,11d89d574cb9ff3aa563791dfd60631a616e67b8653105229d4486c183de697d,yes,
+794150-2026,zał. nr 5 do SWZ - oświadczenie wykonawców wspólnie_art. 117 ust. 4.doc,form,78336,a07d3c923bf75a610ba08bad5830c9599509c35f919b8ed9ff7d3bfed849de64,yes,
+794150-2026,zał. nr 6 do SWZ - wzór umowy.pdf,form,554149,377cccc1978ba0b86ec2ea3b24870b55161593b4c0da7fb361b217c0a4f2ccc9,yes,
+794150-2026,zał. nr 8 - oświadczenie o aktualności danych z JEDZ.doc,espd,80384,8eb2069cb4bbc2b948ace1dcd738b9a4275e0d8ca65357d2299f5435d9b9ca19,yes,
+794215-2026,00. SWZ(Autenti_Classic_2026-11-12_17-43-59).pdf,swz,435041,00988affcb79a0ac624125e917295ff9790353ffa5d87196f5cbf672daff019e,yes,
+794215-2026,01. Zał. nr 1 do SWZ - OPZ.docx,opz,115749,3106a2d5c253a2005fe2594cb09ec67b91e740da22b37ffc46a159b556e0e2cd,yes,
+794215-2026,01. Zał. nr 1 do SWZ - OPZ.pdf,opz,191156,330c3104d3f047e6b15fc62cef9a5995efe31185bbb3cd4244387e429256e7ec,yes,
+794215-2026,02. Zał. nr 2 do SWZ - Formularz ofertowy.docx,form,155494,489c8538a67a83225c0d08973253dd4741325764dc2b279d891e8a652746feef,yes,
+794215-2026,02. Zał. nr 2 do SWZ - Formularz ofertowy.pdf,form,160596,9fe808d222a2d1c0f8e036e4c0eb0fe562d9e7a54a117b064b230518d7356e9b,yes,
+794215-2026,04. Zał. nr 4  do SWZ - Oświadczenie Wykonawcy o niepodleganiu wykluczeniu.docx,form,86247,d0caab744ccebdab48368ca23290a4a47046f562201a061646a13b295ae4b0cb,yes,
+794215-2026,04. Zał. nr 4  do SWZ - Oświadczenie Wykonawcy o niepodleganiu wykluczeniu.pdf,form,142331,d3a9b326056948b45e27b0d703d2637c9ccb19d25c1f8180709f66d3a50debfa,yes,
+794215-2026,05. Zał. nr 5 do SWZ - Oświadczenie Wykonawcy o aktualności informacji.docx,form,81680,16d0bb6fecc5a08ca34cb7d78b017d65f0a0cff785088a0500a7a02dbf7af5b7,yes,
+794215-2026,05. Zał. nr 5 do SWZ - Oświadczenie Wykonawcy o aktualności informacji.pdf,form,94776,fcd27d3a2fbe6957893865537db38799ee9537bfd4ecf30feabab32e55a1f9bc,yes,
+794215-2026,06. Zał. nr 6 do SWZ - Oświadczenie dotyczące braku przynależności.docx,form,82540,e72a24eaef5dd6dc86a3444068044554601b9d0084c9b0b6574c6d0cd37967f6,yes,
+794215-2026,06. Zał. nr 6 do SWZ - Oświadczenie dotyczące braku przynależności.pdf,form,99831,0dd1498a53ae38eba3b784553893d734efe255f36cae6966855ee1410c0889c4,yes,
+794215-2026,07. Zał. nr 7 do SWZ - Projektowane postanowienia umowy.pdf,contract,190183,4b65d84be4edd2568896c247938f0fc9f3daf0c73ef21057e64e4fb0379e5318,yes,
+794215-2026,Ogłoszenie o zamówieniu.pdf,notice,169223,9ddb68983dd25d210a53266c98e0380e7cbabe7633b4b5ee64fe10de31075343,no,TED notice or ESPD copy (the notice's XML is in bronze)
+794215-2026,Wyjaśnienia treści SWZ z dn 01.12.2026.pdf,clarification,182931,ab06f695806c7dee342213149344397bad230594bba801fb839783e6d0639aeb,yes,
+794282-2026,00_2026-OJS216-00775048-pl-ts.pdf,notice,190180,0aa73a3ff2b94b311a8c99f6432953842355ce58863ec4770f42e552fbd5c9a1,no,TED notice or ESPD copy (the notice's XML is in bronze)
+794282-2026,0_SWZ_11.2026_PZD_OST.pdf,swz,591750,7680d4d28f89d9cc92049afe7f6ed735b52d653b76ea98c288253a4618007a29,yes,
+794282-2026,10_wykaz_osob_11.2026.docx,form,64476,f2f0bec3e3e33cec884470ba7cb017b3a243b17c8bd2df605b2ac77d7e6b5f94,yes,
+794282-2026,11_wykaz_narzedzi_2_11.2026.docx,form,63125,dedfe35a167d260f9dbec35dbd2363d79d5f3877fb9fa29e3a4715cec63a1a7d,yes,
+794282-2026,12_instrukcja_JEDZ_11.2026.pdf,espd,974985,279c8d0141661d7f1124d38c7ca4f26cf9be05d5dfcc02a2f6544cc76284283d,yes,
+794282-2026,1_OPZ_11.2026_po_kor.PZD.pdf,opz,1916369,766a1dfbc143674c1fab736c717a3211b8e5381d43f9337a610a007c4bd1d87d,yes,
+794282-2026,2026-OJS222-00794282-pl-ts.pdf,notice,191381,2633384b5dc30f85ebf860681b402633c6ec787df06f13ec9b1e671e25b90541,no,TED notice or ESPD copy (the notice's XML is in bronze)
+794282-2026,2_PPU_PZD_II_11.2026.pdf,contract,1390637,09687d84bcf3f3527ecc24deb23d944ce1779009b8fabd07708e686ccceda18f,yes,
+794282-2026,3_formularz_cenowy_PZD_11.2026.xlsx,form,32523,1a7f6c008f12e7288518d7b2f61bbfcccd361855e02871b44bcd73865ba3b6e6,yes,
+794282-2026,4_GK_PZD_11.2026.docx,other,63249,b4ba2a7b079e40a30b129f82ece605c96f254ec1b3e921e1b9fa80fe3ff5f68b,yes,
+794282-2026,5_oswiadczenie_5k_wyk_11.2026.docx,form,69765,c25f63a6284f28986760507436c9e1a00e99fbf804bae2b5d4155ad19516bbca,yes,
+794282-2026,6_oswiadczenie_5k_podm_udost.zas_11.2026.docx,form,61777,b6485bf483515adde73da8bddda0cc21c7161273b164a8e302e02a6460fc38a0,yes,
+794282-2026,7_oswiadczenie_117.4_11.2026.docx,form,64022,0f7a8be3431806ad1cd00994d87f84b7e7c22d95e6f676f58b92a27d78c811c1,yes,
+794282-2026,8_zobowiazanie_podmiotu_trzeciego_11.2026.docx,form,62878,395f33e9a100d17c56b56a9b5adc4ab175f04f20d77f1a63a18218d329a6d901,yes,
+794282-2026,9_wykaz_uslug_PZD_11.2026.docx,form,63477,8bbad8cedf6c1cec4802dba9998ed7dba2becda5f58bff65c90fc0e18887a671,yes,
+794557-2026,2026_S 221-791015(1).pdf,notice,45113,0cf069ddf901c5d0c3bcb1d95cf8c3f40888639163b3ed1d3d058a26dda8a91a,no,TED notice or ESPD copy (the notice's XML is in bronze)
+794557-2026,2026_S 221-791015.pdf,notice,40664,0998cf636d3345c292bdbe096615088b561faaa8340899f805c07584b5ad43f4,no,TED notice or ESPD copy (the notice's XML is in bronze)
+794557-2026,2026_S 222-794557.pdf,notice,169673,eaab73dd6088e438cbb79914ef47786f3bb3d149c9749caf8fa135a2b0734dc3,no,TED notice or ESPD copy (the notice's XML is in bronze)
+794557-2026,Informacja o zmianie SWZ IT.pdf,change,614011,d3a20196126a1f594d62e4421e0cfea9a2978d5e6ce23424434ad1d6d8e0755a,yes,
+794557-2026,SPECYFIKACJA WARUNKÓW ZAMÓWIENIA IT (kor).pdf,swz,973673,4d7efd8ae30ce2e2f21d1f9b902a8e8da3d056531dd8183ad4caa71337d088fc,yes,
+794557-2026,Zał. nr 1 do SWZ IT - formularz ofertowy (kor).docx,form,36525,5ec278236eb5ce866960ea0fa1d61c800c7138c383662b32e74124361229f4f1,yes,
+794557-2026,Zał. nr 10 do SWZ IT - oświadczenie o grupie kapitałowej.docx,form,30535,9431e184a7b2cda0714fe6728ff26ebbce690f422eddb2f192ddd90f1ff6c15e,yes,
+794557-2026,Zał. nr 11 do SWZ IT - protokół wizji lokalnej (kor).docx,annex,29372,e8eff1a63ee9a473380bd5ea1095eee2208dbbb227a316622383b9f2443519ab,yes,
+794557-2026,Zał. nr 2 do SWZ IT - oświadczenie sankcyjne wykonawcy.docx,form,32601,7691a6375dcc1611be2fc60e8e8ddf7eb00fd5d8ec75409bb52e87fec7d062bc,yes,
+794557-2026,Zał. nr 2a do SWZ IT - oświadczenie sankcyjne podmiotu.docx,form,32312,31bbbc74a69a8de927deecae4687a25ccdb5b107f278bb209cc066fcba9cc266,yes,
+794557-2026,Zał. nr 3 do SWZ IT - zobowiązanie podmiotu.docx,form,32017,e91c44947304c08c63760d9a27ac5d747c7cca9fe89e308ff13c849b8dfab9f5,yes,
+794557-2026,Zał. nr 4 do SWZ IT - oświadczenie wykonawców wspólnie ubiegający się.docx,form,31782,2335e08493c80495ab6e3e4a68c728755bad79490923c01f700076af507faf7b,yes,
+794557-2026,Zał. nr 5 do SWZ IT - wykaz usług.docx,form,32760,eaeb7644de822b7f23ea1701920cde6bcc43e80ccf3d1374634fb4afbdb27501,yes,
+794557-2026,Zał. nr 6 do SWZ IT - wykaz osób (kor).docx,form,32989,bf3901ca904f6054bd57b6990cced15a25d63947f805d00ebe3b44b276530921,yes,
+794557-2026,Zał. nr 7 do SWZ IT – Projektowane postanowienia umowy (wersja aktualna).docx,contract,38597,a20c7b7134ce81f6e92c4ba84c965dfcf0f99b1f3fd4262bbdbed9f0f0674912,yes,
+794557-2026,Zał. nr 8 do SWZ IT – Opis przedmiotu zamówienia (kor).pdf,opz,681034,d6c268dedc72f055b3f45b564db64af58d06605ca117b354ade8a85ff3a91412,yes,
+794557-2026,Zał. nr 9 do SWZ IT - oświadczenie aktualność JEDZ.docx,espd,31937,75803dce08d8b460580a702722fc5957b4b35031d2fd79c50868c315904c25fb,yes,
+804666-2026,2026-OJS225-00804666-pl-ts.pdf,notice,261528,2a75d24d96cd0655ef3c82e688473dddbc1a7acd51acc461406576b84bba68a8,no,TED notice or ESPD copy (the notice's XML is in bronze)
+804666-2026,SWZ z dnia 17.11.2026.pdf,swz,13234410,cfd904e3ea7306e3a49d1111c50e7337d5a813058d7b8344bd63f1f51486273e,yes,
+804666-2026,Zalacznik_2_JEDZ.docx,espd,50079,55c66bf168444e134b128e02310e945e69cd7d7eb43ec2fbb2aac9eecf24ec10,yes,
+804666-2026,Zalacznik_2a_Oswiadczenie_sankcyjne.docx,form,19561,ce8398e91fb03a5e1960dd45765744c5b20383cba0add1e617abf13f3857e8cb,yes,
+804666-2026,Zalacznik_2b_Oswiadczenie_art_5k.docx,form,21929,2b7c2e11286dbd1b2ee50687e2d6bb2e867de01de4d84c7f70cf01b65ac524fd,yes,
+804666-2026,Zalacznik_3_Zobowiazanie_podmiotu.docx,form,25162,c83b680294b23c5d9972743eb77b8a4d9c56b114244c2ec4bd4c4d430d92fb5f,yes,
+804666-2026,Zalacznik_4_Grupa_kapitalowa.docx,annex,34659,bcec1ac155ce275cc71b16c340b99ca2239c7e64b070c5eda6142323f03aff13,yes,
+804666-2026,Zalacznik_5_Aktualnosc_informacji.docx,annex,35247,53810d650da5f9f026300ce4127f673a392a63378062c4760129546d24561576,yes,
+804666-2026,Załącznik nr 6 do SWZ opis przedmiotu zamówienia.docx,opz,99194,87ca0e66aec90d71a6e6a0fc8e586ae5bcf98095e82ddf82e76fcbc0d38e5833,yes,
+804666-2026,załącznik nr 1 do SWZ - Formularz_ofertowy.docx,form,42301,b354254e334f31b4d446ee855af1517da7645b738285513fb96ebe37ed5514ba,yes,
+804666-2026,załącznik nr 1.1 do swz - formularz asortymentowo cenowy.docx,form,40574,c84298923bfe9022ec2abc985250e2140fe6d7aff9544f4eaa17f3135ac7a03a,yes,
+804666-2026,załącznik nr 7.1 do SWZ dla pakietu nr 1.docx,annex,45086,7f90ede6440a325f18072d29927965801a71f0cfab7a25f128b0d731df15d1c4,yes,
+804666-2026,załącznik nr 7.2 do SWZ dla pakietu nr 2.docx,annex,49601,ba3118a2f55f65a1641ad022838067aa41fd88c32311f4538526856056090c74,yes,
+804666-2026,załącznik nr 7.3 do SWZ dla akietu nr 3.docx,annex,44700,2f762b3ef0bc156c6fb55d59a4f89af50b32534abcbe7c47939f6fc4a8a029c0,yes,
+804666-2026,załącznik nr 8 do SWZ - Wykaz dostaw.doc,form,41984,153e1dd905f05d9797d2066e88898e8c8403da011655bf284211f2e4c35681ff,yes,
+807268-2026,SWZ A-ZP.381.53.2026.KO.pdf,swz,644357,8b89d68a34a7daea1f416e737c20668d2389ceed50fb67abb7d370c8561e041f,yes,
+807268-2026,Zał. 1 - Formularz oferta A-ZP.381.53.2026.KO.doc,form,205824,5371f9e65b874bccc7f9a369563a318d0e35a619349ba046a5d8d30778308543,yes,
+807268-2026,ogłoszenie o zamówieniu 2026-OJS224-00800164-pl-ts (1).pdf,notice,176587,0e3902494e20c19b654ddd7d3d07b124ede9ac6653e4ec342e990291fd1ed7f9,no,TED notice or ESPD copy (the notice's XML is in bronze)
+807268-2026,ogłoszenie o zmianie ogłoszenia o zamówieniu 2026-OJS225-00807268-pl-ts.pdf,notice,178125,8b87849cb80484fbbd2924c6d7e9583e8b417095ab42d73f136459255ee10461,no,TED notice or ESPD copy (the notice's XML is in bronze)
+807268-2026,oświadczenia A-ZP.381.53.2026.KO.doc,form,125952,e0fbd4117ae13255f2e3e3b52cc3219b295ee7962a0251714c7c7ada4b649688,yes,
+807268-2026,zmiana treści swz A-ZP.381.53.2026.KO.pdf,change,255184,7f0246d6f74bc422ab5a171972bf3e00b6ebd5d3d7dd115a852ee3d452438688,yes,
+814174-2026,Ogłoszenie o zamówieniu.pdf,notice,166826,24ea29d3626eeb3f46629891a405fa79c763298f22611ae03ebb4f6ca8228f3c,no,TED notice or ESPD copy (the notice's XML is in bronze)
+814174-2026,Oswiadczenie-o-zapoznaniu-z-PBI-dla-wykonawcow_Wzor-wersja-edytowalna.docx,form,49338,4312fe000ee8d94ff7d38c2199e11d9c15065a724ea5b45062b8c5e2e285736a,yes,
+814174-2026,Polityka-Bezpieczenstwa-Informacji-dla-wykonawcow_IP_v.1.3_(do-udostepniania).pdf,other,693844,e40bd18da4e106f397de1954c85b1e34aa42caca82497e39e94c0b840c55eb74,yes,
+814174-2026,SWZ dot_ZPRZ.270.320.2026 z załącznikami nr 1-2.pdf,swz,431569,29561006ee7f51b2a5e7d4b12866c1816e8570b564d4b8894ea7e49c4c47520a,yes,
+814174-2026,Zal. 4 do SWZ - JEDZ udostępniony na Platformie e-Zamówienia.pdf,espd,94986,e2cbc0cb22b7963f1d92add0a29adc4cdc163c7c28345cf859dad66b4d9c079d,yes,
+814174-2026,"Załączniki nr 3, 6 do SWZ do edycji.docx",annex,89677,0ff569760196b63591aea5b2045ead92027fc5083909c14d042c28add8ac38dc,yes,
+814174-2026,"Załączniki nr 5, 7 do SWZ do edycji.docx",annex,69291,3ca56d195336974d76ab346a3abc033227c34f33cfae4bcb12290e1753a3280a,yes,
+816127-2026,2026-OJS208-00743496-pl.pdf,notice,267029,ea53de5daa0d383aa9acabd562533503e37cbfef50bd7d0a650e315906f92f81,no,TED notice or ESPD copy (the notice's XML is in bronze)
+816127-2026,2026-OJS221-00791023-pl.pdf,notice,271602,9cf639c62d3c13e8aa2faad5b1a48a770bb8f01368204779c6cde08647b2177b,no,TED notice or ESPD copy (the notice's XML is in bronze)
+816127-2026,2026-OJS228-00816127-pl.pdf,notice,271280,bc833d942c8482c909480062a4a000f547806de61003c785c6a98fe94b72cea2,no,TED notice or ESPD copy (the notice's XML is in bronze)
+816127-2026,261106_S3S_odwołanie_LCIT.pdf,other,498047,dd9dec7a369d91ad10bcee43ab0695667930ff78c6760c6f08012135e12450c3,no,"appeal filing (a third party's personal data, not needed)"
+816127-2026,README.txt,other,951,8c4b11109874aec3f62ba1ef3d1d4e004b830717bbd81c903f436b8a7d615479,no,ESPD service file
+816127-2026,SWZ [71].pdf,swz,624454,df1636398d7058c50f8c6f73e4beff936917afdbb59bc6a4b43a8578fdd2bea1,yes,
+816127-2026,Wezwanie do przystąpienia do postępowania odwoławczego.pdf,other,247615,2b103b84962ec2eb46b30a30607b779b4b6e01bc976c24d01866c813febde68b,no,"appeal filing (a third party's personal data, not needed)"
+816127-2026,Wyjaśnienia i zmiana treści SWZ nr 1.pdf,clarification,286263,da3b73646b3c4988f9e09afd00c0825b203b656c7d08c14f51e97e212d88fdf0,yes,
+816127-2026,Wyjaśnienia i zmiana treści SWZ nr 2.pdf,clarification,807777,c59e5a3a0bba11926c3cc37b8b1da1426203ecfeb63fa09d18e9888767a38321,yes,
+816127-2026,Z1_Dowody_1-35.pdf,other,8121614,2692e9e76ba0cdcb9e92892741df5cd2b4851cc4b6a4c12513a553c8a6556780,no,"appeal filing (a third party's personal data, not needed)"
+816127-2026,Z2_KRS.pdf,other,39559,aea911302e0b25bdbf544e7c6c5ca5fa1ea88064effcce60bbacd04ed2ab0b08,no,"appeal filing (a third party's personal data, not needed)"
+816127-2026,Z3_Pełnomocnictwo.pdf,other,496956,8777c3566cc42e3dd4ff5436bdb354c157e7d90bfcad3076e0465879a96c8acb,no,"appeal filing (a third party's personal data, not needed)"
+816127-2026,Z4_Opłata_od_pełnomocnictwa.pdf,other,143733,7770d306a42cf5773397d84c26ec089117c3a3d9f78018c9e99c24f6d965716a,no,"appeal filing (a third party's personal data, not needed)"
+816127-2026,Z5_Wpis.pdf,other,142375,a6e5d4b4db8a48bd084b45e8d0e785728bb1bed658433bd38545c55786b74b29,no,"appeal filing (a third party's personal data, not needed)"
+816127-2026,Załącznik nr 1 do SWZ - Opis przedmiotu zamówienia.pdf,opz,289675,34ddb27e0d6fa1702431b19a3c6154a25467bd0f8c39896e2c3bed027dc15e6f,yes,
+816127-2026,Załącznik nr 3 do SWZ - Istotne postanowienia umowy.pdf,contract,239174,c9fb12d6729f0f835c6a609071f0a9b5ddba25aede185c7b6c07733ee0a31b47,yes,
+816127-2026,Załącznik nr 1 do SWZ - Zaktualizowany Opis przedmiotu zamówienia.pdf,opz,383294,c680c2030c24745b4b5d4a6677b9b11fa576637f1574d11af73412ef16540f21,yes,
+816127-2026,Załącznik nr 10 do SWZ - Oświadczenie dotyczące elementów ICT.docx,form,32759,acb4e07d2b7df8917e1d7f420549af37d51be09cd08c82c3f18f211722d5ab1a,yes,
+816127-2026,Załącznik nr 2 do SWZ - Formularz ofertowy.docx,form,178572,badeefb44609a1abaedbde5a0d658473715a118d05c7eb844356c69c05b60401,yes,
+816127-2026,Załącznik nr 3 do SWZ - Zaktualizowane Istotne Postanowienia Umowy.pdf,contract,270703,08003b1f5877f7f5ebe5fc0504271596a087f971bdc9a637e1a10bc626eda9c0,yes,
+816127-2026,Załącznik nr 3 do SWZ - Zaktualizowane Istotne postanowienia umowy.pdf,contract,268846,8d31976fbe128ff8a4c431f51891d0b1e5b2dc4b262b297792071f85adc5abe6,yes,
+816127-2026,Załącznik nr 3 do umowy - Wzór umowy powierzenia.pdf,form,321058,e706dc8a2bd0230f75a218698c824c664c2b4b83bb15c0e615f2b072055ea2a7,yes,
+816127-2026,Załącznik nr 4 do SWZ  - Oświadczenie JEDZ.docx,espd,69358,786fb0d1ee9a8df08344734b5270535a5f14efbc23f2874697635cac84e339da,yes,
+816127-2026,Załącznik nr 5 do SWZ - Oświadczenie o aktualności informacji.docx,form,35213,fc3ee32cf9aa22956fe987439804f17bd49399c350117c387fe997884b6c82fa,yes,
+816127-2026,Załącznik nr 5a do SWZ - Oświad. o aktualności inf.WZÓR DLA PODMIOTU TRZECIEGO.docx,form,35382,ddd510b819b148db11e7586a0257570a38429e167613ec10aba31d78739e22cd,yes,
+816127-2026,Załącznik nr 6 do SWZ - Oświadczenie dot. grupy kapitałowej.docx,form,38084,1b684e7c8acdc91072dfd1315d9df3fba9dfd6cc85fee53215254612ea19f197,yes,
+816127-2026,Załącznik nr 7 do SWZ - Oświadczenie wykonawców wspólnie ubiegających się o zamówienie.docx,form,32015,8ece8b2f11f3b4a36536a1b5970d4a362f5bcecc5f74f57af669bc541ca0cd16,yes,
+816127-2026,Załącznik nr 8 do SWZ - Oświadczenie art. 5k.docx,form,44142,e46d67d92a477f75a0a860c7e3b3d34e5894fd7460daa205fe7676dec4b755cd,yes,
+816127-2026,Załącznik nr 9 do SWZ - Zobowiązanie.docx,form,30910,24feed227e8a9764c20c1d741d24563fd72e0e68ca92f8608c362da5bba90c28,yes,
+816127-2026,espd-request.pdf,espd,88922,d6a688a1da13c550377753684cbee010c2b0ee6b39a2924bf5e313b81879b457,no,TED notice or ESPD copy (the notice's XML is in bronze)
+816127-2026,espd-request.xml,espd,130053,56605bfe59dc65ae62c15e02e310e331d8355296abe3dc1835530c9f6caee286,no,ESPD service file
+816835-2026,2026_S 220-789179.pdf,notice,86781,e2f51c3b2258080e8bf9e16fbffe8611260fbf43c31049d13156f6ddd83dcbb6,no,TED notice or ESPD copy (the notice's XML is in bronze)
+816835-2026,Odpowiedzi na pytania zmiana treści SWZ.pdf,clarification,206960,8fe8b7326e174b6a477400b9b42dae73ae2cd6534dccfd3cc7b42e5b5878c124,yes,
+816835-2026,SWZ ZP_7_XI_2026.pdf,swz,353777,9b4874c737dc9d950fedc6c133b01d1bbf293f9c7725469855dca2b0f174b2b7,yes,
+816835-2026,ZMIANA Zał. nr 2A 2B 2C 2D 2E 2F - Formularze cenowe.docx,change,39931,108dbdda0cbe32a9e100aeb85d8a7e605106c684589ec6508e5105788e4bc34f,yes,
+816835-2026,Zał. nr 3A - PPU zadanie1.pdf,contract,799691,5b1b8347a3d7f4973b7894289e3dc3a1e6e0f0c816de4461f9707e92b2e730e3,yes,
+816835-2026,Zał. nr 3B - PPU zadanie2.pdf,contract,783440,c15c1d3ce80f51d955157f97d6f055dab0afb616c48fb0fbbcc1c5e9ef4a219b,yes,
+816835-2026,Zał. nr 3C - PPU zadanie3.pdf,contract,784304,9d1f6b7af945d7e86f10a27ecf5bda8c61a1d9c992c75161f4ef0056e047af7f,yes,
+816835-2026,Zał. nr 3D - PPU zadanie4.pdf,contract,783867,48d022f20df1697865cf5a2ff0e6baa20a74f4be9a18f7e280b30d6f51584c01,yes,
+816835-2026,Zał. nr 3E - PPU zadanie5.pdf,contract,787356,e4f6659c41deb29ee9d4b1d73ebc13361044790d2c75320357d32d6adddce8da,yes,
+816835-2026,Zał. nr 3F - PPU zadanie6.pdf,contract,784475,a4765bbe7b82bab92170fd99e244086ad84fe81c981fc4bef832413cb8a9a9e6,yes,
+816835-2026,Zał. nr 4A_4B_5 - Wzory oświadczeń.docx,form,19629,204656f1f42b10674f69b2922c6e2d493dcce486cf8fda53977947020d966b96,yes,
+816835-2026,Zał. nr 7 - Wzór wykazu dostaw.docx,form,60477,c5f4334c62ee63b9dcc2a7ebd6cf7cb68d234d640a349a76439f0362ed40a081,yes,
+817197-2026,2026-10-29_odwolanie_AssecoDataSystems.pdf,other,382607,33fc03d23c1c9d3a1c830f22b54e13e092f4dfed8217252fe4aa3f2618b352a0,no,"appeal filing (a third party's personal data, not needed)"
+817197-2026,2026-OJS155-00561483-pl-ts.pdf,notice,175995,2639dbc7b97af1e8770943563435e868a22c0530bba7e8e124b9e790db26c360,no,TED notice or ESPD copy (the notice's XML is in bronze)
+817197-2026,8. zał. nr 8 do SWZ - Projekt Umowy po zmianach z 20.14.2026.pdf,change,410165,b805d127a743cab8524d05b2168d5fe8fd371199e9b0f98a86b550806f7e1a4f,yes,
+817197-2026,Załącznik nr 1 do umowy - Specyfikacja wymagań - zmiana 20.11.2026.pdf,change,1064978,0528bb7200f16adb5d6433199ca392b8b7ad9831d82f8c856dcdfa4cd95a303e,yes,
+817197-2026,Załącznik nr 1a - Metodyka Testów Wydajnościowych _v_2.pdf,annex,272648,55cc31067f54cc72ce5c123a49a747b51187fe56f49dad75f6d454fc9cbac470,yes,
+817197-2026,Załącznik nr 1a - Metodyka Testów Wydajnościowych.pdf,annex,289385,6afb4dec2020999e6c7191980e68786f716c3b61b80cce3742adb6a2bc66ba32,yes,
+817197-2026,Załącznik nr 2 - SLA 20.11.2026.pdf,contract,77737,0f06bc42ba8d88014595c6cfba719e50c32d3e3423684ca6331d8942d0eaab07,yes,
+817197-2026,Zmiana SWZ - 24.11.2026.pdf,change,154273,ffac2328a8f04e49a3de1bbefb661c3222caf4b1143d9a612740daadc9c9297f,yes,
+817197-2026,Zmiana treści SWZ - 20.11.2026.pdf,change,195518,5087d8fbdf720ecfa698abd107b854b8ab81288d890ce707fe25375e258fea9c,yes,
+817197-2026,informacja i wezwanie do postępowania odwoławczego.pdf,other,74487,3c1fde553de2be69dfaacc7e5d8c92c010953dcebda177fec916ef417d33233c,no,"appeal filing (a third party's personal data, not needed)"
+817197-2026,ogłoszenie o zmianie-1.pdf,notice,177179,c5abe4c6fa530c01022084e34e89baa44494f1b90ab034b0522a6b3766d5f36a,no,TED notice or ESPD copy (the notice's XML is in bronze)
+817197-2026,ogłoszenie o zmianie.pdf,notice,195057,4a512add79bb1af8220a27debd5c676fadbf660ffb868c7ad42636de0f5b036e,no,TED notice or ESPD copy (the notice's XML is in bronze)
+817379-2026,SWZ.docx,swz,2262840,934e8a01ff5bf36d065592254ca63241a608c791de1486f83e6b21b53941a618,yes,
+817379-2026,ogloszenie-zam.pdf,notice,242154,2841fd717299512a1a932d1afc86304d07d2e526c541aa2ee28c68f2cc65cc54,no,TED notice or ESPD copy (the notice's XML is in bronze)
+817379-2026,zal_nr_10_do_SWZ_osw_o_aktualnosci_informacji_zawartych_w_JEDZ.docx,espd,36812,8660ccfecab61afb32df20aad05d9fa6b3b14e77d9ec46b4b8a331dfacae57be,yes,
+817379-2026,zal_nr_1_do_SWZ_OPZ.docx,opz,97122,b338b71f3603a07159c935b24a1e16ff108bc9bd9afa0f3fcc904b3bfd4efa7d,yes,
+817379-2026,zal_nr_2_do_SWZ_wzor_umowy.docx,form,2239203,882e76fd7f7b599f33280ecda05a872ee2b8cc135c052cc3506d75d06f4d20dd,yes,
+817379-2026,zal_nr_3_do_SWZ_form_ofertowy.docx,annex,56426,a8ecfd647290e076be4c13a653a70f7904bab72f3eb848fdfbbcf1716c0cb288,yes,
+817379-2026,zal_nr_4_do_SWZ_JEDZ.pdf,espd,73881,f0d51e709da51748ba1931380c43cba2a99870866e5961ef639ad0efd279741a,yes,
+817379-2026,zal_nr_4_do_SWZ_JEDZ.xml,espd,100033,36afe6bb9bdfd4788dd0d76886241a2e2019932af7eb9cb3963f94d82f9a0490,no,ESPD service file
+817379-2026,zal_nr_4_do_umowy_umowa_powierzenia.docx,contract,40954,84adcc4ca4820ac69c1e76ab10ed0e0ce1ed89e94c88f4f1d3fef98e84d082cc,yes,
+817379-2026,zal_nr_5_do_SWZ_grupa_kapitalowa.docx,annex,31335,9a902c3de1323c9519373fcd1c2a6a889ba2e0be46abdbfcc79d7cff53e672b7,yes,
+817379-2026,zal_nr_6_do_SWZ_wykaz_uslug.docx,form,33482,36d11aaed75cbae33c0a4141a23f3b82fa62e0ee66f3a4b92f56d83c65e79360,yes,
+817379-2026,zal_nr_7_do_SWZ_wykaz_osob.docx,form,39637,25d7a0ac4d68f76a01f05672754662574ce059ed88bc61766eec0d1f9000588b,yes,
+817379-2026,zal_nr_8_do_SWZ_osw_o_niepodleganiu_wykluczeniu_wykonawca.docx,annex,44270,056f80e8fe3313b5ea48713fdea3351c65277b525babc4df8fb1ab6886cbd210,yes,
+817379-2026,zal_nr_8_do_SWZ_osw_o_niepodleganiu_wykluczeniu_zasoby.docx,annex,42239,5905f56e68b67a65af64b5349df6dcc94c287d4200664ea42946c107be78648c,yes,
+817379-2026,zal_nr_9_do_SWZ_zobowiazanie_zasob.docx,form,69808,54519edfeac1d1de4307dcb6e1b8cc6c794655e25989e3e5c1a3aae8570ec158,yes,
+822110-2026,1. Ogłoszenie o zamówieniu.pdf,notice,176338,67e6d7b7b587a4f78f9efa67708495283e7d44456d065e1072996cf6db9fc921,no,TED notice or ESPD copy (the notice's XML is in bronze)
+822110-2026,2. SWZ.pdf,swz,1657351,af9e92bf2a7312d00eceeef47ac87c55a58be9d0d1f527e38b825d7e5a627129,yes,
+822110-2026,3. Wzory oświadczeń.docx,form,137176,80b5bdf1f2018dc7bdac88018ca76dd026ff3b37640df20be51fd923fd2d3acd,yes,
+822110-2026,Załącznik nr 12 Regulamin eksploatacji systemów ICT - 2025.pdf,annex,518457,3866f4b7834f9ef0396b496cbbc99eae1976072275bea310583384b8dc00fed3,yes,
+822110-2026,Załącznik nr 5 Regulamin użytkownika - 2025.pdf,annex,752036,5dccd45ec8fa516dfa34330bbbc7525cebf2630453ed9f8c01685aaf037c8d24,no,broken download (blank)
+822110-2026,Załącznik nr 6 Regulamin bezpieczeństwa fizycznego i środowiskowego - 2025.pdf,annex,642082,2fad35147fbd0dd064c01570ac9d04c170f88f1a36d7f616e1a1672f84eac10d,no,broken download (blank)
+824541-2026,DZIAŁ I SWZ.pdf,swz,369509,fd5a3402879a2591a2275dd10946f5352420aa699c1a547785e462c54ca03e04,yes,
+824541-2026,DZIAŁ II OPIS PRZEDMIOTU ZAMÓWIENIA.pdf,opz,204070,a57e32a9d7f622337f094abd0a4cb5cd9b4cc8a696814dfaba50fc529aa8cf67,yes,
+824541-2026,DZIAŁ III PROJEKTOWANE POSTANOWIENIA UMOWY.pdf,contract,119914,c507f9318562277a758d7771f12835f2013062ab6827a2e0943b572748f6d950,yes,
+824541-2026,FORMULARZ OFERTY.odt,form,42485,1a1569490c854454383961812a22049b0a87e56d54ea55dfdc40e88124924d39,yes,
+824541-2026,Ogłoszenie Dz.U. S 2302026.pdf,notice,151023,9f78dec17780b337844495de8a05825c7dc2b646afe526b6de5f6c46c08728b7,no,TED notice or ESPD copy (the notice's XML is in bronze)
+824541-2026,Załącznik nr 1 transmisja danych pdf.pdf,annex,101121,f91a700ff97d48f68434f6dda4adc24a36ba1170f13e5f14ff0f18a8f36f2025,yes,
+824541-2026,Załączniki do SWZ wersja edytowalna.odt,annex,47559,2c0b77f9a7af1d2cb0d3c29212a77d55d220dbba9c9a34a173948c0d9f8a6b16,yes,
+825027-2026,Ogłoszenie_o_zamówieniu_opublikowane_w_DUUE_27.11.2026.pdf,notice,154041,7c3bc3228113d30474e1b53f5a6e69a2de78707e279ebfff42d3840e645977c5,no,TED notice or ESPD copy (the notice's XML is in bronze)
+825027-2026,SWZ DZ.3321.313.2026.pdf,swz,564942,a132b218243970b91c62af582d0a41991f0d2e79f3335daee692c2d85d768610,yes,
+825027-2026,Załącznik_nr_1_do_SWZ.doc,annex,214528,8c19dd8fa28577dae014511057299439e0c6f1ab4ef4610a378b1c466f214e87,yes,
+825027-2026,Załącznik_nr_2a_do_SWZ.docx,annex,21026,24bf7e41558bf81e122f1903119bb182014b10650886ff55bac02ccb1da706fc,yes,
+825027-2026,Załącznik_nr_2b_do_SWZ.xlsx,annex,14656,6e3d9bd71eecbbfd283cefd3e66de91970761da8f0a1e322480303d07d1ee3b1,yes,
+825027-2026,Załącznik_nr_2c_do_SWZ.doc,annex,46592,70b7d381aa45c1c6995c7d673a851d8791937c6594815d6b0901f3713d1875c6,yes,
+825027-2026,Załącznik_nr_2d_do_SWZ.doc,annex,41984,a15a20d508858cbc7d6e98c0f9047286b48b6e4fc63dfb1461f55a017340fdd3,yes,
+825027-2026,Załącznik_nr_2e_do_SWZ.docx,annex,25230,d684bf4de3babbbf8e95027ce36e53b6a6fd3968e744b08aaefabba75592165a,yes,
+825027-2026,Załącznik_nr_2f_do_SWZ.docx,annex,20763,634ccafa7b03877d308142993727d896615ef4ddb60ec7fa62ef554c6bad052e,yes,
+825027-2026,Załącznik_nr_3_do_SWZ.docx,annex,55785,ea0a49c79a52ea260e0c73c6b58a1a335c76d701cfb863c665c7e747827fc396,yes,
+825027-2026,Załącznik_nr_4_do_SWZ.docx,annex,29286,90b4c6d95a0c66dad0873ca9885a29b1ec1b9f23f9b316b17eef3ff336fb5dab,yes,
+828859-2026,Ogłoszenie o zamówieniu (Serwis Triva) - opublikowane 30.11.2026.pdf,notice,215053,230f95cdf9cea63aead21552cd132ed0ab7442742cd62ee716ee5b24e1ee3f8d,no,TED notice or ESPD copy (the notice's XML is in bronze)
+828859-2026,SWZ (Serwis TRIVA).pdf,swz,405420,fe1c62875c0601358b476651bb9da17983ff9428e4fae699f6bf6a1d9cdc1184,yes,
+828859-2026,zał. 1 do SWZ - Formularz Ofertowy.docx,form,53056,3ea8a00fb2dcc5c39490e91147dc6c097df533c267492eb3240812a3376773f4,yes,
+828859-2026,zał. 10 do SWZ - Oświadczenie grupa kapitałowa.docx,form,103323,9636a0b2353efc18e7ab602a87503ad8d6ebc028298aa17895930b7410e122d5,yes,
+828859-2026,zał. 11 do SWZ - Oświadczenie o aktualności.docx,form,106470,24b057d77b808f03e298cbc29ca65eb898dfcf657484e9316762c7bdff03905a,yes,
+828859-2026,zał. 2 do SWZ - Szczegółowy Opis Przedmiot Zamówienia.pdf,opz,196636,f5da6b4808761fb448d40f31eee0fbd5372145546a540c93710e37b34674d262,yes,
+828859-2026,zał. 3a do SWZ - Oświadczenie Sankcyjne.docx,form,51087,ded5c5dfa357fa5bb41e93eae5fe827f166092341cfb1252c3ee321457f977b6,yes,
+828859-2026,zał. 3b do SWZ - Oświadczenie sankcyjne podmiotu udostępniającego.docx,form,50217,1872f1e716324bdb1f0b68b79ab9f2335c7999934c5bcc817b7d4a75725baa22,yes,
+828859-2026,zał. 4 do SWZ - Pełnomocnictwo (wzór).docx,form,47758,9cc607ecead79708b412ec6a7a992bb69f33cb793c1a52c8b5ae1276ecb4c3d1,yes,
+828859-2026,zał. 5 do SWZ - PPU.pdf,contract,426832,b2dcd5d11a05914abcb6454e60ed72450c70ebbc9a9a8e045d98eafd36423f71,yes,
+828859-2026,zał. 6 do SWZ - Wykaz usług.docx,form,46681,59c5dfcc4fc3fb23ef4a14efc2c897368301d4ed19c873ac8f524e15dbdf2a2f,yes,
+828859-2026,zał. 7 do SWZ - Wykaz osób.docx,form,56380,3fbfe938eaf9076545f06091bd56f09969f502c27064340bfa7ba7e62a09aea9,yes,
+828859-2026,zał. 8 do SWZ - Zobowiązanie podmiotu.docx,form,47597,dbd799d1aa78ca9c6207801ca921fba209a39197667986ab33da1c52575cbeb2,yes,
+828859-2026,zał. 9 do SWZ Oświadczenie wspólne wykonawców.docx,form,48941,7c0fa66a377aa47d0fb87848c6adeecebbe532d8132474ec7bd225aaa1aee4a1,yes,
+829940-2026,2026_S 222-793392.pdf,notice,49556,a47cc7d2297ae132975c6179fe2831e70d937228636c427ced4dee5ed93fc3f0,no,TED notice or ESPD copy (the notice's XML is in bronze)
+829940-2026,Informacja o zmianie terminu wizji lokalnej (1).pdf,change,794143,1d5c655c2f756ec8749fc35685b85a94e257af23ca6352891dc053653b5de7b2,yes,
+829940-2026,OPZ_Czesc_III_Zadanie_2_System_GIS_z_modelem_Lowicz.docx,opz,47363,d8ffef81275bf0dc6478caf6c32cd7c6d25f4170ea7b9a9e9c877505612487f5,yes,
+829940-2026,OPZ_Czesc_II_Zadanie_1_System_monitoringu_sieci_Lowicz.docx,opz,31550,c91107e83f8757271d73f8e32f83e277e80b7483efe938c6e73d3a22cac2f16c,yes,
+829940-2026,OPZ_Czesc_IV_Zadanie_3_System_stacjonarnego_odczytu_Lowicz.docx,opz,24000,a4a21290294b12b9f519be57b35bac624641b7792fa31b88bcb7c9e63e11e16f,yes,
+829940-2026,OPZ_Czesc_I_Postanowienia_ogolne_Lowicz.docx,opz,129222,0502af5fafa32f74eb4e543313b487d444028ae20dc3f228246b9075742f6d8e,yes,
+829940-2026,SUW_01_tabliczka_pompy.jpg,other,528629,39ad5e7a67ac93af8b40464872b5f9ff5481bb68db649ed595fcd7a8f0c52dce,yes,
+829940-2026,SUW_02_wizualizacja_schemat.jpg,other,420059,40d98ae5c59a9a42c0bfdba754cf58ab9b5818288be4bd96738763db48c30e09,yes,
+829940-2026,SUW_03_tabliczka_zestawu_hydroforowego.jpg,other,847925,aeaa191fb57148a48586a97ed1eea2517c94aeefab73a7f3dd2261f4a0093d10,yes,
+829940-2026,SUW_04_przetwornik_cisnienia.jpg,other,481476,ef24fb2cc3b47338913743de5118d7a725d77aacd500111765261419d217c020,yes,
+829940-2026,SUW_05_przetwornik_cisnienia.jpg,other,550485,a15945182995145d5fc6d83d35ca63ad35a4a16a7d3e7ec2332a0d172909cb9f,yes,
+829940-2026,SUW_06_wizualizacja_nastawy.jpg,other,436164,f34fc730cbc6b5b705995c5a7c1566f61c0e6bb982784b462516cf3b1ef1dac3,yes,
+829940-2026,SUW_07_przeplywomierz_WO2.jpg,other,559234,92006c612b8ff6a3fcc65e5f9c58e68255a4dc4d1f65528798262120ef506c73,yes,
+829940-2026,SUW_08_przeplywomierz_WO3.jpg,other,483325,48fd0ef72a0882d5c26e4bc429282c960c8ae5e2264b56b982a8c7ffc514349f,yes,
+829940-2026,SUW_09_wykres_archiwum_cisnienia_i_przeplywu.pdf,other,55405,2bc0d7eabae9ef67f4d82ed6fe2af24ccee62e30ed7da98c8faab64a223661d8,yes,
+829940-2026,Specyfikacja Warunków Zamówienia 2.pdf,swz,1061679,c371712bb9c9cf1933d9831325e05380494d8eaa3dbe41bbe1750ea515ec8dc4,yes,
+829940-2026,Zal_nr_1_Wykaz_punktow_montazu_nakladek_Lowicz.xlsx,form,110167,1315131db8d98f2caf5a95bccd26aec49fcb957abcd0f9debbef3798e8f4acec,yes,
+829940-2026,Zal_nr_2_Struktura_i_typy_wodomierzy_Lowicz.xlsx,annex,6457,d030258636b877f537f6f87c67887542851311e14dcbc91d3b3cc6ad3033611c,yes,
+829940-2026,Zal_nr_3_Dane_SUW_do_modelu_Lowicz.xlsx,annex,12771,a0a59290c473db4e574132a23874f2f6228f13fc522cd14cd16a93ddfd2bbd81,yes,
+829940-2026,Załącznik nr 1 - Formularz ofertowy.docx,form,394727,5f2a7d8de70d8c1d121adc75340a46ffb2d95145708160e946906c4533b1ffa9,yes,
+829940-2026,Załącznik nr 11 - Projektowane postanowienia umowne.docx,contract,463826,5ff26460314b6082f50e7771e882e4f503d1ac3c618d61f4695914f192ab2ca3,yes,
+829940-2026,Załącznik nr 12 - Potwierdzenie odbycia wizji lokalnej.docx,annex,42099,055c85f747a845589558f4a23c15d1c88347fbe643a347a1dac97c533e8875b1,yes,
+829940-2026,Załącznik nr 13 - Klauzula RODO i CRU.docx,form,28954,6bf45505a747d791c25abbb2960db5bac0374f60306efdf3cc682a4ad73c16ae,yes,
+829940-2026,Załącznik nr 3 - Oświadczenie Wykonawcy dotyczące przesłanek wykluczenia w zakresie przeciwdziałania wspieraniu agres.docx,form,44825,43e19e6a8587bc383d7c5f42a305e2ac7d9cfc28b537fcf006b427923601eb5f,yes,
+829940-2026,Załącznik nr 4 - Zobowiązanie podmiotu udostępniającego zasoby.docx,form,42829,207e82b1fe1774fb8babf65c377ad1328771bfce0041d649f20e04f524d4a991,yes,
+829940-2026,Załącznik nr 5 - Oświadczenie podmiotu udostępniającego zasoby.docx,form,379676,9e0e89790438ab0236b8a36dd5faa2dfc4532f68da9bd9a43b233c8de3186159,yes,
+829940-2026,Załącznik nr 6 - Oświadczenie wykonawców wspólnie ubiegających się.docx,form,382193,c464d0e00ca68e8c38775bcc409ef3c8fbd137101aab8f921c2cf5eef848587d,yes,
+829940-2026,Załącznik nr 7 - Oświadczenie Wykonawcy o przynależności albo braku przynależności do tej samej gruy kapitałowej.docx,form,381684,9492bc9ce8e7fba32c1fb4357671e9ad7055b50e70cc5973578140f7c0c1293a,yes,
+829940-2026,Załącznik nr 8 - Wykaz dostaw lub wdrożeń.docx,form,381158,730f5a3058dc554ec30729a3bec378e8626b07c48a378c1f25db52216b70d0ed,yes,
+829940-2026,Załącznik nr 9 - Wykaz osób.docx,form,381710,171862ce42ab855cd56f4777fddc6028f93137c0d28589698f846055f7ed7d2b,yes,
+833051-2026,2026_S 233-833051.pdf,notice,164283,097a4da604ca428d168965b4080499c9781d6a3935742b16e2e4313ec79a2d29,no,TED notice or ESPD copy (the notice's XML is in bronze)
+834407-2026,834407-2026 - Procedura konkurencyjna.pdf,notice,6668077,1f6797ba3a7a3f2f4f5b040707e38a0f7ee58fa72e9d92104c51f84e965cfa11,yes,
+834407-2026,README.txt,other,951,8c4b11109874aec3f62ba1ef3d1d4e004b830717bbd81c903f436b8a7d615479,no,ESPD service file
+834407-2026,SWZ.pdf,swz,368299,03d0a6e9f91a5a352b66c13a8ebe6dcc9974c5db17d54acc9c52f547b374649d,yes,
+834407-2026,Załącznik nr 1 do SWZ Formularz oferty.docx,form,73419,5fe3c6188b69fd38ecb6d4298defb402ff858386342600f7c5113c150f228c61,yes,
+834407-2026,Załącznik nr 2A do SWZ Formularz rzeczowo cenowy.doc,form,202240,b349118c9a5437d6ad047593d4bf7db429bf62057e4f3412131a6f4a37cbd818,yes,
+834407-2026,Załącznik nr 2B do SWZ Formularz rzeczowo cenowy.doc,form,202240,ea0da48850f994c866a701fffef2710285e74a88da8de461fff63b8ac9e6aeb6,yes,
+834407-2026,Załącznik nr 2C do SWZ Formularz rzeczowo cenowy.doc,form,202240,3d72d8dafea8d3eef51ad97e1354dfda5d097cfa023dbe716342151569b43eb4,yes,
+834407-2026,Załącznik nr 3 do SWZ Projektowane postanowienia umowy.pdf,contract,284273,8258401ab6b76b507d7a810e43150b610c8c7d4a85d2a13dc2b418ccd6735f48,yes,
+834407-2026,Załącznik nr 4 do SWZ OPZ.pdf,opz,271879,73ad85387680591abcccc3621a71d138b253fd32d47a4fd14d6df87193336dbf,yes,
+834407-2026,Załącznik nr 6 do SWZ Grupa kapitałowa.doc,annex,75264,54b4ed88d3dd53f9a44c3ddf974dfb23b4f135fd19f06d1769d1acefcee8539d,yes,
+834407-2026,Załącznik nr 7 do SWZ Oświadczenie Wykonawcy o aktualności informacji.docx,form,62392,c88b9f55983e3bd3489f4251bfd377d0fe9f61cf4a93bdf0e7df049c6b6bbd22,yes,
+834407-2026,Załącznik nr 8 do SWZ Oświadczenie o niepodleganiu wykluczeniu dot ustawy sankcyjnej.docx,form,68612,b8777d0b30b2c5b0103585df786dcbd57f011b29a0d3d07ba742e3007cb228bc,yes,
+834407-2026,espd-request.pdf,espd,83038,1c27b85dece5f6dc38f322fd809257dc2b3a79449dd8a4460d9942feb301b1b5,no,TED notice or ESPD copy (the notice's XML is in bronze)
+834407-2026,espd-request.xml,espd,252071,ba727cb2c33682da8dacc6b741cd7aceafe9a724923cea879580b80b1e0d6908,no,ESPD service file
+834511-2026,Część I - Szczegółowy opis przedmiotu zamówienia - Monitory interaktywne.pdf,opz,378218,b2cf1a45c228e7aae89fd71c2209d368f3fe27c3b7078a7ffa1df1c73b8211da,yes,
+834511-2026,Część II - Szczegółowy opis przedmiotu zamówienia - Sprzęty komputerowe do ZSGH Wisła.pdf,opz,458063,e566e2f79511ac6afb0d3b924f6aa5ea2e7fba500de5daadccbf70f9fe6e0638,yes,
+834511-2026,Część III - Szczegółowy opis przedmiotu zamówienia - Sprzęty komputerowe do ZST Ustroń.pdf,opz,468974,8163cb3a4b850a137ae01abcfc5ef42f0c603ab145615e5a34ab223480e4b5c0,yes,
+834511-2026,Część IV - Szczegółowy opis przedmiotu zamówienia - Oprogramowanie.pdf,opz,209686,2461fcd8b416cc35ec1f9aeeaaf6747c16c999cfe7bc4350a1cae0912004648a,yes,
+834511-2026,Część V - Szczegółowy opis przedmiotu zamówienia - Monitory interaktywne.pdf,opz,356235,aa9f22c214f22e8b19d6c775f75127039cb4fdff72f052e36e7ea08a11cf2dac,yes,
+834511-2026,Część VI - Szczegółowy opis przedmiotu zamówienia - Sprzęty komputerowe do ZS im. W. Szybińskiego oraz ZSGH Wisła.pdf,opz,551096,b691c652c491f954cb73a3caac901653e9f20610d03601a9fc36cd7fc0fc600a,yes,
+834511-2026,SWZ.pdf,swz,459262,08836ab2c32f65a713285d125852dc27646eca9a733b705049e288052c8dcfb0,yes,
+834511-2026,zalacznik_nr_10_oswiadczenie_wykonawcy_dotyczace_przedmiotu_zamowienia V2.doc,form,86528,e3da09d38877ac5954078b52074973c62da0ba73bcf58c2d144ab78bb5a20d55,yes,
+834511-2026,zalacznik_nr_3_zobowiazanie_ podmiotu udostępniającego.docx,form,42206,433159845433d8956c45f2624718c89ec1e79a0d3cf2e6af70dd0f681a522359,yes,
+834511-2026,zalacznik_nr_4_oswiadczenie_art.117_ust .4.docx,form,39225,b504807540bb35bdb1ead6d46f039e6c0cd326692957e89148b70de2c4d35c53,yes,
+834511-2026,zalacznik_nr_5_oswiadczenie_o_aktualnosci.doc,form,74240,8ccd7cb3d61a0d156a022d033adaea14b0a27f34aab907a6adee403b4bb32641,yes,
+834511-2026,zalacznik_nr_6_oswiadczenie_gr_kapitalowa.doc,form,105984,2d1be3b6c28c549e490fbe18b06b35c2b2a19a1a653f067f242fd73a10944ee5,yes,
+834511-2026,zalacznik_nr_8_projekt_umowy.pdf,contract,7950838,3a26188d8176e18ccb5b4d60cfeef9fb4049aca917ffeb1838876f5798481a5c,yes,
+834511-2026,zalacznik_nr_9_wykaz_dostaw.doc,form,61440,6462292be00f4a8a863cc6943e2494c6e094430e9d086e2122bf9c5607bd5068,yes,
+834848-2026,SWZ.pdf,swz,604132,0d4e62f35cd71b0ce83d1d321acd5d58ba632d90f07bbdf9f5dc39c9e4755145,yes,
+834848-2026,Załącznik nr 1 do SWZ - OPZ.pdf,opz,1154809,4633a780dbd0a71c43180b2d6361042436d66d2869b3c2d7f6b91989e7512e84,yes,
+834848-2026,Załącznik nr 10 do SWZ - Oświadczenia podmiot udostępniający zasoby w zakresie sankcji UE w zw. z wojną na Ukrainie.docx,form,34110,ccc4154cf68d2d487dd719cf9c5230bfd426f1e4d257143daa411d41e9f94feb,yes,
+834848-2026,Załącznik nr 11 do SWZ Oświadczenie z art. 117 ust. 4 dla konsorcjum 01.12.2026.docx,form,19785,078f60cc55f6a5da52b6e259fbea107f6bbca8af729270724fbc7e96b36b1311,yes,
+834848-2026,Załącznik nr 12 do SWZ - Wykaz dostaw.docx,form,26053,58481ac931b09367827f0f90d0cbc75b318a217a343c55dc8d72aa7d2993acd3,yes,
+834848-2026,Załącznik nr 2 do SWZ - PPU.pdf,contract,611153,4bf26dca9eba5fd106cebcd6134c96b2393b4146378f9d381a1e1d4b8a4f1c11,yes,
+834848-2026,Załącznik nr 3 do SWZ - formularz oferty 01.12.2026.docx,form,52238,fdf4a77f4711f319c3582077f4944c4bdb150362aa89964dc307f3370ba0c3d3,yes,
+834848-2026,Załącznik nr 5 do SWZ - opis oferowanego systemu.docx,annex,45923,ce0b4a3e908dfa0ad876c1456e9d7ca42b13659179fce863e76ca5fd17075c95,yes,
+834848-2026,Załącznik nr 6 do SWZ - Oświadczenie o gr. kapitał..docx,form,36276,7452441ebc43169f78d7e5af3288bc3ae1b254ac365ef3db53df8dcb0e87f80a,yes,
+834848-2026,Załącznik nr 7 do SWZ - Oświadczenie o aktualności danych w JEDZ.docx,espd,23739,60dcbd6a410f26aa9aaa8fb231c754949be125d9818910efa835ec4dad3a97fc,yes,
+834848-2026,Załącznik nr 8 do SWZ - Zobowiązanie podmiotu trzeciego..docx,form,23119,5888944319ce2ddea23937f91ab576d61844ece1fe765dd4bee0621f330cb81d,yes,
+834848-2026,Załącznik nr 9 do SWZ - Oświadczenie Wykonawcy w zakresie - sankcji UE w zw. z wojną na Ukrainie 01.12.2026 W.2.docx,form,35715,fc74d41f7ac24d219a7b6b85138db55050886b5cfbc4a69e1bba7f4ae83086ee,yes,
+834848-2026,ogłoszenie o zamówieniu 2026-OJS233-00834848-pl-ts.pdf,notice,184861,cadee22688c8290c32bbeba7537f022167366315ac91f744a98afdf79135cb79,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,1.Ogłoszenie o zamówieniu opublikowane w DzUrzUE.pdf,notice,127398,8b9ed4a4c1f8a7a74e3720329022188fba2c330d24a845ffb851f24da8932c0a,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,2.SWZ_BZP260.8.2026.pdf,swz,1588487,ce00b5342d048c172ab872158f2ac44473848cb8448fadd60c7b1f17ed1993ae,yes,
+836955-2026,3.Załącznik nr 8 do SWZ_Projektowane postanowienia umowy (PPU).pdf,contract,945804,3879802a10b63a0f9ef4fae84afb3e8e48c0e5d02004fd916c2e6b82243c7314,yes,
+836955-2026,4.Załącznik nr 9 do SWZ_Opis Przedmiotu Zamówienia (OPZ).pdf,opz,1034992,c6ee393251c4ab0a999d2233e45f194d59c9adb43c83ad73edc7eb67e0d3056b,yes,
+836955-2026,5.Załącznik nr 10 do SWZ _Opis zasad przygotowania przeprowadzenia i oceny próbki funkcjonalnej.pdf,annex,1137810,e6bb6fffea13cfa758e4766a4d1191e37febde4886e825e48f6217fbf0c64a1b,yes,
+836955-2026,6 Formularz oferty_edytowalny.doc,form,565760,f5d8d5d0c13dbea9c85ed6a22e97c964654db1d78f8109d637b313791d87409f,yes,
+836955-2026,7.Załącznik nr 1a do SWZ_Formularz funkcjonalności_edytowalny.docx,form,221502,9ce89546883bdb931fb0d96c4f13122df29cfcd7750d3da43fa26ea1e434534c,yes,
+836955-2026,8.Pozostałe formularze_edytowalne.doc,form,844800,7946fa7f0a6c2de1578679768ea518b38ec16015af20ea918c35a711e8de80a9,yes,
+836955-2026,Ogłoszenie o zamówieniu Dz. Urz.UE 2026S 160- 575748 z dnia 20.08.2026 r..pdf,notice,215113,4dc39cd41208e2034b9110529e02b82a6783bcf42d053657eb51fdfee3a2eed6,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zamówieniu opublikowane w DzUrzUE z dn.20.08.2026.pdf,notice,316920,79ce097197af7293ab25b6676eba5b32bd57b7b1a98454ac5210af97fd88fc39,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 10 ogłoszenia Dz. Urz.UE 2026 S 234-836955.pdf,notice,219911,46da2cc149a38316bf350c640c5d3c78b93e85385b39ee2ede2ed4b95ffd2100,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 2 ogłoszenia Dz. Urz.UE 2026 S 179 – 636989.pdf.pdf,notice,217119,10a9a6047c832778867fcb4ad72c83ea428303a94ec6519316a6d91503776eee,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 3 ogłoszenia Dz. Urz.UE 2026 S 192 – 681750..pdf,notice,217927,c4c4760181d01af914a41b14409317a3c8793a1d01ece5110a3bd84485d171bf,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 4 ogłoszenia Dz. Urz.UE 2026 S 195 – 694929.pdf,notice,217898,d016f0a002442fd75226eb88c447068ad10263735484670e4b7843f3665a8d7e,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 5 ogłoszenia Dz. Urz.UE 2026 S 201 – 716506.pdf,notice,217919,6b1ff14e852c958af33bc3dab3c9255c09e51b53fa6dbbd419543c7b73aa5081,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 6 ogłoszenia Dz. Urz.UE 2026 S 208 – 742461.pdf,notice,218030,c5946a701f5151f6bc253f98caa2482cf57cbab99506325c57a8674ee34f7adb,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 7 ogłoszenia Dz. Urz.UE 2026 S 214 – 765023.pdf,notice,217903,34451da76a1b7d84cf7bbf572a062342d21c9a3cf5df2fe0d355a1e4c1095475,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 8 ogłoszenia Dz. Urz.UE 2026 S 220 – 786399.pdf,notice,221824,acbaefe49077ae2711b981fb57a8cd327a5eb87aa8c7eaf3925e06d0f6683a65,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie nr 9 ogłoszenia Dz. Urz.UE 2026 S 229-819053.pdf,notice,220437,48a74bbb89eb6b3917c73c632be1c196e8ed1e54972c789969974a7454fbe61e,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Ogłoszenie o zmianie ogłoszenia Dz. Urz.UE 2026S 1178 – 633051.pdf,notice,217610,06eecb9fa4696ab1b0133f695bcbdd11a90045f196cc28a7f4106ac5cde0c4c6,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,SWZ BZP.260.8.2026_po zmianach.pdf,change,1588047,e90c994985be9377d7973e296fc08e705e4effeeb507314adfed547bf1d92a4b,yes,
+836955-2026,WYKONAWCY_ZAWIADOMIENIE O ZŁOŻENIU ODWOŁANIA I WEZWANIE DO PRZYSTĄPIENIA_STRONA PROWADZONEGO POSTĘPOWANIA.pdf,other,227736,22cfde7e0e64556eb87d8817c2cdab8b1f512ce15335a787721845d7b5fe40b7,no,"appeal filing (a third party's personal data, not needed)"
+836955-2026,Wyjaśnienia nr 1 i zmiana nr 2  treści SWZ.pdf,clarification,826231,42b4cd403651d68807f54bcb63619a1356c431be32f051acb2ba7aee7aed829f,yes,
+836955-2026,Wyjaśnienia nr 2 i zmiana nr 5 treści SWZ.pdf,clarification,935811,501fe860a028271938ccb53a84491839e06e8d36b08cf35d2eea511cb22ac45c,yes,
+836955-2026,Wyjaśnienia nr 3 i zmiana nr 8 treści SWZ.pdf,clarification,686077,ac1b92741aae276138c606f6f97dea7110b6274643c2180e3052497a79659ea1,yes,
+836955-2026,Załącznik nr 1 do Wyjaśnienia nr 2 oraz Zmiana nr 5 treści SWZ - SWZ_BZP_260_8_2026_ze zmianami.pdf,clarification,1597591,9a4fdf8735665cea9dc2180bcddcace408c007be57843a091e90ee7e29fe011a,yes,
+836955-2026,Załącznik nr 1 do Wyjaśnienia nr 3 oraz Zmiana nr 8 treści SWZ_SWZ BZP_260_8_2026_ze zmianami.pdf,clarification,1674413,43255f32676e73123b22b873d3e9f347dbba2917be5d5af24605c1c5f9a21aa7,yes,
+836955-2026,Załącznik nr 10 do SWZ _Opis zasad przygotowania przeprowadzenia i oceny próbki funkcjonalnej_po_zmianach.pdf,change,1316197,381e67a3746d1c40eb03db4817fc1dc34902bef7ce9cb95e1f3771bfdc2d5940,yes,
+836955-2026,Załącznik nr 1a do SWZ_Formularz funkcjonalności_edytowalny_po zmianach.docx,change,223962,db670824f7f4c73540fa81809cbbeb16769083011a660e8851de0a4db0fac275,yes,
+836955-2026,Załącznik nr 2 do Wyjaśnienia nr 2 oraz Zmiana nr 5 treści SWZ - Załącznik nr 9 do SWZ_OPZ_ze zmianami.pdf,clarification,1271150,ef2f98cdd9e3c2a41198aae1bcec781ee74e02e8a5c50c97e477b5f0c3bcb95a,yes,
+836955-2026,Załącznik nr 2 do Wyjaśnienia nr 3 oraz Zmiana nr 8 treści SWZ - Załącznik nr 8 do SWZ_PPU_ze zmianami..pdf,clarification,896700,b2d6b66540756e0b29eb5fba8b9c8565d96054ab9f2bfa1aafdf1af9d2827787,yes,
+836955-2026,Załącznik nr 2 do Zmiana nr 10 treści SWZ - Załącznik nr 8 do SWZ_PPU_ze zmianami.pdf,change,896292,5127d31de69a7ed57d3f34acfccfe3fa6a3d12e70f93db3e0e4deb57a7ba6322,yes,
+836955-2026,Załącznik nr 3 do Wyjaśnienia nr 2 oraz Zmiana nr 5 treści SWZ - Załącznik nr 8 do SWZ_PPU_ze zmianami.pdf,clarification,959969,a2f1af350fa2a49e7045fec20a10ce5ecb1bf712eb297829e03f7564e355998b,yes,
+836955-2026,Załącznik nr 3 do Wyjaśnienia nr 3 oraz Zmiana nr 8 treści SWZ - Załącznik nr 10 do SWZ_Opis zasad oceny próbki_ze zmianami.pdf,clarification,1362685,c587f68dfddbe4cf07e43ca55b28c0fb3711981117e67df13b176f8c6bc90c55,yes,
+836955-2026,Załącznik nr 4 do Wyjaśnienia nr 3 oraz Zmiana nr 8 treści SWZ - Załącznik nr 1a do SWZ_Formularz funkcjonalności_edytowalny_ze zmianami.docx,clarification,224726,7c8bbe85df2d11bed5b4a83886351e4f0315c8dba9cd9701ac2a330464f5f595,yes,
+836955-2026,Załącznik nr 5 do Wyjaśnienia nr 3 oraz Zmiana nr 8 treści SWZ _ Formularz oferty_edytowalny_ze zmianami.doc,clarification,739840,874356e64a1331267e3b1e6566ced698da71380eac41b544273016939af73d27,yes,
+836955-2026,Załącznik nr 6 do Wyjaśnienia nr 3 oraz Zmiana nr 8 treści SWZ _ Pozostałe formularze_edytowalne_ze zmianami.doc,clarification,1019904,7094a78141c5328d4bb8d9abecb6ad96f5752fab9be5ccf8f48c7ea09422488a,yes,
+836955-2026,Załącznik nr 9 do SWZ_Opis Przedmiotu Zamówienia (OPZ)_po_zmianach.pdf,change,1244564,30d4faf94481be41b1828319f5059b50b1feabdcc8106163f3151c3027e52fd7,yes,
+836955-2026,Zmiana nr 1 treści SWZ oraz ogłoszenia o zamówieniu.pdf,notice,540810,0f9997fe6c8560a6217ab6a47bbe45c774b214a05d4c4c3f9de5e3eb12f01e92,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Zmiana nr 10 treści SWZ oraz ogłoszenia o zamówieniu.pdf,notice,534860,58a2862e88bc9b074f04d192e81787e3d48e5018548044f5accaf5d30f32c75b,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Zmiana nr 3 treści SWZ oraz ogłoszenia o zamówieniu.pdf,notice,538542,fc9cfc5ba0ac83fbaf6be6a28c1daf0abf14883953fc8aa26a4e5198792064f7,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Zmiana nr 4 treści SWZ oraz ogłoszenia o zamówieniu.pdf,notice,538647,9b41252782bc713a9b85feab989142b9dd70c6cb805d7034e18b22985db6217c,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Zmiana nr 6 treści SWZ oraz ogłoszenia o zamówieniu.pdf,notice,538649,886dab93fa8f0718209ba626f5a9890125fcfd7c9a2b8e53b9a5e36e4a1fd67b,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Zmiana nr 7 treści SWZ oraz ogłoszenia o zamówieniu.pdf,notice,538649,d15bbb3fec02d6fcfa68ed5f32bf27889775251a94b8a72d531444fce9a9638e,no,TED notice or ESPD copy (the notice's XML is in bronze)
+836955-2026,Zmiana nr 9 treści SWZ oraz ogłoszenia o zamówieniu.pdf,notice,541902,ffe8c56f8316eaa853ec45afd7cbaf9678ce526e46ee6167c752796419712fe3,no,TED notice or ESPD copy (the notice's XML is in bronze)
+837257-2026,Ogłoszenie o zamówieniu 234-837257.pdf,notice,165715,37ae12b2a91c0f90d7fdd7b4ba28ec1c9630c1894c165e7084751c3339a2eddd,no,TED notice or ESPD copy (the notice's XML is in bronze)
+837257-2026,README.txt,other,951,8c4b11109874aec3f62ba1ef3d1d4e004b830717bbd81c903f436b8a7d615479,no,ESPD service file
+837257-2026,Specyfikacja Warunków Zamówienia (49).pdf,swz,267172,0098fcd6d6957603b96a152d843a92e13d47931fa4505d4cd0b6a1bbf981d6b9,yes,
+837257-2026,ZAŁĄCZNIK NR 1 DO SWZ - Szczegółowy Opis Przedmiotu Zamówienia.pdf,opz,564096,da118f93311f3616606cddec05a0ec66c6c3d39da3dd00b3f1b99af9661a3c98,yes,
+837257-2026,ZAŁĄCZNIK NR 2 DO SWZ - Wzór umowy.pdf,form,233538,339d191d6c64f3f811e0118761f0d5d6a07e024df210ed1c1e5e657d2b0a27c8,yes,
+837257-2026,ZAŁĄCZNIK NR 3 DO SWZ - Formularz oferty.docx,form,40228,516d546613131191a8d4efc92702b33c7ba008d0c7e475cfa08f16560e62b178,yes,
+837257-2026,ZAŁĄCZNIK NR 5 DO SWZ - Wzór oświadczenia o którym mowa w Rozdziale IX ust. 1a SWZ.docx,form,34159,915fb4e4d81e8de1c70f4ed147ae82bbf4fd319f1bb6c599ea4a1cf01f5c1316,yes,
+837257-2026,ZAŁĄCZNIK NR 6 DO SWZ - Wzór oświadczenia o aktualności informacji.docx,form,28131,44582f457b261d142eb7e98959b9633e7591f978b33e90412a25f1892903044f,yes,
+837257-2026,ZAŁĄCZNIK NR 7 DO SWZ - Instrukcja dla wykonawców.pdf,annex,15793477,29b493bea860a79316cae02167ec6f6c73991bf811849448a14407ad5e139fb5,yes,
+837257-2026,Załącznik nr 2 do Umowy - Wzór Protokołu Odbioru.doc,form,54784,bbfe5339060a86f14664b0ab0cde3cd10d694c82fa0df2a68d8e503273030044,yes,
+837257-2026,espd-request.pdf,espd,76924,24f3781fb87fce8b715a6c375fbbe27baa85f6a9ee85ef5ac733548a80f67fd6,no,TED notice or ESPD copy (the notice's XML is in bronze)
+837257-2026,espd-request.xml,espd,89213,b0e92012e5cc89d8b61ab0703f54653a03cebb902dc19d682b7ea1418da112bb,no,ESPD service file
+841046-2026,2026_S 235-841046.pdf,notice,167163,505a44ff29f05662cf14a1f329c93a589b6978b57a1447fd815d30973f26939c,no,TED notice or ESPD copy (the notice's XML is in bronze)
+841511-2026,2026-OJS223-00799996-pl.pdf,notice,159230,72deef9004680bda9be41e5373125674c177fa35daf032992738e9a904a24be2,no,TED notice or ESPD copy (the notice's XML is in bronze)
+841511-2026,2026-OJS230-00822953-pl-ts.pdf,notice,179296,2267765ff39c73baacc99842fe8cdaf6503400b8b70706ff6438eb7f4387af77,no,TED notice or ESPD copy (the notice's XML is in bronze)
+841511-2026,Ogłoszenie o zamówieniu.pdf,notice,157629,22bc01e032ab3da0e58c101937bc997efc31a2a5534b0ec7b1c2c2f08e715209,no,TED notice or ESPD copy (the notice's XML is in bronze)
+841511-2026,Ogłoszenie o zmianie.pdf,notice,179391,6555fb14153c98d47a18e4d0985d62088f94b86df62249a898bc2b342da435b7,no,TED notice or ESPD copy (the notice's XML is in bronze)
+841511-2026,Ogłoszenie o zmianie_4.pdf,notice,182348,e9b9e6daf7c7be54776e1eaea99b920c9fbffa42d799d0f4105a8b13f0c8a3fb,no,TED notice or ESPD copy (the notice's XML is in bronze)
+841511-2026,SWZ.pdf,swz,986249,64ec4b2d19190e6fbcb1840b727a4175ad99314edaaff1b9b6133600196777a9,yes,
+841511-2026,SWZ_zmiana.pdf,change,993965,52019f44582f4e83c49898570a5a4397e3ca7378e0ccca970f41426436e85741,yes,
+841511-2026,SWZ_zmiana_2.pdf,change,1008216,3fe919036870e710ddd8a2e7f644185b9044a6108c7222a6a97fa4115e184129,yes,
+841511-2026,Wyjasnienie nr 1 treści SWZ wraz ze zmianą terminu składania ofert.pdf,clarification,480548,549bc54b3051a45ef6acb420a43d961837acfde26c7a63cfadc416425a5d708e,yes,
+841511-2026,Wyjasnienie nr 2 treści SWZ.pdf,clarification,477304,36fd288647c7a09d03c1502adbae5d9b35cd57d8e7c213a55e44acf4708ba4fe,yes,
+841511-2026,Załącznik do Umowy_Rezydencja podatkowa.pdf,contract,195818,c841eef787f90a90b91b24857e92970cdca20cb509d546872bfc6d3e9b7fdc5e,yes,
+841511-2026,Załącznik nr  4 do SWZ - Wymagania licencyjne i bezpieczeństwa systemu.pdf,opz,398416,b76430a3ffee5c48742348a0b138fff5cab40508a9c5cbadedb62222f8b745e9,yes,
+841511-2026,Załącznik nr  5 do SWZ - Wzór umowy usługi.pdf,form,629142,e34902864a6515ec158331f963d2c17dae6378b4767087cb29440b4afbd292e6,yes,
+841511-2026,Załącznik nr 1 - Formularz oferty_v2 (1).docx,form,826741,948a55204625e822e791e611ce223fa067e6c3247fecd51fe1eb9f2418089a48,yes,
+841511-2026,Załącznik nr 10 - Wykaz sprzętu GPSK.pdf,form,399175,1391adeaff5400960e11e0d1be666e9d7857c4f59b1c71da6a194577b39c1e05,yes,
+841511-2026,Załącznik nr 2 - Opis Przedmiotu Zamówienia_v3.docx,opz,875236,4383d80cf4fdafa5275eeae99898387845949bf57a7e5a2a1670212b03f1db77,yes,
+841511-2026,Załącznik nr 3  - Formularz asortymentowo cenowy_v2.docx,form,964596,b1ebb81568591e747638719bfdcb4156393df534e8e15c24109ba42ffeced7e4,yes,
+841511-2026,Załącznik nr 3 - Formularz asortymentowo cenowy_v2_zmiana.docx,change,964862,b4fcd446abadf911754b6bbfc8acb8b5f0c8b75257ac325d715f836b3c8b9bd2,yes,
+841511-2026,Załącznik nr 5 do SWZ - Wzór umowy usługi_zmiana.pdf,change,459633,f6cbf0e75c105a3b5fb9797255f0b107e4feb453cdfaf6bae9f21dc7ad8f2eff,yes,
+841511-2026,Załącznik nr 6 - Informacja dot. przewtarzania DO zamówienia publiczne_wyd.02 (2).pdf,annex,111992,24cb177273b098484676b60891e76e75c6066886e1f728c9ed123d28b3501de3,yes,
+841511-2026,Załącznik nr 7 - Informacja dot. przewtarzania DO zamówienia publiczne z art. 14.pdf,annex,111890,8b9847ff0752af87f7bdb36d431dc09b003b12f8ee7d3a07a42d7c48c0d94bfa,yes,
+841511-2026,Załącznik nr 8 - Wymagania w zakresie BHP.pdf,opz,352086,a1dcca793de49b5bb6f9aa79ead6c55d32fb771db5ac42acda6607fbd126482c,yes,
+841511-2026,Załącznik nr 8a - Informacja o zagrożeniach na terenie Szpitala.pdf,annex,651330,61877df4e7bd03208411eea0edb1f57cb8de8836e57683d9e3d53c43d169b8e1,yes,
+841511-2026,Załącznik nr 9 do SWZ - 1 oswiadczenie-wykonawcy-wykonawcow-z-art-125-ust-1-ustawy-Pzp-zamowienia-o-wartosci-rownej-i-powyzej-progow.docx,form,52206,bfd883c4b74651939d7adf1420bc5164729812e4b1335f4cac7da9e85be8cb47,yes,
+841511-2026,Załącznik nr 9a do SWZ - oswiadczenie-podmiotu-z-art-125-ust-5-Pzp.docx,form,49064,02e3ebc517e173972a03cbde69210c8793885c1b1d219e6ebf95686cca068179,yes,
+841950-2026,2026-OJS235-00841950-pl.pdf,notice,584697,359c2a97e8434bd4d21807a7dd17886d1e09e503041088ad8b546674db7b5cfb,no,TED notice or ESPD copy (the notice's XML is in bronze)
+841950-2026,SWZ_40_2026_ZTSP.docx,swz copy,317888,2b960bc29f1da5b7ecb0d5f37902b0140e1e548bae2a7bb699ddea0cae0f4cff,yes,
+841950-2026,SWZ_40_2026_ZTSP.pdf,swz,1381251,667533cd1928d289f0102eb2230c79220a03e5a81502c354382796b98f3343b1,yes,
+842368-2026,842368-2026 ogłoszenie opublikowane.pdf,notice,147130,92f7e32f5ad1ffafd48b261d83f1a936db99a037fd8a73083cf1e73b0d0776df,no,TED notice or ESPD copy (the notice's XML is in bronze)
+842368-2026,SWZ.pdf,swz,7888290,59a5ded15d925eefbf2ebe25544a6d6d8d37b8db1fc0ad15ec3c9aabb9a8dc9c,yes,
+842368-2026,Załącznik Nr 2 do SWZ.doc,annex,186880,55b94ee75dc02605ceebd3d679d80db23a39a824cb2fbaf87cb5c75c3a6c9433,yes,
+842368-2026,"Załączniki Nr 1, 3, 4, 5, 6, 7.1, 7.2, 7.3, 7.4, 10, 11 do SWZ .docx",annex,62043,fed48e1850fc400071415dd243589e05672e17998ae3e791d208ad8b533aa756,yes,

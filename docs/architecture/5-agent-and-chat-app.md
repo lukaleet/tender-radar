@@ -69,10 +69,13 @@ sequenceDiagram
     G->>ST: load the conversation checkpoint and the user's memories
     Note over G: context up front: system prompt from the Prompt Registry,<br/>company profile, memories, glossary
     G->>LLM: question with the context and five tool definitions
-    LLM-->>G: call tenders_get for 777986-2026, requirements section
+    LLM-->>G: call tenders_get for 777986-2026
     G->>F: tenders_get
-    F-->>G: deposit, references, criteria, each with its page
-    LLM-->>G: call tenders_search_text for consortium rules, tender 777986-2026
+    F-->>G: current version 833977-2026: overview, fit, lots, list of sections and requirements
+    LLM-->>G: call tenders_get for 833977-2026, sections requirements and selection_criteria
+    G->>F: tenders_get
+    F-->>G: one row per requirement with its SWZ page, then the notice section
+    LLM-->>G: call tenders_search_text for consortium rules, tender 833977-2026
     G->>S: hybrid query with filters
     S-->>G: two chunks with section and page
     opt market question, such as "how often does this buyer tender for EZD?"
@@ -120,15 +123,15 @@ P5: few, consolidated, concise.
 
 | Tool | How it is wired | Runs as | Returns |
 | --- | --- | --- | --- |
-| `tenders_find` | `uc_function` binding in `agent.toml` (the runtime calls the managed UC functions MCP server); a SQL table function on gold | App service principal | Tender ID, title, buyer, deadline, value, fit score; paged, 10 per page |
-| `tenders_get` | Same | App service principal | Extracted requirement fields with citations, plus raw text of the requested sections only |
+| `tenders_find` | `uc_function` binding in `agent.toml` (the runtime calls the managed UC functions MCP server); a SQL table function on gold | App service principal, with `EXECUTE` only | One row per tender: ID, title, buyer, voivodeship, deadline, estimated value, lots, fit, TED link; 10 per page, and a message for the next page or for what to change |
+| `tenders_get` | Same | App service principal, with `EXECUTE` only | First an overview, the fit, the lots and the list of sections; then the text of the requested sections only; with `requirements`, one row per extracted requirement with its source, the SWZ page or the notice's words, and its confidence (2.2, DR-71) |
 | `tenders_search_text` | Local tool in `agent/tools/` over the AI Search query API: hybrid, with metadata filters | App service principal | Tender ID, section, page, chunk text; few results |
 | `tenders_analytics` | `genie_agent` binding (the runtime calls the Genie Conversation API) | The signed-in user, through `user_api_scopes: [genie]` (verified) | Genie's answer and its SQL, as a short summary |
 | `memory_update` | Local tool in `agent/tools/` over LangGraph's `AsyncPostgresStore` on Lakebase (D10) | App service principal, writing only the signed-in user's namespace | The fact stored or removed |
 
 Why these four for retrieval: each maps to one step of the retrieval design ([part 4](4-context-services.md#how-it-runs)), none overlaps, and the shared `tenders_` prefix namespaces them. `tenders_find`, `tenders_get` and `tenders_search_text` take a `response_format` of `concise` or `detailed`; the Genie tool's interface is fixed. There is no raw-SQL tool: Databricks' tool-selection guidance says curated semantics are more accurate than an agent writing SQL against raw tables.
 
-**What the app declares.** The bundle's app resource names the source folder (the Agent Bricks project with its `agent.toml`), the environment (`AGENT_MODEL_SERVICE_AGENT`, the MLflow experiment, the index name, the Lakebase endpoint), the resources its service principal may use (the two UC functions with `EXECUTE`, the AI Search index with `SELECT`, the model service and its destination model with `EXECUTE`, the MLflow experiment with `CAN_EDIT`, the Lakebase database with `CAN_CONNECT_AND_CREATE`) and `user_api_scopes: [genie]` (Public Preview) for the Genie binding; the prompt schema's grants come from SQL. All of these were verified in spike rounds 2 and 3 (B5 to B8, 0.15, 0.16). `forward_user_access_token` is Private Preview and is not needed.
+**What the app declares.** The bundle's app resource names the source folder (the Agent Bricks project with its `agent.toml`), the environment (`AGENT_MODEL_SERVICE_AGENT`, the MLflow experiment, the index name, the Lakebase endpoint), the resources its service principal may use (the two UC functions with `EXECUTE`, all they need, as a SQL function reads its tables with its owner's rights (2.7a), the AI Search index with `SELECT`, the model service and its destination model with `EXECUTE`, the MLflow experiment with `CAN_EDIT`, the Lakebase database with `CAN_CONNECT_AND_CREATE`) and `user_api_scopes: [genie]` (Public Preview) for the Genie binding; the prompt schema's grants come from SQL. All of these were verified in spike rounds 2 and 3 (B5 to B8, 0.15, 0.16). `forward_user_access_token` is Private Preview and is not needed.
 
 **Agent Bricks features used:**
 
@@ -146,7 +149,7 @@ Why these four for retrieval: each maps to one step of the retrieval design ([pa
 
 ### Context
 
-**Up front (pre-inference):** the company profile ([company-profile.md](../company-profile.md): service lines, turnover, references, certificates), the user's memories and a short glossary of Polish procurement terms. This is the small, always-relevant context Anthropic compares to Claude Code loading CLAUDE.md first (P3). The profile stays a Unity Catalog table, `tender_radar_gold.tenders.company_profile`, because the batch scoring job also reads it.
+**Up front (pre-inference):** the company profile ([company-profile.md](../company-profile.md): service lines, turnover, references, certificates), the user's memories and a short glossary of Polish procurement terms. This is the small, always-relevant context Anthropic compares to Claude Code loading CLAUDE.md first (P3). The profile stays a Unity Catalog table, `tender_radar_gold.tenders.company_profile`, because the batch scoring job also reads it. The table holds only the Profile and References sections of the file, so the expected verdict on the demo tender stays out of the agent's context ([part 3](3-document-intelligence.md#daily-fit-scoring)).
 
 **Just in time:** the three narrowing steps of [part 4](4-context-services.md#how-it-runs), driven by the agent.
 
@@ -159,7 +162,7 @@ Why these four for retrieval: each maps to one step of the retrieval design ([pa
 
 ### Sessions and memory
 
-Agent Memory Sessions is off and cannot be switched on here, so the agent uses Databricks' documented self-managed pattern on the one Lakebase project Free Edition allows: a LangGraph Postgres checkpointer holds each conversation's history, and a LangGraph Postgres store holds long-term memory keyed by user, such as "we never bid below 200,000 PLN" or "prefers answers in Polish". The project is declared in the bundle (`postgres_projects`, Beta fields) with scale-to-zero on, which Free Edition requires. The agent's app service principal connects with a short-lived OAuth token. Phase 0 verified the checkpointer: `AsyncPostgresSaver` on the app's Postgres resource, with a token from `generate_database_credential` for each new connection and its tables in their own schema (the app's role cannot create tables in `public`); a conversation resumed after an app stop and start. Databricks now labels this self-managed approach legacy next to managed memory, so the write-up should say it is a Free Edition constraint, not a preference.
+Agent Memory Sessions is off and cannot be switched on here, so the agent falls back on Databricks' self-managed pattern on the one Lakebase project Free Edition allows: a LangGraph Postgres checkpointer holds each conversation's history, and a LangGraph Postgres store holds long-term memory keyed by user, such as "we never bid below 200,000 PLN" or "prefers answers in Polish". The project is declared in the bundle (`postgres_projects`, Beta fields) with scale-to-zero on, which Free Edition requires. The agent's app service principal connects with a short-lived OAuth token. Phase 0 verified the checkpointer: `AsyncPostgresSaver` on the app's Postgres resource, with a token from `generate_database_credential` for each new connection and its tables in their own schema (the app's role cannot create tables in `public`); a conversation resumed after an app stop and start. Databricks lists this self-managed approach as legacy and points to agent memory and agent sessions instead ([legacy agent offerings](https://docs.databricks.com/aws/en/agents/legacy/), read 7 December 2026), so it is the fallback for a Free Edition limit, not a preference (DR-26, DR-27).
 
 The template's long-term memory tools (`remember`, `recall`, `forget`, `list_memories`) talk only to the managed memory store, so the project writes its own over LangGraph's `AsyncPostgresStore`, one namespace per actor. Decision D10: the user's memories are loaded into the context up front with the company profile, so reading needs no tool, and one tool, `memory_update`, remembers or forgets a fact. That makes five tools, not the eight the template's set would. Decision D13: every `memory_update` call waits for the user's approval, through the template's own approval step (`HumanInTheLoopMiddleware`): the chat shows the exact call with Approve and Reject, and the pending call waits in the checkpointer. Not yet run here; 4.4 builds and tests it, with a quote check in code as the fallback (DR-39). Why this guards against prompt injection is in [plan.md](../plan.md#governance-and-security).
 
@@ -179,7 +182,7 @@ Users chat in the Agent Bricks chat UI, served by the same app, so there is no s
 | --- | --- | --- |
 | Profile and memories up front, tenders just in time | Pre-stuffing chunks into the prompt; a tool-only agent with no profile | [DR-03](../decisions.md#dr-03-hybrid-context) |
 | One agent, four retrieval tools, no raw SQL | Multi-agent designs; a generic SQL tool | [DR-23](../decisions.md#dr-23-one-agent-four-retrieval-tools-no-raw-sql) |
-| The Agent Bricks default template, LangGraph | The custom server template; Model Serving agents (legacy) | [DR-24](../decisions.md#dr-24-agent-bricks-default-template-langgraph) |
+| The Agent Bricks default template, LangGraph | The custom server template; Model Serving agents (kept for agents already deployed there; new agents run on Agent Runtime on Apps) | [DR-24](../decisions.md#dr-24-agent-bricks-default-template-langgraph) |
 | Deployed by the bundle | `agentbricks deploy`, which fails on Free Edition | [DR-37](../decisions.md#dr-37-agentbricks-deploy-not-used), [DR-08](../decisions.md#dr-08-one-bundle-deploys-everything-the-agent-app-included) |
 | Runtime Store, checkpointer and store on the project's Lakebase | The in-process store, which drops runs on a restart; the template's memory tools, which need managed memory (not available) | [DR-25](../decisions.md#dr-25-runtime-store-on-the-projects-lakebase), [DR-26](../decisions.md#dr-26-conversation-state-in-a-postgres-checkpointer-on-lakebase), [DR-27](../decisions.md#dr-27-long-term-memory-in-a-postgres-store-on-lakebase) |
 | Every memory write waits for the user's Approve | A prompt rule alone; a quote check as the main control | [DR-39](../decisions.md#dr-39-memory-writes-need-the-users-approval) |

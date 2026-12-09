@@ -38,6 +38,10 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 # Pipeline source files get `spark` from the pipeline runtime.
 "src/pipeline/**" = ["F821"]
+# The documents job holds its SQL, whose column comments are long strings.
+"src/jobs/documents.py" = ["E501"]
+# The Genie Agent's instruction and example SQL go to Genie line for line, as written.
+"src/semantics/genie/build_space.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "ingest/tests"]
